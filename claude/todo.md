@@ -19,14 +19,21 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
   - Files: `package.json`, `package-lock.json`, `tsconfig.json`, `remotion.config.ts`, `renderer/index.ts`, `renderer/src/Root.tsx`, `renderer/src/Lesson.tsx`, `renderer/src/storyboard.ts`, `renderer/src/primitives/Title.tsx`, `examples/hello/storyboard.json`
   - Size: M · Depends on: none
 
-- [ ] **T2: Generate the narration and let the audio set the timing**
-  - Description: `scripts/tts.ts` calls the ElevenLabs API with `fetch`, writes `audio/<scene>-<beat>.mp3`, and skips beats whose narration hash hasn't changed. `calculateMetadata` reads the audio durations, and each beat plays its own clip.
+- [x] **T2: Generate the narration and let the audio set the timing** (done 2026-11-29)
+  - Description: `scripts/tts.ts` calls the ElevenLabs API with `fetch`, writes `audio/<hash>.wav` (named by a hash of the request), and skips files that already exist. It writes each clip's exact length into the storyboard, and each beat plays its own clip.
   - Acceptance:
     - The narrated hello video has a duration within ±0.5 s of the summed audio.
     - A second `tts.ts` run makes 0 API calls.
     - A missing `ELEVENLABS_API_KEY` gives a clear error.
-  - Verify: run `tts.ts` twice, then render and `ffprobe` the result. Add a `test/tts-cache.test.ts` hash unit test (no network).
-  - Files: `scripts/tts.ts`, `renderer/src/Root.tsx`, `renderer/src/Lesson.tsx`, `test/tts-cache.test.ts`
+  - Verify: run `tts.ts` twice, then render and `ffprobe` the result. Unit tests live in `test/tts.test.ts` (no network).
+  - Files: `scripts/tts.ts`, `renderer/src/storyboard.ts`, `renderer/src/Lesson.tsx`, `test/tts.test.ts`
+  - Verified (2026-11-29):
+    - [x] Unit tests: the cache key and WAV duration logic.
+    - [x] Missing-key and missing-argument errors.
+    - [x] Test-tone render: 2.3 + 1.7 s gives a 4.000 s video with each tone in its own beat, checked by measuring frequency over time.
+    - [x] A cached run makes 0 API calls and still writes the durations.
+    - [x] Real `eleven_v4` narration of the hello example: clips of 3.52 s and 1.84 s (ffprobe agrees with the header-derived lengths), mean loudness about −22 dB. The render is 5.400 s video (162 frames) against 5.36 s of narration, with no silent gap over 0.3 s between beats.
+    - [x] A second real run made 0 API calls.
   - Size: M · Depends on: T1
 
 - [ ] **T3: Emit captions.srt alongside the video**

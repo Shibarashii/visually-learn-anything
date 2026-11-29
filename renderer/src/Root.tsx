@@ -24,7 +24,7 @@ export const RemotionRoot: React.FC = () => (
             id: "preview",
             primitive: "title",
             title: "Pass a storyboard with --props",
-            beats: [{ narration: "Preview.", durationInSeconds: 2 }],
+            beats: [{ narration: "Pass a storyboard with props." }],
           },
         ],
       },

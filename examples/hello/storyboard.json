@@ -9,8 +9,8 @@
         "primitive": "title",
         "title": "How does RAG work?",
         "beats": [
-          { "narration": "Let's look at how retrieval-augmented generation works.", "durationInSeconds": 2 },
-          { "narration": "It starts with your question.", "durationInSeconds": 1.5 }
+          { "narration": "Let's look at how retrieval-augmented generation works." },
+          { "narration": "It starts with your question." }
         ]
       }
     ]

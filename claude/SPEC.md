@@ -55,7 +55,7 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
  3. LESSON PLAN     1–3 objectives (revised-Bloom verbs) + Merrill skeleton + target length
  4. STORYBOARD      Claude writes storyboard.json (schema below); every factual beat cites ≥1 source id
  5. VALIDATE        scripts/validate.ts (schema + mechanical rubric); Claude self-reviews judge items; fix → repeat
- 6. NARRATE         scripts/tts.ts → one audio file per beat (beat length = audio length → temporal contiguity)
+ 6. NARRATE         scripts/tts.ts → one WAV per beat; writes its exact length into the storyboard (beat length = audio length → temporal contiguity)
  7. RENDER          Remotion renders Lesson composition → video.mp4; captions.srt + sources.md emitted alongside
 ```
 
@@ -89,7 +89,7 @@ This makes quality repeatable and the rubric checkable. Claude writing custom TS
 - **Remotion 4.0.547**, the current version on npm (checked with `npm view @remotion/renderer version`). Uses React, TypeScript and **zod 4.6.7**, the version Remotion 4.0.547 itself depends on, for the storyboard schema.
 - **One root `package.json` and `package-lock.json`**, exact versions, everything in `dependencies`. Claude Code installs them automatically when the plugin is installed. See [ADR 0002](adr/0002-plugin-runtime-and-dependencies.md).
 - **Node ≥ 22.18.** Scripts and tests are `.ts` files run directly by `node`, with no build step. Tests use the built-in `node:test`. See [ADR 0003](adr/0003-typescript-scripts-without-a-build-step.md).
-- **TTS:** the ElevenLabs API (`ELEVENLABS_API_KEY`). See Open Questions.
+- **TTS:** the ElevenLabs API (`ELEVENLABS_API_KEY`, read from the environment or a `.env` file). Model `eleven_v4`, output `wav_24000` (44.1 kHz WAV needs a Pro plan), default voice "George" (`JBFqnCBsd6RMkjVDRZzb`, overridable with `ELEVENLABS_VOICE_ID`). Each beat is sent with its neighbours' narration as `previous_text`/`next_text` for smoother joins.
 - **Research:** Claude Code's own WebSearch/WebFetch tools. No retrieval infrastructure of our own.
 
 ## Commands
@@ -103,7 +103,7 @@ claude --plugin-dir .
 
 # pipeline steps (the skill runs these; also runnable by hand)
 node scripts/validate.ts vla-out/rag/storyboard.json
-node scripts/tts.ts vla-out/rag/storyboard.json             # writes vla-out/rag/audio/*.mp3
+node scripts/tts.ts vla-out/rag/storyboard.json             # writes vla-out/rag/audio/<hash>.wav and each beat's audio + durationInSeconds
 npx remotion render Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
 
 # preview while building primitives
