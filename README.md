@@ -1,0 +1,92 @@
+# Visually Learn Anything
+
+A Claude Code plugin that turns "how does X work?" into a short narrated explainer video. You get an MP4, closed captions (`video.srt`) and a list of the sources it was built from.
+
+Claude asks two questions about you, researches the topic from real sources, plans a lesson, and writes a storyboard. The plugin then checks the storyboard against evidence-based instructional design rules, narrates it and renders it. Every fact in the video cites a source you can follow.
+
+## What makes it different
+
+- **Structured by learning research, not vibes.** Lessons follow Merrill's *First Principles of Instruction*: a hook, an analogy to what you know, key terms, a step-by-step demonstration, a pause-and-predict question, a recap and a short quiz. Mayer's multimedia principles shape the screen: short labels instead of printed narration, one highlight per step, and visuals that change exactly when the narration describes them. A validator enforces the mechanical rules before any money is spent on narration.
+- **Visuals that show the content.** Flow diagrams with a token that travels each step, cycles, layer stacks, cited charts, side-by-side comparisons, code, and simple line drawings whose parts move as they're described. Nothing decorative, no background music, no talking heads.
+- **Fitted to you.** A beginner who wants the gist gets a 2–3 minute video with key terms. An expert who wants to use it gets a deeper 4–6 minute video with a worked example and no key terms.
+- **Captions are accessible but optional.** They ship as a sidecar `.srt` file (WCAG 2.2 SC 1.2.2), never burned into the picture.
+
+## Requirements
+
+- [Claude Code](https://code.claude.com)
+- Node.js 22.18 or newer
+- An [ElevenLabs](https://elevenlabs.io) API key for narration
+
+## Setup
+
+1. Get the plugin and install its dependencies:
+
+   ```bash
+   git clone <this repository> visually-learn-anything
+   cd visually-learn-anything && npm ci
+   ```
+
+2. Put your ElevenLabs key in the environment, or in a `.env` file in the folder where you'll run Claude Code:
+
+   ```bash
+   ELEVENLABS_API_KEY=your-key-here
+   ```
+
+   Optionally set `ELEVENLABS_VOICE_ID` to use a different voice. Never commit your `.env` file.
+
+3. Start Claude Code with the plugin:
+
+   ```bash
+   claude --plugin-dir /path/to/visually-learn-anything
+   ```
+
+## Usage
+
+```
+/visually-learn-anything:visually-learn how does RAG work
+```
+
+Claude asks about your prior knowledge and your goal, then works through research, the storyboard, checks, narration and rendering. The output lands in `./vla-out/<topic>/`:
+
+- `video.mp4`: the video.
+- `video.srt`: closed captions. Most players load them automatically when they sit next to the video.
+- `sources.md`: every source cited, with the scenes that cite it.
+- `storyboard.json`: the lesson itself, if you want to tweak and re-render.
+
+## Costs and first run
+
+- **Narration** is the only paid part. A 2–3 minute video is about 2,000 characters of ElevenLabs text. Claude tells you the count before narrating, and unchanged sentences are cached, so re-renders after small edits cost little.
+- **Disk:** about 300 MB of Node packages, plus about 240 MB for the headless Chrome that Remotion downloads on the first render.
+- **Time:** a 3-minute video renders in about a minute on a recent laptop, after a few minutes of research and checking.
+
+## Development
+
+```bash
+npm ci
+node --test                                      # all tests
+npx tsc --noEmit                                 # type check
+node scripts/validate.ts examples/rag/storyboard.json
+npx remotion studio --props=examples/rag/storyboard.json
+```
+
+To render the golden example yourself:
+
+```bash
+mkdir -p vla-out/rag && cp examples/rag/storyboard.json vla-out/rag/
+node scripts/tts.ts vla-out/rag/storyboard.json
+node scripts/captions.ts vla-out/rag/storyboard.json
+node scripts/sources.ts vla-out/rag/storyboard.json
+npx remotion render Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
+node scripts/smoke.ts vla-out/rag
+```
+
+The design, the research behind each rule, and the architecture decisions are in [claude/SPEC.md](claude/SPEC.md) and [claude/adr/](claude/adr/).
+
+## Licences
+
+This project is MIT-licensed. It depends on software under other licences:
+
+- **[Remotion](https://www.remotion.dev)** renders the video. Remotion is source-available, **not** open source: it's free for individuals and small companies, and larger companies need a [company licence](https://www.remotion.dev/docs/license). If you have a licence key, set `REMOTION_LICENSE_KEY` and the plugin passes it to the renderer. Without a key, Remotion sends no render telemetry; with one, it reports each render to Remotion ([details](https://www.remotion.dev/docs/telemetry)).
+- **[Inter](https://rsms.me/inter/)** and **[JetBrains Mono](https://www.jetbrains.com/lp/mono/)** fonts, via Fontsource, are under the SIL Open Font License 1.1.
+- **[Lucide](https://lucide.dev)** icons are under the ISC licence.
+- Narration is generated by ElevenLabs under your own ElevenLabs account and its terms.

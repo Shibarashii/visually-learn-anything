@@ -226,6 +226,7 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
   - Verify: the spec's Success Criteria checklist.
   - Files: `skills/visually-learn/SKILL.md` (tuning), `README.md`
   - Size: M · Depends on: T9
+  - Progress (2026-11-29): both RAG runs passed the smoke test. Novice/gist: 2:24 with a key-terms scene. Expert/use: 4:23, no key-terms scene, an Apply objective and a cited chart. The first novice run copied the golden example, so SKILL.md now says the examples show the format only. Also tuned: flow diagrams use 3–4 nodes, chart units stay short, and `Chart.tsx` bottom-anchors value labels so long units don't wrap onto the bars. A third run (pin tumbler lock, none/gist) drew a recognisable 13-part illustration that validated at 2:43, then stopped at TTS: the ElevenLabs account ran out of credit. That run exposed three fixes, now made: `smoke.ts` reports a missing `video.mp4` instead of crashing; the skill stops after a TTS failure instead of writing captions from estimated timings; and it re-renders stills after every storyboard change. Still open: the cold-viewer recall test, and narrating the lock video once credit is topped up.
 
 ### Checkpoint D (MVP done)
 - [ ] All SPEC.md success criteria are met.
