@@ -1,0 +1,124 @@
+{
+  "lesson": {
+    "topic": "How RAG works",
+    "learner": { "prior": "none", "goal": "gist" },
+    "objectives": [
+      "Explain how retrieval-augmented generation grounds a language model's answer in your own documents",
+      "Describe what an embedding is and why it makes search by meaning possible"
+    ],
+    "sources": [
+      { "id": "lewis-2020", "title": "Lewis et al. 2020, Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (NeurIPS)", "url": "https://arxiv.org/abs/2005.11401" },
+      { "id": "aws-rag", "title": "What is Retrieval-Augmented Generation? (AWS)", "url": "https://aws.amazon.com/what-is/retrieval-augmented-generation/" },
+      { "id": "openai-embeddings", "title": "Vector embeddings (OpenAI API docs)", "url": "https://developers.openai.com/api/docs/guides/embeddings" }
+    ]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "hook",
+        "role": "hook",
+        "primitive": "title",
+        "title": "Why do chatbots get facts wrong?",
+        "beats": [
+          { "narration": "Ask a chatbot about your company's own documents, and it may answer confidently, and still be wrong.", "sources": ["aws-rag"] },
+          { "narration": "A language model keeps what it learned in training inside its parameters. It can't look anything up, it can't show where a fact came from, and it doesn't learn anything new after training.", "sources": ["lewis-2020"] }
+        ]
+      },
+      {
+        "id": "open-book",
+        "role": "activation",
+        "primitive": "compare",
+        "panels": [
+          { "id": "closed", "label": "Closed book: answer from memory", "icon": "book" },
+          { "id": "open", "label": "Open book: look it up first", "icon": "book-open" }
+        ],
+        "beats": [
+          { "narration": "Think of two kinds of exam. In a closed-book exam, you answer from memory alone.", "highlight": "closed" },
+          { "narration": "In an open-book exam, you look things up first, then answer. Retrieval-augmented generation, or RAG, gives a language model the open book.", "highlight": "open", "sources": ["lewis-2020"] }
+        ]
+      },
+      {
+        "id": "key-terms",
+        "role": "key-terms",
+        "primitive": "term-card",
+        "term": "Embedding",
+        "gloss": "A list of numbers that captures what text means",
+        "icon": "binary",
+        "beats": [
+          { "narration": "One term before we start: an embedding. It's a list of numbers that a model computes from a piece of text.", "sources": ["openai-embeddings"] },
+          { "narration": "Texts with similar meanings get embeddings that sit close together, so the distance between two embeddings tells you how related they are.", "sources": ["openai-embeddings"] }
+        ]
+      },
+      {
+        "id": "build-library",
+        "role": "demonstration",
+        "primitive": "flow-diagram",
+        "nodes": [
+          { "id": "docs", "label": "Your documents", "icon": "files" },
+          { "id": "embed", "label": "Embedding model", "icon": "binary" },
+          { "id": "db", "label": "Vector database", "icon": "database" }
+        ],
+        "edges": [["docs", "embed"], ["embed", "db"]],
+        "beats": [
+          { "narration": "First, RAG builds a library, before anyone asks a question. It starts with your documents: help pages, reports, policies.", "highlight": "docs", "sources": ["aws-rag"] },
+          { "narration": "An embedding model turns each passage into an embedding.", "highlight": "embed", "sources": ["aws-rag"] },
+          { "narration": "Those embeddings are stored in a vector database, ready to be searched.", "highlight": "db", "sources": ["aws-rag"] },
+          { "narration": "When a document changes, you update its embedding. The language model itself never needs retraining.", "highlight": "db", "sources": ["aws-rag"] }
+        ]
+      },
+      {
+        "id": "answer",
+        "role": "demonstration",
+        "primitive": "flow-diagram",
+        "nodes": [
+          { "id": "question", "label": "Your question", "icon": "message-circle-question" },
+          { "id": "search", "label": "Vector search", "icon": "search" },
+          { "id": "prompt", "label": "Question plus passages", "icon": "file-plus" },
+          { "id": "llm", "label": "Language model", "icon": "bot" }
+        ],
+        "edges": [["question", "search"], ["search", "prompt"], ["prompt", "llm"]],
+        "beats": [
+          { "narration": "Now you ask a question. Your question is turned into an embedding too.", "highlight": "question", "sources": ["aws-rag"] },
+          { "narration": "The vector database finds the stored passages whose embeddings sit closest to your question's.", "highlight": "search", "sources": ["aws-rag", "openai-embeddings"] },
+          { "narration": "Those few passages are the open book: the most relevant text in your library.", "highlight": "search", "sources": ["lewis-2020"] },
+          { "narration": "They're added to your question, in the prompt that the language model receives.", "highlight": "prompt", "sources": ["aws-rag"] },
+          { "narration": "The model writes its answer from that text, and it can cite the passages it used.", "highlight": "llm", "sources": ["aws-rag"] }
+        ]
+      },
+      {
+        "id": "predict",
+        "role": "application",
+        "primitive": "prompt",
+        "question": "What if the answer isn't in your documents?",
+        "beats": [
+          { "narration": "Pause and predict. What happens if the answer isn't in any of your documents?", "pauseSeconds": 5 },
+          { "narration": "The search still returns the closest passages it has, even if none of them answer the question. RAG is only as good as its library.", "sources": ["openai-embeddings"] }
+        ]
+      },
+      {
+        "id": "recap",
+        "role": "integration",
+        "primitive": "recap",
+        "points": ["Embed your documents", "Embed the question", "Retrieve the closest passages", "Answer from those passages"],
+        "beats": [
+          { "narration": "So, to recap. Embed your documents, embed the question, retrieve the closest passages, and answer from them.", "sources": ["aws-rag"] }
+        ]
+      },
+      {
+        "id": "quiz",
+        "role": "integration",
+        "primitive": "quiz",
+        "items": [
+          { "question": "What is an embedding?", "answer": "A list of numbers that captures meaning" },
+          { "question": "What gets added to your question?", "answer": "The closest passages from your documents" }
+        ],
+        "beats": [
+          { "narration": "Two quick questions. First: what is an embedding?", "pauseSeconds": 4 },
+          { "narration": "A list of numbers that captures what a piece of text means." },
+          { "narration": "Second: before the model answers, what gets added to your question?", "pauseSeconds": 4 },
+          { "narration": "The closest passages from your documents." }
+        ]
+      }
+    ]
+  }
+}

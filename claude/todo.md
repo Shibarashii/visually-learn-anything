@@ -187,7 +187,7 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
 
 ## Phase 3: Golden example
 
-- [ ] **T8: RAG golden storyboard and render smoke test**
+- [x] **T8: RAG golden storyboard and render smoke test** (done 2026-11-29: a novice, gist lesson in 8 scenes, 2:37 as narrated. Sources: Lewis et al. 2020, AWS's RAG explainer and OpenAI's embeddings guide; every claim was checked against its fetched page. AWS mentions chunking only in passing, so the video doesn't teach it. Two demonstration scenes: building the library (documents → embedding model → vector database) and answering (question → vector search → question plus passages → language model). The answer diagram started with 5 boxes; the review stills showed 40px arrows and a 3-line label, so it was cut to 4. The stills also caught a crash: a prompt beat without `pauseSeconds` gave the pause bar an empty range; `pauseLeft` in `motion.ts` now shows the bar empty instead. The 22 beats are 2,052 characters of narration. The render takes about 67 s. `scripts/sources.ts` lists sources in the order they're first cited, with the scenes that cite them; `scripts/smoke.ts` checks every WAV against its stored duration, the MP4's length against the storyboard's frames (via `npx remotion ffprobe`), that the SRT parses and matches the narration word for word, and that sources.md lists every cited URL. Run it with `node scripts/smoke.ts vla-out/rag`.)
   - Description: Hand-write `examples/rag/storyboard.json` in the Merrill structure with real sources (Lewis et al. 2020 plus official docs). Then run validate → TTS → render → captions. Add a smoke-test script that checks the duration against the audio and that the SRT parses.
   - Acceptance:
     - `validate.ts` passes.
@@ -198,7 +198,7 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
   - Size: M · Depends on: T3, T4, T5, T6, T7b, T7c, T7d
 
 ### Checkpoint C (quality bar)
-- [ ] Every applicable principle passes on the RAG video. If not, fix the primitives or the structure **before** T9.
+- [x] Every applicable principle passes on the RAG video. If not, fix the primitives or the structure **before** T9. (2026-11-29: you watched the video and approved its structure and timing. Using no drawings or charts was right for RAG, which has no physical parts and no numbers. Formal scoring against `rubric.md` comes with T9, which writes the rubric, and the cold-viewer recall test comes in T10. Still open: 3-box flow diagrams look small because boxes are capped at 320px; raise the cap if that bothers anyone. The "points in a space" scene for embeddings stays deferred, since the video worked without it.)
 
 ---
 
