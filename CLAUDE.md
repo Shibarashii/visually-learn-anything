@@ -26,7 +26,7 @@ npm ci                                         # one-time, from repo root
 node --test                                    # all tests
 node scripts/validate.ts <storyboard.json>    # always before TTS
 node scripts/tts.ts <storyboard.json>         # costs money
-node scripts/captions.ts <storyboard.json>    # after tts; writes captions.srt
+node scripts/captions.ts <storyboard.json>    # after tts; writes video.srt
 npx remotion studio          # preview primitives
 npx tsc --noEmit                               # type check (node only strips types)
 claude --plugin-dir .                          # load plugin locally
@@ -63,7 +63,7 @@ The full rule table, with citations, is in [claude/SPEC.md](claude/SPEC.md#desig
 ## Git
 
 - Commit only when asked. Do work on a branch, not directly on `main`.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<optional scope>): <imperative summary>`, at most 72 characters, with the task id in parentheses at the end when there is one. Example: `feat(renderer): emit captions.srt (T3)`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<optional scope>): <imperative summary>`, at most 72 characters, with the task id in parentheses at the end when there is one. Example: `feat(renderer): emit video.srt (T3)`.
   - Types: `feat` (new capability), `fix` (bug fix), `refactor` (no behaviour change), `test`, `docs` (including `claude/` planning files), `build` (dependencies, `package.json`, tsconfig), `ci`, `perf`, `chore` (anything else).
   - Scopes are optional and name the area: `renderer`, `scripts`, `skill`, `deps`, `spec`.
   - Breaking changes (for example to the storyboard schema) take a `!` after the type or scope and a `BREAKING CHANGE:` footer.

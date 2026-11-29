@@ -1,6 +1,6 @@
-// Writes closed captions (captions.srt) next to a narrated storyboard. Never burned into the video:
+// Writes closed captions (video.srt, named like video.mp4 so players load them automatically) next to a narrated storyboard. Never burned into the video:
 // closed captions satisfy WCAG 2.2 SC 1.2.2 without breaking Mayer's redundancy principle (SPEC).
-// Usage: node scripts/captions.ts <dir>/storyboard.json   → <dir>/captions.srt
+// Usage: node scripts/captions.ts <dir>/storyboard.json   → <dir>/video.srt
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { FPS, Storyboard, beatFrames, beatSeconds } from "../renderer/src/storyboard.ts";
@@ -43,7 +43,7 @@ export const toSrt = (cues: Cue[]) =>
 const main = (storyboardPath: string | undefined) => {
   if (!storyboardPath) throw new Error("Usage: node scripts/captions.ts <path/to/storyboard.json>");
   const storyboard = Storyboard.parse(JSON.parse(readFileSync(storyboardPath, "utf8")));
-  const out = join(dirname(storyboardPath), "captions.srt");
+  const out = join(dirname(storyboardPath), "video.srt");
   writeFileSync(out, toSrt(captionCues(storyboard)));
   console.log(`Wrote ${out}`);
 };

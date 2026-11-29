@@ -56,7 +56,7 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
  4. STORYBOARD      Claude writes storyboard.json (schema below); every factual beat cites ≥1 source id
  5. VALIDATE        scripts/validate.ts (schema + mechanical rubric); Claude self-reviews judge items; fix → repeat
  6. NARRATE         scripts/tts.ts → one WAV per beat; writes its exact length into the storyboard (beat length = audio length → temporal contiguity)
- 7. RENDER          Remotion renders Lesson composition → video.mp4; captions.srt + sources.md emitted alongside
+ 7. RENDER          Remotion renders Lesson composition → video.mp4; video.srt + sources.md emitted alongside
 ```
 
 **Depth to length mapping:**
@@ -104,7 +104,7 @@ claude --plugin-dir .
 # pipeline steps (the skill runs these; also runnable by hand)
 node scripts/validate.ts vla-out/rag/storyboard.json
 node scripts/tts.ts vla-out/rag/storyboard.json             # writes vla-out/rag/audio/<hash>.wav and each beat's audio + durationInSeconds
-node scripts/captions.ts vla-out/rag/storyboard.json        # writes vla-out/rag/captions.srt (run after tts)
+node scripts/captions.ts vla-out/rag/storyboard.json        # writes vla-out/rag/video.srt (run after tts)
 npx remotion render Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
 
 # preview while building primitives
@@ -207,7 +207,7 @@ Conventions:
 
 ## Success Criteria
 
-1. `/visually-learn how does RAG work` runs end to end in Claude Code. It produces `video.mp4`, `captions.srt` and `sources.md` in `./vla-out/how-does-rag-work/` with no manual steps beyond the two learner questions and the tool-permission prompts.
+1. `/visually-learn how does RAG work` runs end to end in Claude Code. It produces `video.mp4`, `video.srt` and `sources.md` in `./vla-out/how-does-rag-work/` with no manual steps beyond the two learner questions and the tool-permission prompts.
 2. The video is ≤ 6:00 and has 4–8 scenes, each ≤ 60 s. Every factual beat links to a source that is listed in `sources.md`.
 3. `validate.ts` passes, and every validator rule has a failing-fixture test.
 4. A "none / gist" run and an "expert / use it" run on the same topic produce measurably different videos. The novice run includes a key-terms scene and the expert run doesn't; the expert run is longer and includes an Apply objective.

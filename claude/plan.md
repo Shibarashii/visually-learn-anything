@@ -22,7 +22,7 @@ Build the pipeline that turns a storyboard into a video first, by hand, with no 
 ```
 T1 skeleton render (schema-min + title primitive + Lesson)
  ├── T2 narration (tts.ts + audio-driven timing)
- │    └── T3 captions.srt
+ │    └── T3 video.srt
  ├── T4 validator + rule fixtures
  └── T5 flow-diagram ── T6 term-card/recap/prompt/quiz ── T7 compare/code
                                    └──────────┬──────────┘

@@ -36,7 +36,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
     - [x] A second real run made 0 API calls.
   - Size: M · Depends on: T1
 
-- [x] **T3: Emit captions.srt alongside the video** (done 2026-11-29: `node scripts/captions.ts <storyboard.json>`. One cue per sentence, split with `Intl.Segmenter`. Each beat's cues start on the frame where the video shows it, and the frame math now lives in `storyboard.ts`, shared with the renderer. On the narrated hello example, cue 2 starts at 3.533 s (frame 106), the last cue ends at 5.373 s in a 5.400 s video, and ffmpeg parses the file. 7 tests.)
+- [x] **T3: Emit captions.srt alongside the video** (done 2026-11-29, output renamed to `video.srt` after Checkpoint A: `node scripts/captions.ts <storyboard.json>`. One cue per sentence, split with `Intl.Segmenter`. Each beat's cues start on the frame where the video shows it, and the frame math now lives in `storyboard.ts`, shared with the renderer. On the narrated hello example, cue 2 starts at 3.533 s (frame 106), the last cue ends at 5.373 s in a 5.400 s video, and ffmpeg parses the file. 7 tests.)
   - Description: Split each beat's narration into sentences and give each sentence a time window proportional to its character count within the beat's audio. Serialise to `captions.srt`. Captions are not burned into the video.
   - Acceptance:
     - The caption text matches the narration word for word.
@@ -47,7 +47,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
   - Size: S · Depends on: T2
 
 ### Checkpoint A
-- [ ] The hello example renders with narration and a valid `captions.srt`.
+- [x] The hello example renders with narration and valid captions (reviewed 2026-11-29: timing correct. Players only auto-load captions named like the video, so the file is now `video.srt`).
 - [ ] Review the first-run cost and render time, and note them in the plan.
 
 ---
@@ -140,7 +140,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
 - [ ] **T10: End-to-end runs and review**
   - Description: Run `/visually-learn how does RAG work` twice, once as "none / gist" and once as "expert / use it". Tune SKILL.md until the spec's success criteria 1–6 hold. Run the cold-viewer recall test.
   - Acceptance:
-    - Both runs produce `video.mp4`, `captions.srt` and `sources.md`.
+    - Both runs produce `video.mp4`, `video.srt` and `sources.md`.
     - The expert run has no key-terms scene, is longer, and includes an Apply objective.
     - The cold viewer gets ≥ 2 of 3 recall questions right.
   - Verify: the spec's Success Criteria checklist.
