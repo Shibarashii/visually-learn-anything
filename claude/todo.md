@@ -1,0 +1,143 @@
+# VisuallyLearnAnything MVP: Tasks
+
+Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
+
+**Every task is done only when** `node --test` passes, the render command works, and any spec or plan changes are written back.
+
+---
+
+## Phase 1: Pipeline
+
+- [ ] **T1: Render a one-scene video from a hand-written storyboard**
+  - Description: Scaffold the Remotion project. Add the root `package.json` + lockfile and `tsconfig.json` (ADRs 0002, 0003), and a minimal zod schema with `lesson` (topic) and `video` (scenes[], beats[] with narration and a fixed duration placeholder) blocks (ADR 0001), the `title` primitive, and `Lesson.tsx`. Render `examples/hello/storyboard.json` to MP4.
+  - Acceptance:
+    - `npx remotion render renderer/index.ts Lesson` with `--props` pointing at the example JSON produces a playable MP4.
+    - The scene's length comes from the storyboard, not a hard-coded number.
+    - Remotion is pinned at 4.0.547 and zod at 4.6.7.
+    - Check: Remotion's bundler resolves `.ts`-extension imports (ADR 0003), `--public-dir` works, and the command that pre-downloads Chrome (ADR 0002).
+  - Verify: run the render command, then `ffprobe` the output for its duration.
+  - Files: `package.json`, `package-lock.json`, `tsconfig.json`, `renderer/index.ts`, `renderer/src/Root.tsx`, `renderer/src/Lesson.tsx`, `renderer/src/storyboard.ts`, `renderer/src/primitives/Title.tsx`, `examples/hello/storyboard.json`
+  - Size: M · Depends on: none
+
+- [ ] **T2: Generate the narration and let the audio set the timing**
+  - Description: `scripts/tts.ts` calls the ElevenLabs API with `fetch`, writes `audio/<scene>-<beat>.mp3`, and skips beats whose narration hash hasn't changed. `calculateMetadata` reads the audio durations, and each beat plays its own clip.
+  - Acceptance:
+    - The narrated hello video has a duration within ±0.5 s of the summed audio.
+    - A second `tts.ts` run makes 0 API calls.
+    - A missing `ELEVENLABS_API_KEY` gives a clear error.
+  - Verify: run `tts.ts` twice, then render and `ffprobe` the result. Add a `test/tts-cache.test.ts` hash unit test (no network).
+  - Files: `scripts/tts.ts`, `renderer/src/Root.tsx`, `renderer/src/Lesson.tsx`, `test/tts-cache.test.ts`
+  - Size: M · Depends on: T1
+
+- [ ] **T3: Emit captions.srt alongside the video**
+  - Description: Split each beat's narration into sentences and give each sentence a time window proportional to its character count within the beat's audio. Serialise to `captions.srt`. Captions are not burned into the video.
+  - Acceptance:
+    - The caption text matches the narration word for word.
+    - Cues are in order and don't overlap.
+    - The last cue ends within the video's duration.
+  - Verify: `test/captions.test.ts` round-trips the file through an SRT parse.
+  - Files: `scripts/captions.ts` (or inside `tts.ts`), `test/captions.test.ts`
+  - Size: S · Depends on: T2
+
+### Checkpoint A
+- [ ] The hello example renders with narration and a valid `captions.srt`.
+- [ ] Review the first-run cost and render time, and note them in the plan.
+
+---
+
+## Phase 2: Quality gates and visuals
+
+- [ ] **T4: Validator with one failing fixture per rubric rule**
+  - Description: `scripts/validate.ts` validates against the shared zod schema, then applies the mechanical rules from SPEC.md's principle table:
+    - Total length ≤ 6:00 and 4–8 scenes, each ≤ 60 s. Durations are estimated at 150 words per minute before TTS runs.
+    - ≤ 12 on-screen words per beat.
+    - Every factual beat has ≥ 1 source id, and every id it uses exists.
+    - A key-terms scene is present for novice profiles and absent for experts.
+    - There are 1–2 prompts and 2–3 quiz items.
+    - One highlight per beat at most.
+  - Acceptance:
+    - Each rule has a fixture that fails with a message naming the rule and the scene or beat.
+    - The hello example passes after it is extended to a valid structure.
+  - Verify: `node --test test/validate.test.ts`
+  - Files: `scripts/validate.ts`, `test/validate.test.ts`, `test/fixtures/*.json`
+  - Size: M · Depends on: T1 · **Can run in parallel with T5–T7**
+
+- [ ] **T5: flow-diagram primitive**
+  - Description: Nodes and arrows laid out automatically left to right. Labels sit on the nodes (spatial contiguity). The node or edge named in each beat's `highlight` lights up for that beat while the rest dim (signaling). No legends.
+  - Acceptance:
+    - Diagrams of 3–7 nodes stay legible at 1080p.
+    - The highlight changes exactly at beat boundaries.
+    - Text meets a 4.5:1 contrast ratio.
+  - Verify: check frames in `npx remotion studio renderer/index.ts`, and render a 5-node fixture to stills (`npx remotion still`) for review.
+  - Files: `renderer/src/primitives/FlowDiagram.tsx`, `renderer/src/storyboard.ts`, `examples/primitives/flow.json`
+  - Size: M · Depends on: T1
+
+- [ ] **T6: term-card, recap, prompt and quiz primitives**
+  - Description: `term-card` shows a term and a one-line gloss (pre-training). `recap` shows ≤ 4 short labels. `prompt` shows a "pause and predict" question with a visible pause cue. `quiz` shows a question, holds it, then reveals the answer.
+  - Acceptance:
+    - All four render from the schema.
+    - On-screen text obeys the ≤ 12-word rule.
+    - The quiz reveal comes after a configurable hold time.
+  - Verify: render stills for each from `examples/primitives/*.json`.
+  - Files: `renderer/src/primitives/{TermCard,Recap,Prompt,Quiz}.tsx`, `renderer/src/storyboard.ts`
+  - Size: M · Depends on: T1
+
+- [ ] **T7: compare and code primitives**
+  - Description: `compare` shows two labelled panels side by side with per-beat highlighting. `code` shows a snippet of ≤ 12 lines with a per-beat line highlight.
+  - Acceptance:
+    - Both render.
+    - Code is monospaced and syntax-tinted, and the highlighted line changes at beat boundaries.
+  - Verify: render stills from fixtures.
+  - Files: `renderer/src/primitives/{Compare,Code}.tsx`, `renderer/src/storyboard.ts`
+  - Size: S · Depends on: T1
+
+### Checkpoint B
+- [ ] `node --test` passes, and all 8 primitives render.
+- [ ] You look over the stills for visual style before the golden example.
+
+---
+
+## Phase 3: Golden example
+
+- [ ] **T8: RAG golden storyboard and render smoke test**
+  - Description: Hand-write `examples/rag/storyboard.json` in the Merrill structure with real sources (Lewis et al. 2020 plus official docs). Then run validate → TTS → render → captions. Add a smoke-test script that checks the duration against the audio and that the SRT parses.
+  - Acceptance:
+    - `validate.ts` passes.
+    - The video is ≤ 6:00.
+    - `sources.md` lists every source cited.
+  - Verify: run the smoke test, then score the video by hand against `rubric.md` (the 13 principles).
+  - Files: `examples/rag/storyboard.json`, `scripts/smoke.ts`, `scripts/sources.ts`
+  - Size: M · Depends on: T3, T4, T5, T6
+
+### Checkpoint C (quality bar)
+- [ ] Every applicable principle passes on the RAG video. If not, fix the primitives or the structure **before** T9.
+
+---
+
+## Phase 4: Claude in the loop
+
+- [ ] **T9: Plugin packaging and the /visually-learn skill**
+  - Description:
+    - Add `.claude-plugin/plugin.json`.
+    - Write `skills/visually-learn/SKILL.md`, covering steps 1–7 from the spec: the learner check, research and fact-checking, the lesson plan, the storyboard, the validate-and-fix loop, narration and rendering.
+    - Write `references/rubric.md` (the judged items plus the full 13-principle table with citations) and `references/lesson-template.md` (Merrill structure plus Bloom verbs).
+  - Acceptance:
+    - `claude --plugin-dir .` lists the skill.
+    - The skill text points at the scripts via `${CLAUDE_PLUGIN_ROOT}`, starts with the dependency preflight (ADR 0002), and tells Claude to run the validator before TTS.
+  - Verify: load the plugin locally and confirm `/visually-learn` appears and starts the learner check.
+  - Files: `.claude-plugin/plugin.json`, `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/rubric.md`, `skills/visually-learn/references/lesson-template.md`
+  - Size: M · Depends on: T8
+
+- [ ] **T10: End-to-end runs and review**
+  - Description: Run `/visually-learn how does RAG work` twice, once as "none / gist" and once as "expert / use it". Tune SKILL.md until the spec's success criteria 1–6 hold. Run the cold-viewer recall test.
+  - Acceptance:
+    - Both runs produce `video.mp4`, `captions.srt` and `sources.md`.
+    - The expert run has no key-terms scene, is longer, and includes an Apply objective.
+    - The cold viewer gets ≥ 2 of 3 recall questions right.
+  - Verify: the spec's Success Criteria checklist.
+  - Files: `skills/visually-learn/SKILL.md` (tuning), `README.md`
+  - Size: M · Depends on: T9
+
+### Checkpoint D (MVP done)
+- [ ] All SPEC.md success criteria are met.
+- [ ] The README covers setup, the API key, and first-run cost.

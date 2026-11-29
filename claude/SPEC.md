@@ -1,0 +1,221 @@
+# Spec: VisuallyLearnAnything — MVP (video)
+
+Status: **APPROVED** · 2026-11-29
+
+## Objective
+
+A Claude Code plugin that turns "how does X work?" into a short, narrated explainer video (MP4 with captions) whose structure follows published, evidence-based instructional-design research and whose facts come from cited sources.
+
+**User:** someone who is curious or upskilling, wants to understand how one system or process works (e.g. RAG, TLS handshake, garbage collection), and is using Claude Code.
+
+**User story (MVP, the only one):**
+> As a learner, I run `/visually-learn how does RAG work`, answer two short questions about what I already know and why I'm asking, and get back a video of up to 6 minutes, an `.srt` caption file and a sources list, all in `./vla-out/<slug>/`.
+
+**Out of scope for the MVP:** readings or other formats, multi-video courses, a web UI, accounts, a content library, interactive or learner-paced players, avatars or on-screen presenters, and languages other than English.
+
+## Design foundations (the "source-driven" part)
+
+Every rule in the rubric below traces back to one of these. ✅ = checked against the source in this session. ◻ = citation confirmed but the full text not yet read.
+
+| Source | What we take from it |
+|---|---|
+| ✅ Mayer, R. E. (2023). *Research-based principles for designing multimedia instruction.* In Overson et al. (Eds.), *In Their Own Words*, APA Div. 2, pp. 143–. Summarises Mayer (2021), *Multimedia Learning* (3rd ed.) | **13** principles with median effect sizes (d). This is the core of our rubric. |
+| ◻ Merrill, M. D. (2002). First principles of instruction. *ETR&D, 50*(3), 43–59. doi:10.1007/BF02505024 | Lesson skeleton: problem-centred → **activation → demonstration → application → integration** |
+| ◻ Anderson, L. W., & Krathwohl, D. R. (Eds.) (2001). *A Taxonomy for Learning, Teaching, and Assessing* (revised Bloom) | Learning objectives are written as verb + knowledge. "How X works" sits at **Understand** (explain), or at **Apply** when the learner goes deeper |
+| ◻ Guo, P. J., Kim, J., & Rubin, R. (2014). How video production affects student engagement. *L@S '14*. doi:10.1145/2556325.2566239 | Engagement drops sharply after about 6 minutes, so **6:00 is a hard cap** |
+| ✅ WCAG 2.2 SC 1.2.2 Captions (Prerecorded), Level A | Captions are required. **Closed** captions (which the viewer can turn off) are allowed under technique G87 |
+| ◻ Sweller, Ayres & Kalyuga (2011). *Cognitive Load Theory* | The theory behind the extraneous / essential / generative split. Mayer's chapter cites it as the parallel framework |
+
+### Mayer's 13 principles → how we apply them
+
+| Principle (d) | Rule in this product | Enforced by |
+|---|---|---|
+| Coherence (0.86) | No "seductive details" (interesting but irrelevant facts), no decorative stock visuals, no background music | judge |
+| Signaling (0.70) | An outline at the start, plus pointer words ("first…") and **one** visual highlight per beat. Keep signals sparse | validator + primitives |
+| Redundancy (0.10) | No full narration text printed on screen. Short labels only | validator (≤ 12 on-screen words per beat) |
+| Spatial contiguity (0.82) | Labels sit on the part of the diagram they name, never in a legend | primitives (by construction) |
+| Temporal contiguity (1.31) | A visual change happens *while* the narration describes it | per-beat audio drives timing |
+| Segmenting (0.67) | 4–8 scenes, each ≤ 60 s, with chapter markers so viewers can pause and seek | validator |
+| Pre-training (0.78) | A key-terms scene before the mechanism scene. **Skipped for experts** (boundary condition) | planner + validator |
+| Modality (1.00) | Words are spoken, not printed. Exception: technical terms appear as short on-screen labels (boundary condition) | validator |
+| Personalization (1.00) | Conversational, second person ("your query…") | judge |
+| Voice (0.74) | A natural-sounding neural voice, never a robotic one | TTS choice |
+| Embodiment (0.58) | **Not used in the MVP** (no on-screen agent) | — |
+| Image (0.19) | No talking head or static presenter image | primitives |
+| Generative activity (0.71) | 1–2 "pause and predict" prompts plus 2–3 recall questions at the end | validator |
+
+**Captions vs. the redundancy principle:** the two pull in opposite directions. We resolve it by shipping closed captions as an `.srt` sidecar and **not** burning them into the video. That satisfies WCAG 1.2.2 (G87) and keeps the default view free of redundant text.
+
+## How it works
+
+```
+/visually-learn <question>
+ 1. LEARNER CHECK   Claude asks 2 questions: prior knowledge (none/some/expert) + goal (gist / be able to use it)
+ 2. RESEARCH        WebSearch/WebFetch → 3–6 authoritative sources (official docs, papers, primary authors)
+ 3. LESSON PLAN     1–3 objectives (revised-Bloom verbs) + Merrill skeleton + target length
+ 4. STORYBOARD      Claude writes storyboard.json (schema below); every factual beat cites ≥1 source id
+ 5. VALIDATE        scripts/validate.ts (schema + mechanical rubric); Claude self-reviews judge items; fix → repeat
+ 6. NARRATE         scripts/tts.ts → one audio file per beat (beat length = audio length → temporal contiguity)
+ 7. RENDER          Remotion renders Lesson composition → video.mp4; captions.srt + sources.md emitted alongside
+```
+
+**Depth to length mapping:**
+- **Gist:** 2–3 min, Understand objectives only.
+- **Use it:** 4–6 min, Understand + Apply, with a worked example in the demonstration scene.
+
+**Default scene structure, following Merrill:**
+1. Hook: the problem this system solves (problem-centred).
+2. Activation: connect to something the learner already knows.
+3. Key terms: pre-training. Skipped for experts.
+4. Mechanism: demonstration, step by step.
+5. Pause and predict: application.
+6. Recap and recall questions: integration.
+
+**Visual vocabulary is fixed, not freeform.** Claude composes scenes from a small set of tested Remotion primitives:
+- `title`
+- `term-card`
+- `flow-diagram` (nodes and arrows, with a step-by-step highlight)
+- `compare` (two side-by-side panels)
+- `code` (a short snippet with a line highlight)
+- `prompt` (pause and predict)
+- `quiz`
+- `recap`
+
+This makes quality repeatable and the rubric checkable. Claude writing custom TSX for each video is the escape hatch, and it is deferred.
+
+## Tech Stack
+
+- **Claude Code plugin:** `.claude-plugin/plugin.json` plus `skills/visually-learn/SKILL.md`. This is the same layout as the installed Remotion plugin, which uses `"skills": "./skills/"`.
+- **Remotion 4.0.547**, the current version on npm (checked with `npm view @remotion/renderer version`). Uses React, TypeScript and **zod 4.6.7**, the version Remotion 4.0.547 itself depends on, for the storyboard schema.
+- **One root `package.json` and `package-lock.json`**, exact versions, everything in `dependencies`. Claude Code installs them automatically when the plugin is installed. See [ADR 0002](adr/0002-plugin-runtime-and-dependencies.md).
+- **Node ≥ 22.18.** Scripts and tests are `.ts` files run directly by `node`, with no build step. Tests use the built-in `node:test`. See [ADR 0003](adr/0003-typescript-scripts-without-a-build-step.md).
+- **TTS:** the ElevenLabs API (`ELEVENLABS_API_KEY`). See Open Questions.
+- **Research:** Claude Code's own WebSearch/WebFetch tools. No retrieval infrastructure of our own.
+
+## Commands
+
+```bash
+# one-time (all commands run from the repo root)
+npm ci
+
+# load plugin locally while developing
+claude --plugin-dir .
+
+# pipeline steps (the skill runs these; also runnable by hand)
+node scripts/validate.ts vla-out/rag/storyboard.json
+node scripts/tts.ts vla-out/rag/storyboard.json             # writes vla-out/rag/audio/*.mp3
+npx remotion render renderer/index.ts Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
+
+# preview while building primitives
+npx remotion studio renderer/index.ts
+
+# tests and type check
+node --test
+npx tsc --noEmit
+```
+
+## Project Structure
+
+```
+VisuallyLearnAnything/
+  .claude-plugin/plugin.json
+  skills/visually-learn/
+    SKILL.md                    → the pipeline instructions Claude follows (steps 1–7)
+    references/rubric.md        → the 13-principle table above, as a checklist
+    references/lesson-template.md → Merrill skeleton + Bloom verb list
+  package.json, package-lock.json → the only dependency manifest (ADR 0002)
+  tsconfig.json                 → erasableSyntaxOnly, allowImportingTsExtensions, noEmit (ADR 0003)
+  renderer/                     → Remotion source
+    index.ts                    → registerRoot (Remotion entry point)
+    src/Root.tsx                → registers <Lesson>; duration from calculateMetadata
+    src/Lesson.tsx              → maps video.scenes → primitives, <Audio> per beat
+    src/primitives/*.tsx        → title, term-card, flow-diagram, compare, code, prompt, quiz, recap
+    src/storyboard.ts           → zod schema (single source of truth for the format)
+  scripts/validate.ts           → schema + mechanical rubric checks
+  scripts/tts.ts                → per-beat narration
+  test/*.test.ts                → node:test
+  examples/rag/storyboard.json  → golden example
+  claude/                       → Claude-generated planning: SPEC.md, plan.md, todo.md, adr/
+  docs/                         → docs about the project itself (users, contributors)
+  CLAUDE.md                     → repo rules for Claude
+```
+
+## Storyboard format (code style by example)
+
+`lesson` holds everything a future readings or course format would reuse. `video` holds the video-specific scenes. See [ADR 0001](adr/0001-separate-lesson-from-video.md).
+
+```json
+{
+  "lesson": {
+    "topic": "How RAG works",
+    "learner": { "prior": "some", "goal": "gist" },
+    "objectives": ["Explain how retrieval grounds an LLM's answer in external documents"],
+    "sources": [
+      { "id": "s1", "title": "Lewis et al. 2020, Retrieval-Augmented Generation…", "url": "https://arxiv.org/abs/2005.11401" }
+    ]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "mechanism",
+        "role": "demonstration",
+        "primitive": "flow-diagram",
+        "nodes": [{ "id": "q", "label": "Your question" }, { "id": "db", "label": "Vector index" }, { "id": "llm", "label": "LLM" }],
+        "edges": [["q", "db"], ["db", "llm"]],
+        "beats": [
+          { "narration": "First, your question gets turned into a vector…", "highlight": "q", "sources": ["s1"] },
+          { "narration": "Then the index returns the closest passages…", "highlight": "db", "sources": ["s1"] }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Conventions:
+- Files use kebab-case. Scene and beat ids are kebab-case.
+- Narration is plain text with no SSML.
+- On-screen text lives only in `label`, `title` or `term` fields, never copied from narration.
+
+## Testing Strategy
+
+- **Unit tests (`node --test`):** the validator rejects each rubric violation, with one fixture per rule. Examples: a 7-minute total, 20 on-screen words, a factual beat with no source, a missing recall quiz, an expert profile that still has a key-terms scene.
+- **Render smoke test:** `examples/rag/storyboard.json` renders to an MP4. `ffprobe` confirms the duration matches the sum of the beat audio (±0.5 s) and the `.srt` file parses.
+- **Human review, the real bar:** watch the RAG example against `rubric.md` and score each principle pass/fail. Then a cold viewer answers the video's own recall questions: ≥ 2 of 3 correct.
+- **Out of scope:** browser or e2e tests (there's no UI), and coverage targets.
+
+## Boundaries
+
+- **Always:**
+  - Cite a source for every factual beat.
+  - Run `validate.ts` before TTS (TTS costs money).
+  - Keep the rubric and the validator in sync with this spec.
+  - Pin dependency versions.
+- **Ask first:**
+  - Adding a primitive or dependency.
+  - Changing the storyboard schema.
+  - Any rendering approach other than Remotion.
+  - Anything that publishes or uploads a video.
+- **Never:**
+  - Commit API keys or put them in a storyboard.
+  - Burn captions into the video by default.
+  - Add background music or decorative B-roll (coherence).
+  - Generate facts without sources.
+  - Exceed 6:00.
+
+## Success Criteria
+
+1. `/visually-learn how does RAG work` runs end to end in Claude Code. It produces `video.mp4`, `captions.srt` and `sources.md` in `./vla-out/how-does-rag-work/` with no manual steps beyond the two learner questions and the tool-permission prompts.
+2. The video is ≤ 6:00 and has 4–8 scenes, each ≤ 60 s. Every factual beat links to a source that is listed in `sources.md`.
+3. `validate.ts` passes, and every validator rule has a failing-fixture test.
+4. A "none / gist" run and an "expert / use it" run on the same topic produce measurably different videos. The novice run includes a key-terms scene and the expert run doesn't; the expert run is longer and includes an Apply objective.
+5. Human review: all applicable Mayer principles in `rubric.md` are marked pass on the RAG example, and a cold viewer gets ≥ 2 of 3 recall questions right.
+6. Captions match the narration word for word and parse as valid SRT.
+
+## Open Questions
+
+1. ~~**TTS provider.**~~ **Resolved 2026-11-29:** ElevenLabs API (`ELEVENLABS_API_KEY`). Local TTS can be added later if cost becomes an issue.
+2. **Remotion license.** Remotion is source-available, not MIT for every use. Companies above a size threshold need a company license. If this becomes a product rather than a personal or open-source tool, check https://www.remotion.dev/docs/license before launch.
+3. **Caption timing.** The MVP assigns each sentence a time window proportional to its character count within the beat's audio. Word-level timing from TTS timestamps is the upgrade if the captions drift noticeably.
+4. **Segmenting in a linear video.** The research supports *learner-paced* segments. An MP4 is system-paced. We approximate with short scenes, chapter markers and "pause here" prompts. A real pause-per-segment player would need a web UI, which is post-MVP.
+5. ~~**License.**~~ **Resolved 2026-11-29:** MIT. Remotion stays under its own license, which the README must state.

@@ -1,0 +1,73 @@
+# VisuallyLearnAnything
+
+A Claude Code plugin that turns "how does X work?" into a short narrated explainer video (MP4 with closed captions and a sources list). The structure follows evidence-based instructional design, and the facts come from cited sources. Open source.
+
+**Status:** pre-implementation. The spec is approved. Work through [claude/todo.md](claude/todo.md) in order.
+
+## Where files go
+
+| Folder | What lives there | What doesn't |
+|---|---|---|
+| `claude/` | Everything Claude generates for planning: `SPEC.md`, `plan.md`, `todo.md`, `adr/NNNN-title.md`, research notes | Product docs |
+| `docs/` | Docs **about the project itself**, for users and contributors: setup, usage, how the shipped code works | Specs, plans, task lists, ADRs, session notes |
+| `.claude/` | Claude Code config only (settings, commands, agents, skills) | Generated markdown |
+| root | `README.md`, `CLAUDE.md`, `LICENSE`, and the code folders from the spec | Stray notes |
+
+- The plan lives at `claude/plan.md` and the task list at `claude/todo.md`. These replace the agent-skills `tasks/` default.
+- When a decision changes, update `claude/SPEC.md` or `claude/plan.md` first, then the code.
+- Read only the spec section the current task needs, not the whole spec.
+
+## Stack and commands
+
+Planned versions are in [claude/SPEC.md](claude/SPEC.md#tech-stack): Remotion 4.0.547 and zod 4.6.7 (both pinned), React and TypeScript, Node ≥ 22.18, ElevenLabs through plain `fetch`, and the built-in `node:test`. There is one root `package.json` and nothing under `renderer/`. Architecture decisions are in [claude/adr/](claude/adr/). The commands below work once tasks T1–T4 land.
+
+```bash
+npm ci                                         # one-time, from repo root
+node --test                                    # all tests
+node scripts/validate.ts <storyboard.json>    # always before TTS
+node scripts/tts.ts <storyboard.json>         # costs money
+npx remotion studio renderer/index.ts          # preview primitives
+npx tsc --noEmit                               # type check (node only strips types)
+claude --plugin-dir .                          # load plugin locally
+```
+
+## Conventions
+
+- Files and storyboard ids use kebab-case.
+- `renderer/src/storyboard.ts` (zod) is the only definition of the storyboard format. Never copy it elsewhere. Keep the `lesson` block free of anything video-specific (ADR 0001).
+- Scripts and tests are `.ts` run by plain `node` (ADR 0003). Import with explicit `.ts` extensions, use `import type` for type-only imports, and use no `enum`, `namespace` or parameter properties.
+- Inside SKILL.md, refer to plugin files as `${CLAUDE_PLUGIN_ROOT}/...`. That variable is filled in when the skill text loads; it isn't set in Bash.
+- Narration is plain text. On-screen text comes only from `label`, `title` or `term` fields and is never copied from narration.
+- Pin exact dependency versions.
+
+## Instructional-design rules (product requirements, not suggestions)
+
+The full rule table, with citations, is in [claude/SPEC.md](claude/SPEC.md#design-foundations-the-source-driven-part). The ones easiest to break:
+
+- Every factual beat cites a source.
+- Videos are 6:00 at most.
+- At most 12 words on screen per beat.
+- No background music, decorative B-roll or talking heads.
+- Captions ship as an `.srt` file and are never burned into the video.
+- Any new rule needs a citation added to the spec first.
+
+## Open-source hygiene
+
+- **Never commit secrets.** API keys come from environment variables (`ELEVENLABS_API_KEY`), and `.env` is gitignored.
+- **No personal data in committed files.** That means no names, emails, or absolute home paths such as `/home/<user>/...`. Use repo-relative paths.
+- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json`.
+- **Sources** in examples must be public URLs.
+- **Dependencies:** ask before adding one, and it must have an OSI-approved licence. Remotion is the known exception: it's source-available under its own licence, which must be stated in the README.
+
+## Git
+
+- Commit only when asked. Do work on a branch, not directly on `main`.
+- One task per commit where possible, with the task id in the message (e.g. `T3: emit captions.srt`).
+
+## Ask first
+
+- Changing the storyboard schema.
+- Adding a primitive or dependency.
+- Any render approach other than Remotion.
+- Anything that uploads or publishes a video.
+- Adding or changing CI.
