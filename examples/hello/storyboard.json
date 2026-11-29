@@ -56,7 +56,7 @@
         "role": "application",
         "primitive": "prompt",
         "question": "What happens if the right passage isn't in the documents?",
-        "beats": [{ "narration": "Pause here. What do you think happens if the right passage isn't there?" }]
+        "beats": [{ "narration": "Pause here. What do you think happens if the right passage isn't there?", "pauseSeconds": 4 }]
       },
       {
         "id": "recap",
@@ -73,7 +73,12 @@
           { "question": "What does the retriever do?", "answer": "Finds passages related to your question" },
           { "question": "What does the generator use to answer?", "answer": "The retrieved passages" }
         ],
-        "beats": [{ "narration": "Two quick questions to check your understanding." }]
+        "beats": [
+          { "narration": "Two quick questions. What does the retriever do?", "pauseSeconds": 3 },
+          { "narration": "It finds the passages most related to your question." },
+          { "narration": "And what does the generator use to answer?", "pauseSeconds": 3 },
+          { "narration": "The passages the retriever found." }
+        ]
       }
     ]
   }

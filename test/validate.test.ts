@@ -34,7 +34,12 @@ const validStoryboard = () => ({
       {
         id: "quiz", role: "integration", primitive: "quiz",
         items: [{ question: "What does the index return?", answer: "The closest passages" }, { question: "What is an embedding?", answer: "Numbers that capture meaning" }],
-        beats: [{ narration: "Two quick questions." }],
+        beats: [
+          { narration: "What does the index return?", pauseSeconds: 3 },
+          { narration: "The closest passages." },
+          { narration: "What is an embedding?", pauseSeconds: 3 },
+          { narration: "Numbers that capture meaning." },
+        ],
       },
     ],
   },
@@ -153,13 +158,27 @@ test("prompts: more than 2 prompts fails", () => {
 test("quiz: fewer than 2 recall questions fails", () => {
   const board = validStoryboard();
   scene(board, "quiz").items.pop();
+  scene(board, "quiz").beats.splice(2);
   assert.equal(errorsFor(board, "quiz").length, 1);
 });
 
 test("quiz: more than 3 recall questions fails", () => {
   const board = validStoryboard();
   scene(board, "quiz").items.push({ question: "Q3?", answer: "A3" }, { question: "Q4?", answer: "A4" });
+  scene(board, "quiz").beats.push(...["Q3?", "A3.", "Q4?", "A4."].map((narration) => ({ narration })));
   assert.equal(errorsFor(board, "quiz").length, 1);
+});
+
+test("quiz: each item needs an ask beat and an answer beat", () => {
+  const board = validStoryboard();
+  scene(board, "quiz").beats.pop();
+  assert.match(errorsFor(board, "quiz").join("\n"), /scene "quiz".*3 beats for 2 items/);
+});
+
+test("scene-length: silent pauses count toward the 60 s limit", () => {
+  const board = validStoryboard();
+  scene(board, "predict").beats[0].pauseSeconds = 61;
+  assert.match(errorsFor(board, "scene-length").join("\n"), /scene "predict"/);
 });
 
 test("references: a highlight must name something shown in that scene", () => {

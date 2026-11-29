@@ -79,7 +79,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
   - Files: `renderer/src/primitives/FlowDiagram.tsx`, `renderer/src/storyboard.ts`, `examples/primitives/flow.json`
   - Size: M · Depends on: T1
 
-- [ ] **T6: term-card, recap, prompt and quiz primitives**
+- [x] **T6: term-card, recap, prompt and quiz primitives** (done 2026-11-29: the hold is a new optional beat field, `pauseSeconds`: silence after the narration, counted in frames, length limits and caption timing. A quiz scene has an ask beat and an answer beat per item, and the validator checks this. The answer appears on the answer beat's first frame (786 in the example) and is spoken too. The pause cue is drawn, not written: a pause symbol over a bar that drains during the hold. Stills of all four come from `examples/primitives/cards-and-quiz.json`. The hello example's prompt and quiz now use pauses and paired beats.)
   - Description: `term-card` shows a term and a one-line gloss (pre-training). `recap` shows ≤ 4 short labels. `prompt` shows a "pause and predict" question with a visible pause cue. `quiz` shows a question, holds it, then reveals the answer.
   - Acceptance:
     - All four render from the schema.

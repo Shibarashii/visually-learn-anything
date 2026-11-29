@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LABEL_PADDING, SAFE_AREA, arrowBetween, layoutFlow, type Box } from "../renderer/src/layout.ts";
-import { beatAt } from "../renderer/src/storyboard.ts";
+import { beatAt, beatFrames } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 
 const inside = (box: Box) =>
@@ -83,8 +83,13 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-test("every text colour, including dimmed labels, has at least 4.5:1 contrast on every surface", () => {
-  for (const fg of [theme.text, theme.textDim]) {
+test("a beat's pause adds silent frames after its narration", () => {
+  // 5 words at 2.5 words/s = 2 s, plus a 3 s hold = 150 frames.
+  assert.equal(beatFrames({ narration: "one two three four five", pauseSeconds: 3 }), 150);
+});
+
+test("every text colour, including dimmed labels and accent answers, has at least 4.5:1 contrast on every surface", () => {
+  for (const fg of [theme.text, theme.textDim, theme.accent]) { // accent: quiz answers
     for (const bg of [theme.background, theme.surface]) {
       assert.ok(contrast(fg, bg) >= 4.5, `${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}:1`);
     }

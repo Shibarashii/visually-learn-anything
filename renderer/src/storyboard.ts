@@ -13,6 +13,8 @@ export const Beat = z.object({
   sources: z.array(id).optional(),
   audio: text.optional(),
   durationInSeconds: z.number().positive().optional(),
+  // Silence held after the narration: think time for prompts and before a quiz answer (generative activity).
+  pauseSeconds: z.number().positive().optional(),
 });
 
 // Merrill (2002): problem-centred hook → activation → demonstration → application → integration,
@@ -60,7 +62,7 @@ export const beatSeconds = (beat: Beat) =>
 // Video timing, shared by the renderer and the caption writer so both place beats on the same frames.
 // Rounded up per beat so a narration clip is never cut short (temporal contiguity).
 export const FPS = 30;
-export const beatFrames = (beat: Beat) => Math.ceil(beatSeconds(beat) * FPS);
+export const beatFrames = (beat: Beat) => Math.ceil((beatSeconds(beat) + (beat.pauseSeconds ?? 0)) * FPS);
 export const sceneFrames = (scene: Scene) => scene.beats.reduce((frames, beat) => frames + beatFrames(beat), 0);
 export const totalFrames = (storyboard: Storyboard) =>
   storyboard.video.scenes.reduce((frames, scene) => frames + sceneFrames(scene), 0);

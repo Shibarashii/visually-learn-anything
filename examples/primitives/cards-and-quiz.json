@@ -1,0 +1,49 @@
+{
+  "lesson": {
+    "topic": "How a web request reaches a server",
+    "learner": { "prior": "none", "goal": "gist" },
+    "objectives": ["Trace a request from browser to server"],
+    "sources": [{ "id": "mdn-dns", "title": "What is a domain name? (MDN)", "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name" }]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "term",
+        "role": "key-terms",
+        "primitive": "term-card",
+        "term": "DNS",
+        "gloss": "The internet's phone book: names in, addresses out",
+        "beats": [{ "narration": "DNS turns a name like example dot com into the address of a server.", "sources": ["mdn-dns"] }]
+      },
+      {
+        "id": "predict",
+        "role": "application",
+        "primitive": "prompt",
+        "question": "What happens if DNS can't find the name?",
+        "beats": [{ "narration": "Pause here. What do you think happens if DNS can't find the name?", "pauseSeconds": 4 }]
+      },
+      {
+        "id": "recap",
+        "role": "integration",
+        "primitive": "recap",
+        "points": ["Look up the name", "Connect to the server", "Get the response back"],
+        "beats": [{ "narration": "So: look up the name, connect to the server, and get the response back.", "sources": ["mdn-dns"] }]
+      },
+      {
+        "id": "quiz",
+        "role": "integration",
+        "primitive": "quiz",
+        "items": [
+          { "question": "What does DNS give back?", "answer": "The server's address" },
+          { "question": "Which comes first: lookup or connect?", "answer": "The lookup" }
+        ],
+        "beats": [
+          { "narration": "Quick check. What does DNS give back?", "pauseSeconds": 3 },
+          { "narration": "The server's address." },
+          { "narration": "And which comes first, the lookup or the connection?", "pauseSeconds": 3 },
+          { "narration": "The lookup." }
+        ]
+      }
+    ]
+  }
+}

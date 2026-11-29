@@ -28,6 +28,15 @@ const storyboard: Storyboard = {
   },
 };
 
+test("no caption covers a beat's silent pause", () => {
+  const paused: Storyboard = structuredClone(storyboard);
+  paused.video.scenes[0].beats[0].pauseSeconds = 3;
+  const [first, second, third] = captionCues(paused);
+  assert.ok(second.endSeconds <= 2.01 + 1e-9, `first beat's speech ends at ${second.endSeconds}`);
+  assert.equal(third.startSeconds, Math.ceil(5.01 * FPS) / FPS);
+  assert.ok(first.startSeconds === 0);
+});
+
 const words = (text: string) => text.trim().split(/\s+/);
 
 test("caption text matches the narration word for word", () => {

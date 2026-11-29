@@ -3,7 +3,7 @@
 // left to Claude's self-review in SKILL.md.
 // Usage: node scripts/validate.ts <storyboard.json>   → exit 0 if valid, 1 with one line per problem
 import { readFileSync } from "node:fs";
-import { Storyboard, beatSeconds, type Scene } from "../renderer/src/storyboard.ts";
+import { FPS, Storyboard, sceneFrames, totalFrames, type Scene } from "../renderer/src/storyboard.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
@@ -66,14 +66,17 @@ export const validate = (input: unknown): string[] => {
     fail("scene-count", `${scenes.length} scenes; a lesson needs ${SCENES.min}–${SCENES.max}`);
   }
 
-  const total = scenes.flatMap((s) => s.beats).reduce((sum, beat) => sum + beatSeconds(beat), 0);
+  const total = totalFrames(parsed.data) / FPS; // frames, so pauses and rounding count exactly as rendered
   if (total > MAX_VIDEO_SECONDS) fail("length", `video is ${minutes(total)}, over the 6:00 limit`);
 
   const sourceIds = new Set(lesson.sources.map((s) => s.id));
   for (const scene of scenes) {
     const where = `scene "${scene.id}"`;
 
-    const seconds = scene.beats.reduce((sum, beat) => sum + beatSeconds(beat), 0);
+    const seconds = sceneFrames(scene) / FPS;
+    if (scene.primitive === "quiz" && scene.beats.length !== 2 * scene.items.length) {
+      fail("quiz", `${where} has ${scene.beats.length} beats for ${scene.items.length} items; give each item an ask beat and an answer beat`);
+    }
     if (seconds > MAX_SCENE_SECONDS) fail("scene-length", `${where} is ${Math.round(seconds)} s, over ${MAX_SCENE_SECONDS} s`);
 
     for (const text of onScreenText(scene)) {
@@ -134,6 +137,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   const board = input as Storyboard;
-  const seconds = board.video.scenes.flatMap((s) => s.beats).reduce((sum, beat) => sum + beatSeconds(beat), 0);
+  const seconds = totalFrames(board) / FPS;
   console.log(`OK: ${board.video.scenes.length} scenes, about ${minutes(seconds)}.`);
 }

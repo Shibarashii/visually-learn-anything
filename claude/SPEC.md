@@ -48,6 +48,8 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
 - **Which beats must cite a source:** every beat in `key-terms` and `demonstration` scenes and in `recap` scenes. Hook, activation (analogies), prompt and quiz beats may cite but don't have to. Facts slipped into a hook are left to Claude's self-review.
 - **The 12-word limit applies to each on-screen text element:** a title, a term, a gloss, one diagram label, a question or answer, a recap point. It doesn't apply to the whole scene, so a diagram can show several short labels. Code is exempt because it's shown verbatim.
 - **Recall questions** are the `items` of one `quiz` scene (2–3 in total). Each "pause and predict" prompt is its own `prompt` scene (1–2).
+- **Think time** (decided 2026-11-29, T6): a beat may set `pauseSeconds`, which is silence held after its narration. It counts toward the beat's frames, the scene and video length limits, and caption timing (no cue covers the silence). Prompt beats use it for the "pause and predict" gap, and quiz question beats use it before the answer is revealed.
+- **Quiz beats pair with items:** a quiz scene has exactly two beats per item. The first narrates the question and holds for `pauseSeconds`, and the second reveals the answer on screen as it's spoken, so the answer is in the audio and captions too.
 - **One highlight per beat** holds by construction: `highlight` is a single id. The validator checks that it names something shown in that scene, and that diagram edges join real nodes.
 
 **Captions vs. the redundancy principle:** the two pull in opposite directions. We resolve it by shipping closed captions as an `.srt` sidecar and **not** burning them into the video. That satisfies WCAG 1.2.2 (G87) and keeps the default view free of redundant text.
@@ -183,6 +185,7 @@ VisuallyLearnAnything/
 Conventions:
 - Files use kebab-case. Scene and beat ids are kebab-case.
 - Narration is plain text with no SSML.
+- `pauseSeconds` (optional, on a beat) adds silence after that beat's narration. `audio` and `durationInSeconds` are written by `scripts/tts.ts`, never by hand.
 - On-screen text lives only in `label`, `title` or `term` fields, never copied from narration.
 
 ## Testing Strategy
