@@ -3,6 +3,7 @@
 // left to Claude's self-review in SKILL.md.
 // Usage: node scripts/validate.ts <storyboard.json>   → exit 0 if valid, 1 with one line per problem
 import { readFileSync } from "node:fs";
+import { iconBody } from "../renderer/src/icons.ts";
 import { FPS, Storyboard, sceneFrames, totalFrames, type Scene } from "../renderer/src/storyboard.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -11,6 +12,20 @@ const SCENES = { min: 4, max: 8 }; // segmenting
 const MAX_ON_SCREEN_WORDS = 12; // redundancy + modality: short labels, never sentences of narration
 const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
 const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
+
+// Multimedia principle (d = 1.35): the scene that shows how it works must be a graphic, not just words.
+const GRAPHIC_PRIMITIVES = ["flow-diagram", "compare", "code"];
+
+// Every icon a scene asks for, with where it was asked for.
+const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
+  const at = `scene "${scene.id}"`;
+  switch (scene.primitive) {
+    case "flow-diagram": return scene.nodes.flatMap((n) => (n.icon ? [{ icon: n.icon, where: `${at} node "${n.id}"` }] : []));
+    case "compare": return scene.panels.flatMap((p) => (p.icon ? [{ icon: p.icon, where: `${at} panel "${p.id}"` }] : []));
+    case "term-card": return scene.icon ? [{ icon: scene.icon, where: at }] : [];
+    default: return [];
+  }
+};
 
 // Factual content lives in these scenes, so their beats must cite (decided 2026-11-29; see SPEC).
 const mustCite = (scene: Scene) =>
@@ -74,6 +89,12 @@ export const validate = (input: unknown): string[] => {
     const where = `scene "${scene.id}"`;
 
     const seconds = sceneFrames(scene) / FPS;
+    if (scene.role === "demonstration" && !GRAPHIC_PRIMITIVES.includes(scene.primitive)) {
+      fail("multimedia", `${where} is a demonstration shown as "${scene.primitive}"; use ${GRAPHIC_PRIMITIVES.join(", ")} so the words come with a graphic`);
+    }
+    for (const { icon, where: iconAt } of iconsIn(scene)) {
+      if (!iconBody(icon)) fail("icons", `"${icon}" in ${iconAt} is not a Lucide icon name (see lucide.dev/icons)`);
+    }
     if (scene.primitive === "quiz" && scene.beats.length !== 2 * scene.items.length) {
       fail("quiz", `${where} has ${scene.beats.length} beats for ${scene.items.length} items; give each item an ask beat and an answer beat`);
     }

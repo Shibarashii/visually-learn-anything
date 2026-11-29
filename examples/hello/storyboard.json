@@ -23,9 +23,15 @@
       {
         "id": "activation",
         "role": "activation",
-        "primitive": "title",
-        "title": "Closed book vs. open book",
-        "beats": [{ "narration": "Think of a closed-book exam versus an open-book one." }]
+        "primitive": "compare",
+        "panels": [
+          { "id": "closed", "label": "Closed book: answer from memory", "icon": "book" },
+          { "id": "open", "label": "Open book: look it up first", "icon": "book-open" }
+        ],
+        "beats": [
+          { "narration": "Think of a closed-book exam, where you answer from memory.", "highlight": "closed" },
+          { "narration": "Now an open-book one, where you can look things up first.", "highlight": "open" }
+        ]
       },
       {
         "id": "key-terms",
@@ -33,6 +39,7 @@
         "primitive": "term-card",
         "term": "Retriever",
         "gloss": "Finds the passages most related to your question",
+        "icon": "search",
         "beats": [{ "narration": "A retriever searches a collection of documents for passages related to your question.", "sources": ["lewis-2020"] }]
       },
       {
@@ -40,9 +47,9 @@
         "role": "demonstration",
         "primitive": "flow-diagram",
         "nodes": [
-          { "id": "question", "label": "Your question" },
-          { "id": "retriever", "label": "Retriever" },
-          { "id": "generator", "label": "Generator" }
+          { "id": "question", "label": "Your question", "icon": "message-circle-question" },
+          { "id": "retriever", "label": "Retriever", "icon": "search" },
+          { "id": "generator", "label": "Generator", "icon": "bot" }
         ],
         "edges": [["question", "retriever"], ["retriever", "generator"]],
         "beats": [

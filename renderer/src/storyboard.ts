@@ -22,11 +22,12 @@ export const Beat = z.object({
 export const Role = z.enum(["hook", "activation", "key-terms", "demonstration", "application", "integration"]);
 
 const scene = { id, role: Role, beats: z.array(Beat).min(1) };
-const labelled = z.object({ id, label: text });
+// `icon` names a Lucide icon drawn above the label (representational graphic; the validator checks the name).
+const labelled = z.object({ id, label: text, icon: id.optional() });
 
 export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("title"), title: text }),
-  z.object({ ...scene, primitive: z.literal("term-card"), term: text, gloss: text }),
+  z.object({ ...scene, primitive: z.literal("term-card"), term: text, gloss: text, icon: id.optional() }),
   z.object({ ...scene, primitive: z.literal("flow-diagram"), nodes: z.array(labelled).min(2), edges: z.array(z.tuple([id, id])) }),
   z.object({ ...scene, primitive: z.literal("compare"), panels: z.tuple([labelled, labelled]) }),
   z.object({ ...scene, primitive: z.literal("code"), code: text }),

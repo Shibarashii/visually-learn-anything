@@ -22,9 +22,13 @@ export const useHighlight = (beats: Beat[]) => {
   const current = beats[index].highlight;
   const previous = index > 0 ? beats[index - 1].highlight : current;
   // +1 so the boundary frame itself already moves toward the new highlight.
-  const t = settle(frame - startFrame + 1);
+  const since = frame - startFrame + 1;
+  const t = settle(since);
   const blend = (before: number, after: number) => before + (after - before) * t;
   return {
+    previous,
+    current,
+    since, // frames into this beat, counting the boundary frame as 1
     focus: (id: string) => blend(previous === id ? 1 : 0, current === id ? 1 : 0),
     readable: (id: string) =>
       blend(previous === undefined || previous === id ? 1 : 0, current === undefined || current === id ? 1 : 0),

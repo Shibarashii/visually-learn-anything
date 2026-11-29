@@ -2,6 +2,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { enter } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
+import { Icon } from "./Icon.tsx";
 
 type TermScene = Extract<Scene, { primitive: "term-card" }>;
 
@@ -13,6 +14,11 @@ export const TermCard: React.FC<{ scene: TermScene }> = ({ scene }) => {
     <AbsoluteFill
       style={{ justifyContent: "center", alignItems: "center", padding: "100px 160px", gap: 40, fontFamily: theme.font, textAlign: "center" }}
     >
+      {scene.icon ? (
+        <div style={enter(frame)}>
+          <Icon name={scene.icon} size={160} color={theme.text} />
+        </div>
+      ) : null}
       <div style={{ ...enter(frame), color: theme.text, fontSize: 140, fontWeight: 700, lineHeight: 1.1 }}>
         {scene.term}
       </div>

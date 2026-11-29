@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LABEL_PADDING, SAFE_AREA, arrowBetween, codeFontSize, layoutFlow, type Box } from "../renderer/src/layout.ts";
+import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, layoutFlow, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames } from "../renderer/src/storyboard.ts";
@@ -53,6 +53,65 @@ test("the longest word in any label fits inside its box, even at 7 columns", () 
   const widest = Math.max(...labels.flatMap((l) => l.split(" ")).map((w) => w.length)) * 0.6 * fontSize;
   assert.ok(widest <= boxes.n0.width - 2 * LABEL_PADDING, `${widest}px word in a ${boxes.n0.width}px box`);
   assert.ok(fontSize >= 28, `font size ${fontSize}px`);
+});
+
+test("icons and wrapped labels fit their boxes for chains of 2 to 7 nodes", () => {
+  const labels = ["Your question", "Embedding model", "Vector index", "Retrieved passages", "Prompt builder", "Language model", "Cited answer"];
+  for (let n = 2; n <= 7; n++) {
+    const nodes = labels.slice(0, n).map((label, i) => ({ id: `n${i}`, label, icon: "database" }));
+    const { boxes, fontSize, iconSize } = layoutFlow(nodes, nodes.slice(1).map((node, i) => [nodes[i].id, node.id] as [string, string]));
+    assert.ok(iconSize >= 32, `${n} nodes: icon ${iconSize}px`);
+    for (const node of nodes) {
+      const box = boxes[node.id];
+      const lines = wrapLines(node.label, fontSize, box.width - 2 * LABEL_PADDING);
+      const content = 2 * NODE_PADDING_Y + iconSize + ICON_GAP + lines * fontSize * LINE_HEIGHT;
+      assert.ok(content <= box.height, `${n} nodes: "${node.label}" needs ${content}px in a ${box.height}px box`);
+    }
+  }
+});
+
+test("icons still fit when branches stack three nodes in one column", () => {
+  const nodes = ["a", "b", "c", "d", "e"].map((id) => ({ id, label: "Retrieved passages", icon: "file-text" }));
+  const edges: [string, string][] = [["a", "b"], ["a", "c"], ["a", "d"], ["b", "e"], ["c", "e"], ["d", "e"]];
+  const { boxes, fontSize, iconSize } = layoutFlow(nodes, edges);
+  const lines = wrapLines("Retrieved passages", fontSize, boxes.b.width - 2 * LABEL_PADDING);
+  assert.ok(iconSize >= 32, `icon ${iconSize}px`);
+  assert.ok(2 * NODE_PADDING_Y + iconSize + ICON_GAP + lines * fontSize * LINE_HEIGHT <= boxes.b.height);
+});
+
+test("without icons, no space is reserved for them", () => {
+  assert.equal(layoutFlow([{ id: "a", label: "A" }, { id: "b", label: "B" }], [["a", "b"]]).iconSize, 0);
+});
+
+test("wrapLines breaks between words the way a browser would", () => {
+  // At 10px and 0.6em per character, "Retrieved" is 54px wide and "passages" 48px.
+  assert.equal(wrapLines("Retrieved passages", 10, 200), 1);
+  assert.equal(wrapLines("Retrieved passages", 10, 80), 2);
+});
+
+test("the token travels only along an arrow joining the previous and current highlights", () => {
+  const edges: [string, string][] = [["a", "b"], ["b", "c"]];
+  assert.deepEqual(tokenEdge("a", "b", edges), ["a", "b"]);
+  assert.equal(tokenEdge("a", "c", edges), null, "no arrow joins a and c");
+  assert.equal(tokenEdge(undefined, "a", edges), null, "nothing was highlighted before");
+  assert.equal(tokenEdge("b", "b", edges), null, "the highlight didn't move");
+});
+
+test("short diagrams spread out so the token has a visible distance to travel", () => {
+  for (const n of [2, 3, 4]) {
+    const nodes = Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: "Retriever" }));
+    const { boxes } = layoutFlow(nodes, nodes.slice(1).map((node, i) => [nodes[i].id, node.id] as [string, string]));
+    const { x1, x2 } = arrowBetween(boxes.n0, boxes.n1);
+    assert.ok(x2 - x1 >= 100, `${n} nodes: the arrow is only ${x2 - x1}px long`);
+  }
+});
+
+test("the token starts where the arrow leaves its source and ends at the arrowhead", () => {
+  const from: Box = { x: 0, y: 0, width: 100, height: 50 };
+  const to: Box = { x: 300, y: 0, width: 100, height: 50 };
+  assert.deepEqual(tokenPosition(from, to, 0), { x: 100, y: 25 });
+  assert.deepEqual(tokenPosition(from, to, 1), { x: 300, y: 25 });
+  assert.deepEqual(tokenPosition(from, to, 0.5), { x: 200, y: 25 });
 });
 
 test("an arrow runs from the source's edge to the target's edge, not centre to centre", () => {

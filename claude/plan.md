@@ -26,6 +26,8 @@ T1 skeleton render (schema-min + title primitive + Lesson)
  ├── T4 validator + rule fixtures
  └── T5 flow-diagram ── T6 term-card/recap/prompt/quiz ── T7 compare/code
                                    └──────────┬──────────┘
+                               T7b icons + moving token + multimedia rule
+                                              │
                                T8 RAG golden example + smoke test
                                               │
                                T9 plugin + SKILL.md + references + sources.md
@@ -38,7 +40,7 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 ## Phases
 
 1. **Pipeline (T1–T3):** a narrated video with captions from a hand-written storyboard. *Checkpoint A.*
-2. **Quality gates and visuals (T4–T7):** the rubric validator and all 8 primitives. *Checkpoint B.*
+2. **Quality gates and visuals (T4–T7b):** the rubric validator and all 8 primitives. *Checkpoint B.* After it, T7b adds pictures (icons and a moving token), following the multimedia principle.
 3. **Golden example (T8):** the RAG video, reviewed by a person against the rubric. *Checkpoint C.* This is the real quality bar: if it fails, fix the primitives before going near prompting.
 4. **Claude in the loop (T9–T10):** the `/visually-learn` skill, end to end. *Checkpoint D* maps to the spec's success criteria.
 

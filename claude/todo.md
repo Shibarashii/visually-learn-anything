@@ -103,6 +103,25 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
 - [x] You look over the stills for visual style before the golden example. (2026-11-29: every label was readable. You chose a light theme and spring motion; the reasons are in SPEC.md → Tech Stack → Look. Contrast tests now cover arrows and borders at ≥ 3:1. One `settle` spring, critically damped with no overshoot, drives every entrance and highlight change, and sampled frames confirm highlights still start on the exact boundary frame. Only the pause bar stays linear.)
 - [x] Fonts are bundled, not the system fallback. (2026-11-29: Inter and JetBrains Mono from `@fontsource-variable/*` 5.3.0, OFL-1.1, loaded from `node_modules` with `delayRender`. We chose these over `@remotion/google-fonts`, which is 52 MB and fetches from Google at render time. Code ligatures are off, so `=>` shows as typed. The README must credit both fonts' OFL licence.)
 
+### Pictures (added after Checkpoint B)
+Checkpoint B showed that most scenes are text in boxes. The spec now leads with Mayer's multimedia principle (d = 1.35), so this task adds pictures before the golden example is written.
+
+- [x] **T7b: Icons, a moving token, and the multimedia rule** (done 2026-11-29: `@iconify-json/lucide` 1.2.161 is pinned; `renderer/src/icons.ts` is the one lookup the renderer and validator share. Boxes now grow to fit an icon above the wrapped label; an icon below 24px is dropped rather than squeezed. Arrows grow up to 160px when there's spare width, so the token's travel is visible. In 6–7 column chains they stay at 40px, and the token's trip is short. Sampled frames show the token leaving the arrow's start on the boundary frame (600), at the arrowhead by 608, and gone by 625. In the hello example the closed-book/open-book analogy is now a compare scene with book icons, and the term card and flow diagram have icons. It validates at 0:59.)
+  - Description:
+    - **Icons (representational graphics).** An optional `icon` field names a Lucide icon. It can go on flow-diagram nodes, compare panels and term cards, and is drawn above the label. Icons come from `@iconify-json/lucide`: ISC licence, 0.7 MB, every Lucide icon as SVG data, version pinned. Use an icon only when the label names a concrete thing with a recognisable look (database, document, browser, person); skip abstractions. An icon is never decoration.
+    - **A moving token (transformational graphic).** In a flow diagram, when a beat's highlight moves along an arrow from the previous beat's node, a dot travels that arrow. It starts on the beat-boundary frame, so the motion happens while the narration describes it. Uses existing storyboard data, with no schema change.
+    - **The multimedia rule.** The validator fails a `demonstration` scene that isn't `flow-diagram`, `compare` or `code`.
+  - Acceptance:
+    - An unknown icon name fails validation, and the error names the scene and node.
+    - Icons and labels fit their boxes for diagrams of 1 to 7 nodes, and icons keep ≥ 3:1 contrast.
+    - The token starts on the boundary frame and arrives within its travel time. When the highlight jumps between nodes with no arrow joining them, there's no token.
+    - The hello example still passes, with icons in its key-terms and demonstration scenes.
+  - Verify: `node --test`; stills of a flow diagram, a compare scene and a term card with icons; token positions sampled over several frames.
+  - Files: `renderer/src/storyboard.ts` (adds `icon`), `renderer/src/layout.ts`, `renderer/src/primitives/{FlowDiagram,Compare,TermCard}.tsx`, `scripts/validate.ts`, `package.json`
+  - Size: M · Depends on: T5, T7, Checkpoint B
+  - **Needs your yes first:** adding `icon` to the storyboard schema, and the `@iconify-json/lucide` dependency.
+  - Deferred to Checkpoint C: charts (relational graphics) and a "points in a space" scene for ideas like embeddings (interpretive graphics). Build them only if the RAG video shows the need.
+
 ---
 
 ## Phase 3: Golden example
@@ -115,7 +134,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
     - `sources.md` lists every source cited.
   - Verify: run the smoke test, then score the video by hand against `rubric.md` (the 13 principles).
   - Files: `examples/rag/storyboard.json`, `scripts/smoke.ts`, `scripts/sources.ts`
-  - Size: M · Depends on: T3, T4, T5, T6
+  - Size: M · Depends on: T3, T4, T5, T6, T7b
 
 ### Checkpoint C (quality bar)
 - [ ] Every applicable principle passes on the RAG video. If not, fix the primitives or the structure **before** T9.

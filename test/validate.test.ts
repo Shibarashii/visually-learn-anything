@@ -22,7 +22,7 @@ const validStoryboard = () => ({
       },
       {
         id: "mechanism", role: "demonstration", primitive: "flow-diagram",
-        nodes: [{ id: "q", label: "Your question" }, { id: "db", label: "Vector index" }, { id: "llm", label: "LLM" }],
+        nodes: [{ id: "q", label: "Your question", icon: "message-circle-question" }, { id: "db", label: "Vector index", icon: "database" }, { id: "llm", label: "LLM" }],
         edges: [["q", "db"], ["db", "llm"]],
         beats: [
           { narration: "First, your question becomes a vector.", highlight: "q", sources: ["s1"] },
@@ -179,6 +179,30 @@ test("scene-length: silent pauses count toward the 60 s limit", () => {
   const board = validStoryboard();
   scene(board, "predict").beats[0].pauseSeconds = 61;
   assert.match(errorsFor(board, "scene-length").join("\n"), /scene "predict"/);
+});
+
+test("icons: a name Lucide doesn't have fails, naming the scene and node", () => {
+  const board = validStoryboard();
+  scene(board, "mechanism").nodes[1].icon = "databse";
+  assert.match(errorsFor(board, "icons").join("\n"), /"databse".*scene "mechanism" node "db"/);
+});
+
+test("icons: Lucide's alias names are accepted", () => {
+  const board = validStoryboard();
+  scene(board, "mechanism").nodes[1].icon = "activity-square"; // an alias of square-activity
+  assert.deepEqual(errorsFor(board, "icons"), []);
+});
+
+test("icons: a term card's icon is checked too", () => {
+  const board = validStoryboard();
+  scene(board, "key-terms").icon = "not-an-icon";
+  assert.match(errorsFor(board, "icons").join("\n"), /"not-an-icon".*scene "key-terms"/);
+});
+
+test("multimedia: a demonstration scene must be a diagram, comparison or code", () => {
+  const board = validStoryboard();
+  Object.assign(scene(board, "mechanism"), { primitive: "title", title: "How it works", beats: [{ narration: "It retrieves, then generates.", sources: ["s1"] }] });
+  assert.match(errorsFor(board, "multimedia").join("\n"), /scene "mechanism"/);
 });
 
 test("references: a highlight must name something shown in that scene", () => {
