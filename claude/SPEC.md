@@ -99,6 +99,10 @@ This makes quality repeatable and the rubric checkable. Claude writing custom TS
 - **Node ≥ 22.18.** Scripts and tests are `.ts` files run directly by `node`, with no build step. Tests use the built-in `node:test`. See [ADR 0003](adr/0003-typescript-scripts-without-a-build-step.md).
 - **TTS:** the ElevenLabs API (`ELEVENLABS_API_KEY`, read from the environment or a `.env` file). Model `eleven_v4`, output `wav_24000` (44.1 kHz WAV needs a Pro plan), default voice "George" (`JBFqnCBsd6RMkjVDRZzb`, overridable with `ELEVENLABS_VOICE_ID`). Each beat is sent with its neighbours' narration as `previous_text`/`next_text` for smoother joins.
 - **Research:** Claude Code's own WebSearch/WebFetch tools. No retrieval infrastructure of our own.
+- **Look** (decided 2026-11-29 at Checkpoint B):
+  - **Light theme:** dark text on an off-white background. Dark-on-light text is read more accurately than light-on-dark for both younger and older adults (Piepenbrock et al. 2013, *Ergonomics* 56(7)). Every text colour keeps ≥ 4.5:1 contrast (WCAG 2.2 SC 1.4.3), and arrows and borders keep ≥ 3:1 (SC 1.4.11); `test/renderer.test.ts` checks both.
+  - **Motion:** critically damped springs (Remotion's built-in `spring()`, no overshoot) for entrances and highlight changes. Bounce would pull attention to the motion itself (coherence). The pause bar stays linear because it shows time remaining.
+  - **Fonts:** Inter and JetBrains Mono, both OFL-1.1, from `@fontsource-variable/*`. They're loaded from `node_modules` at render time, so renders work offline, send nothing to a font CDN, and look identical on every machine.
 
 ## Commands
 

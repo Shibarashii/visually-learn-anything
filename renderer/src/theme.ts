@@ -1,19 +1,20 @@
-// Shared colours (Tailwind slate/sky values). Every text colour keeps ≥ 4.5:1 contrast on every
-// surface, dimmed labels included (WCAG 2.2 SC 1.4.3); checked in test/renderer.test.ts.
+// Shared look (SPEC: Tech Stack → Look). Light theme: dark text on off-white (Tailwind slate/blue values).
+// Every text colour keeps ≥ 4.5:1 contrast on every surface, dimmed labels included (WCAG 2.2 SC 1.4.3),
+// and arrows and borders keep ≥ 3:1 (SC 1.4.11). Both are checked in test/renderer.test.ts.
 export const theme = {
-  background: "#0f172a", // slate-900
-  surface: "#1e293b", // slate-800: node and card fill
-  text: "#f8fafc", // slate-50
-  textDim: "#94a3b8", // slate-400: de-emphasised labels while something else is highlighted
-  line: "#475569", // slate-600: arrows and resting borders
-  accent: "#38bdf8", // sky-400: the one highlighted thing per beat (signaling)
-  font: "Inter, system-ui, sans-serif",
-  mono: "ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace",
-  codeHighlight: "#123552", // the highlighted code line's band: every syntax colour stays ≥ 4.5:1 on it
+  background: "#f8fafc", // slate-50: off-white, softer than pure white at full screen
+  surface: "#ffffff", // node, card and code panel fill
+  text: "#0f172a", // slate-900
+  textDim: "#64748b", // slate-500: de-emphasised labels while something else is highlighted
+  line: "#7a889c", // arrows and resting borders: as light as 3:1 allows
+  accent: "#2563eb", // blue-600: the one highlighted thing per beat (signaling)
+  font: "'Inter Variable', Inter, system-ui, sans-serif",
+  mono: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace",
+  codeHighlight: "#eff6ff", // blue-50: the highlighted code line's band
   syntax: {
-    keyword: "#c4b5fd", // violet-300
-    string: "#86efac", // green-300
-    number: "#fdba74", // orange-300
-    comment: "#a3b1c6", // a touch lighter than textDim so comments pass on the highlight band
+    keyword: "#6d28d9", // violet-700
+    string: "#15803d", // green-700
+    number: "#c2410c", // orange-700
+    comment: "#5b6b7f", // a touch darker than textDim so comments pass on the highlight band
   },
 };

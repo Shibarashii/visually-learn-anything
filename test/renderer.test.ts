@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LABEL_PADDING, SAFE_AREA, arrowBetween, codeFontSize, layoutFlow, type Box } from "../renderer/src/layout.ts";
+import { SETTLE_FRAMES, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -122,6 +123,25 @@ test("syntax colours keep 4.5:1 contrast on the code panel and on the highlighte
       assert.ok(contrast(fg, bg) >= 4.5, `${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}:1`);
     }
   }
+});
+
+test("arrows and borders keep 3:1 contrast against what they sit on (WCAG 1.4.11)", () => {
+  for (const bg of [theme.background, theme.surface]) {
+    assert.ok(contrast(theme.line, bg) >= 3, `${theme.line} on ${bg} is ${contrast(theme.line, bg).toFixed(2)}:1`);
+  }
+});
+
+test("the theme is dark text on a light background", () => {
+  assert.ok(contrast(theme.text, "#ffffff") > contrast(theme.text, "#000000"), "text should be the dark colour");
+  assert.ok(contrast(theme.background, "#000000") > contrast(theme.background, "#ffffff"), "background should be light");
+});
+
+test("settle eases from 0 to 1 without overshooting, finishing within SETTLE_FRAMES", () => {
+  const values = Array.from({ length: SETTLE_FRAMES + 20 }, (_, frame) => settle(frame));
+  assert.equal(values[0], 0);
+  assert.ok(values.every((v, i) => v <= 1 && (i === 0 || v >= values[i - 1])), "rises monotonically and never passes 1");
+  assert.ok(values[SETTLE_FRAMES] >= 0.99, `at ${SETTLE_FRAMES} frames it's only ${values[SETTLE_FRAMES]}`);
+  assert.ok(values[2] > 0.2, "a spring starts fast, unlike a linear fade");
 });
 
 test("every text colour, including dimmed labels and accent answers, has at least 4.5:1 contrast on every surface", () => {

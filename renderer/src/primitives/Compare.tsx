@@ -1,10 +1,9 @@
-import { AbsoluteFill, interpolate, interpolateColors, useCurrentFrame } from "remotion";
-import { useHighlight } from "../highlight.ts";
+import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
+import { enter, useHighlight } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 type CompareScene = Extract<Scene, { primitive: "compare" }>;
-const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 // Two labelled panels side by side; a beat's `highlight` names the panel being discussed.
 export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
@@ -12,7 +11,7 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
   const { focus, readable } = useHighlight(scene.beats);
   return (
     <AbsoluteFill
-      style={{ flexDirection: "row", padding: "100px 160px", gap: 64, opacity: interpolate(frame, [0, 10], [0, 1], clamp) }}
+      style={{ flexDirection: "row", padding: "100px 160px", gap: 64, ...enter(frame) }}
     >
       {scene.panels.map((panel) => (
         <div

@@ -1,8 +1,17 @@
-import { interpolate, useCurrentFrame } from "remotion";
-import { beatAt, type Beat } from "./storyboard.ts";
+import { spring, useCurrentFrame } from "remotion";
+import { FPS, beatAt, type Beat } from "./storyboard.ts";
 
-const CROSSFADE = 6; // frames for the highlight to move, starting exactly on the beat boundary
-const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+// All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
+// Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
+export const SETTLE_FRAMES = 15;
+export const settle = (frame: number) =>
+  spring({ frame, fps: FPS, config: { damping: 200 }, durationInFrames: SETTLE_FRAMES });
+
+// Entrance: fade in while rising 24px into place. `delay` staggers elements (negative frames stay at 0).
+export const enter = (frame: number, delay = 0) => {
+  const t = settle(frame - delay);
+  return { opacity: t, transform: `translateY(${(1 - t) * 24}px)` };
+};
 
 // Signaling: each beat lights up the one thing its `highlight` names. Returns, per id,
 // focus (1 = lit) and readable (0 = dimmed because something else is lit), crossfading from the
@@ -13,7 +22,7 @@ export const useHighlight = (beats: Beat[]) => {
   const current = beats[index].highlight;
   const previous = index > 0 ? beats[index - 1].highlight : current;
   // +1 so the boundary frame itself already moves toward the new highlight.
-  const t = interpolate(frame - startFrame + 1, [0, CROSSFADE], [0, 1], clamp);
+  const t = settle(frame - startFrame + 1);
   const blend = (before: number, after: number) => before + (after - before) * t;
   return {
     focus: (id: string) => blend(previous === id ? 1 : 0, current === id ? 1 : 0),

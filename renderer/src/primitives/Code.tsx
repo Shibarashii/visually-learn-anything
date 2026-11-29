@@ -1,12 +1,11 @@
-import { AbsoluteFill, interpolate, interpolateColors, useCurrentFrame } from "remotion";
-import { useHighlight } from "../highlight.ts";
+import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
+import { enter, useHighlight } from "../motion.ts";
 import { CODE_LINE_HEIGHT, CODE_PADDING, codeFontSize } from "../layout.ts";
 import type { Scene } from "../storyboard.ts";
 import { tokenize } from "../syntax.ts";
 import { theme } from "../theme.ts";
 
 type CodeScene = Extract<Scene, { primitive: "code" }>;
-const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 // A short snippet, shown verbatim and syntax-tinted. A beat's `highlight` is a 1-based line number;
 // that line gets a band and an accent bar. Other lines stay full contrast (no dimming), so they remain legible.
@@ -15,13 +14,14 @@ export const Code: React.FC<{ scene: CodeScene }> = ({ scene }) => {
   const { focus } = useHighlight(scene.beats);
   const fontSize = codeFontSize(scene.code);
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "100px 160px", opacity: interpolate(frame, [0, 10], [0, 1], clamp) }}>
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "100px 160px", ...enter(frame) }}>
       <div
         style={{
           padding: `${CODE_PADDING}px 0`,
           borderRadius: 24,
           backgroundColor: theme.surface,
           fontFamily: theme.mono,
+          fontVariantLigatures: "none", // show `=>` as typed, not JetBrains Mono's `⇒` ligature: learners copy it
           fontSize,
           lineHeight: CODE_LINE_HEIGHT,
           whiteSpace: "pre",

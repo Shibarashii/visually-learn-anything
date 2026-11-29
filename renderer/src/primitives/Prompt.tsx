@@ -1,4 +1,5 @@
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { enter } from "../motion.ts";
 import { FPS, beatAt, beatFrames, type Beat, type Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
@@ -10,6 +11,7 @@ const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 export const PauseCue: React.FC<{ beat: Beat; startFrame: number }> = ({ beat, startFrame }) => {
   const frame = useCurrentFrame();
   const end = startFrame + beatFrames(beat);
+  // Linear on purpose: the bar shows time remaining, so it must drain at a constant rate.
   const left = interpolate(frame, [end - (beat.pauseSeconds ?? 0) * FPS, end], [1, 0], clamp);
   const bar = { width: 22, height: 80, borderRadius: 6, backgroundColor: theme.accent };
   return (
@@ -36,7 +38,7 @@ export const Prompt: React.FC<{ scene: PromptScene }> = ({ scene }) => {
         alignItems: "center",
         padding: "100px 160px",
         gap: 72,
-        opacity: interpolate(frame, [0, 12], [0, 1], clamp),
+        ...enter(frame),
       }}
     >
       <PauseCue beat={scene.beats[index]} startFrame={startFrame} />

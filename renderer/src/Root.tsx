@@ -1,4 +1,5 @@
 import { Composition, type CalculateMetadataFunction } from "remotion";
+import "./fonts.ts";
 import { Lesson } from "./Lesson.tsx";
 import { FPS, Storyboard, totalFrames } from "./storyboard.ts";
 

@@ -99,9 +99,9 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
   - Size: S · Depends on: T1
 
 ### Checkpoint B
-- [ ] `node --test` passes, and all 8 primitives render.
-- [ ] You look over the stills for visual style before the golden example.
-- [ ] Fonts are bundled, not the system fallback. T1 renders in whatever sans-serif the machine has, so output differs between machines. Ask before adding `@remotion/google-fonts` or a local font file.
+- [x] `node --test` passes, and all 8 primitives render.
+- [x] You look over the stills for visual style before the golden example. (2026-11-29: every label was readable. You chose a light theme and spring motion; the reasons are in SPEC.md → Tech Stack → Look. Contrast tests now cover arrows and borders at ≥ 3:1. One `settle` spring, critically damped with no overshoot, drives every entrance and highlight change, and sampled frames confirm highlights still start on the exact boundary frame. Only the pause bar stays linear.)
+- [x] Fonts are bundled, not the system fallback. (2026-11-29: Inter and JetBrains Mono from `@fontsource-variable/*` 5.3.0, OFL-1.1, loaded from `node_modules` with `delayRender`. We chose these over `@remotion/google-fonts`, which is 52 MB and fetches from Google at render time. Code ligatures are off, so `=>` shows as typed. The README must credit both fonts' OFL licence.)
 
 ---
 

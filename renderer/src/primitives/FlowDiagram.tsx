@@ -1,14 +1,12 @@
-import { AbsoluteFill, interpolate, interpolateColors, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { LABEL_PADDING, arrowBetween, layoutFlow } from "../layout.ts";
-import { useHighlight } from "../highlight.ts";
+import { enter, useHighlight } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 type FlowScene = Extract<Scene, { primitive: "flow-diagram" }>;
 
-const FADE_IN = 10; // frames for the diagram to appear at scene start
 const BORDER = 4;
-const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 // Labels sit on their nodes (spatial contiguity). Each beat lights up the node it names, plus the
 // arrows leading into it, while the rest dims but stays readable (signaling). No legend.
@@ -18,7 +16,7 @@ export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
   const { focus, readable } = useHighlight(scene.beats);
 
   return (
-    <AbsoluteFill style={{ opacity: interpolate(frame, [0, FADE_IN], [0, 1], clamp) }}>
+    <AbsoluteFill style={enter(frame)}>
       <svg width="100%" height="100%" style={{ position: "absolute" }}>
         {scene.edges.map(([from, to]) => {
           if (!boxes[from] || !boxes[to]) return null;
