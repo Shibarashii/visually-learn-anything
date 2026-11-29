@@ -69,7 +69,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
   - Files: `scripts/validate.ts`, `test/validate.test.ts`, `test/fixtures/*.json`
   - Size: M · Depends on: T1 · **Can run in parallel with T5–T7**
 
-- [ ] **T5: flow-diagram primitive**
+- [x] **T5: flow-diagram primitive** (done 2026-11-29: `renderer/src/layout.ts` does longest-path layering into columns inside the safe area. The font is sized so the longest word fits on one line, at 28–52px; headless Chrome has no hyphenation. A highlight names a node, and the arrows into it light up with it; edges can't be highlighted on their own. Sampling border pixels in stills showed the highlight starts moving on the exact boundary frame (96, 204) and settles over 6 frames. A 7-node chain with 10-letter words fits at 28px. A test checks contrast at ≥ 4.5:1 for text and dimmed text. `theme.ts` now holds the shared colours.)
   - Description: Nodes and arrows laid out automatically left to right. Labels sit on the nodes (spatial contiguity). The node or edge named in each beat's `highlight` lights up for that beat while the rest dim (signaling). No legends.
   - Acceptance:
     - Diagrams of 3–7 nodes stay legible at 1080p.

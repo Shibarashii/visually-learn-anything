@@ -64,3 +64,14 @@ export const beatFrames = (beat: Beat) => Math.ceil(beatSeconds(beat) * FPS);
 export const sceneFrames = (scene: Scene) => scene.beats.reduce((frames, beat) => frames + beatFrames(beat), 0);
 export const totalFrames = (storyboard: Storyboard) =>
   storyboard.video.scenes.reduce((frames, scene) => frames + sceneFrames(scene), 0);
+
+// Which beat is on screen at a frame within its scene, and the frame it started on.
+export const beatAt = (beats: Beat[], frame: number) => {
+  let startFrame = 0;
+  for (const [index, beat] of beats.entries()) {
+    const end = startFrame + beatFrames(beat);
+    if (frame < end || index === beats.length - 1) return { index, startFrame };
+    startFrame = end;
+  }
+  throw new Error("A scene needs at least one beat");
+};

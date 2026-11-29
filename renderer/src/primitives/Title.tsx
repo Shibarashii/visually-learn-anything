@@ -1,4 +1,5 @@
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { theme } from "../theme.ts";
 
 // Headline sizing follows Remotion's video-layout guidance (≥84px at 1080 wide, scaled to 1920).
 export const Title: React.FC<{ title: string }> = ({ title }) => {
@@ -11,8 +12,8 @@ export const Title: React.FC<{ title: string }> = ({ title }) => {
         style={{
           opacity,
           margin: 0,
-          color: "#f8fafc",
-          fontFamily: "Inter, system-ui, sans-serif",
+          color: theme.text,
+          fontFamily: theme.font,
           fontSize: 150,
           fontWeight: 700,
           lineHeight: 1.1,

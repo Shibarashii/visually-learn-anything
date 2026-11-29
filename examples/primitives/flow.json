@@ -1,0 +1,32 @@
+{
+  "lesson": {
+    "topic": "How a web request reaches a server",
+    "learner": { "prior": "some", "goal": "gist" },
+    "objectives": ["Trace a request from browser to server"],
+    "sources": [{ "id": "mdn-http", "title": "An overview of HTTP (MDN)", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview" }]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "request-path",
+        "role": "demonstration",
+        "primitive": "flow-diagram",
+        "nodes": [
+          { "id": "browser", "label": "Browser" },
+          { "id": "dns", "label": "DNS lookup" },
+          { "id": "cache", "label": "CDN cache" },
+          { "id": "server", "label": "Origin server" },
+          { "id": "response", "label": "Response" }
+        ],
+        "edges": [["browser", "dns"], ["dns", "cache"], ["dns", "server"], ["cache", "response"], ["server", "response"]],
+        "beats": [
+          { "narration": "Here is the whole path at a glance.", "sources": ["mdn-http"] },
+          { "narration": "First the browser asks DNS where the site lives.", "highlight": "dns", "sources": ["mdn-http"] },
+          { "narration": "A cache close to you may already hold the page.", "highlight": "cache", "sources": ["mdn-http"] },
+          { "narration": "If not, the request travels on to the origin server.", "highlight": "server", "sources": ["mdn-http"] },
+          { "narration": "Either way, a response comes back to the browser.", "highlight": "response", "sources": ["mdn-http"] }
+        ]
+      }
+    ]
+  }
+}
