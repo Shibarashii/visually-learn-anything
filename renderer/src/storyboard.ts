@@ -15,6 +15,8 @@ export const Beat = z.object({
   durationInSeconds: z.number().positive().optional(),
   // Silence held after the narration: think time for prompts and before a quiz answer (generative activity).
   pauseSeconds: z.number().positive().optional(),
+  // Illustration scenes only: offsets parts from where they're drawn; each holds until moved again.
+  move: z.record(id, z.object({ x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional() })).optional(),
 });
 
 // Merrill (2002): problem-centred hook → activation → demonstration → application → integration,
@@ -25,6 +27,25 @@ const scene = { id, role: Role, beats: z.array(Beat).min(1) };
 // `icon` names a Lucide icon drawn above the label (representational graphic; the validator checks the name).
 const labelled = z.object({ id, label: text, icon: id.optional() });
 
+// Drawings are data, never SVG markup: this schema is the allow-list, and the renderer builds each element
+// from these fields alone. Names follow SVG's own attributes. Colours are theme names, so contrast holds,
+// and the accent is left for the highlight (signaling).
+export const Paint = z.enum(["none", "surface", "fill", "line", "text"]);
+const n = z.number();
+const paint = { fill: Paint.optional(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional() };
+const points = z.string().regex(/^[\d\s,.eE+-]+$/, "use only numbers, commas and spaces");
+export const Shape = z.discriminatedUnion("shape", [
+  z.object({ shape: z.literal("rect"), x: n, y: n, width: z.number().positive(), height: z.number().positive(), rx: z.number().nonnegative().optional(), ...paint }),
+  z.object({ shape: z.literal("circle"), cx: n, cy: n, r: z.number().positive(), ...paint }),
+  z.object({ shape: z.literal("ellipse"), cx: n, cy: n, rx: z.number().positive(), ry: z.number().positive(), ...paint }),
+  z.object({ shape: z.literal("line"), x1: n, y1: n, x2: n, y2: n, ...paint }),
+  z.object({ shape: z.literal("polyline"), points, ...paint }),
+  z.object({ shape: z.literal("polygon"), points, ...paint }),
+  z.object({ shape: z.literal("path"), d: z.string().regex(/^\s*[Mm][\sMmLlHhVvCcSsQqTtAaZz\d,.eE+-]*$/, "use only SVG path commands and numbers"), ...paint }),
+]);
+const xy = z.tuple([n, n]);
+const Part = z.object({ id, label: text.optional(), labelAt: xy.optional(), pivot: xy.optional(), shapes: z.array(Shape).min(1) });
+
 export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("title"), title: text }),
   z.object({ ...scene, primitive: z.literal("term-card"), term: text, gloss: text, icon: id.optional() }),
@@ -34,6 +55,7 @@ export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("prompt"), question: text }),
   z.object({ ...scene, primitive: z.literal("quiz"), items: z.array(z.object({ question: text, answer: text })).min(1) }),
   z.object({ ...scene, primitive: z.literal("recap"), points: z.array(text).min(1).max(4) }),
+  z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1) }),
 ]);
 
 export const Storyboard = z.object({
@@ -52,6 +74,8 @@ export const Storyboard = z.object({
 });
 
 export type Beat = z.infer<typeof Beat>;
+export type Shape = z.infer<typeof Shape>;
+export type Paint = z.infer<typeof Paint>;
 export type Scene = z.infer<typeof Scene>;
 export type Storyboard = z.infer<typeof Storyboard>;
 

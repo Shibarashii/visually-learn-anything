@@ -15,6 +15,7 @@ Build the pipeline that turns a storyboard into a video first, by hand, with no 
 - **One audio file per beat, and the audio sets the timing.** *(Changed in T2: `tts.ts` reads each WAV's exact length from its header and writes `durationInSeconds` into the storyboard, so the renderer never measures media and needs no extra package. Before narration exists, durations are estimated at 150 words per minute.)* Each beat lasts exactly as long as its narration clip, so visuals and words stay in step (temporal contiguity) without word-level alignment. `calculateMetadata` reads the clip durations and sets the total length (Remotion's documented pattern for "duration from audio"; check it against the remotion-best-practices skill in Task 2).
 - **Output lives in its own folder.** Each run writes to `vla-out/<slug>/`, and the renderer reads that folder as its public directory (`--public-dir`; check the flag in Task 1). The renderer project stays clean.
 - **ElevenLabs is called with plain `fetch`, no SDK.** `POST /v1/text-to-speech/{voice_id}` with the `xi-api-key` header, checked against the ElevenLabs API reference in T2. The voice comes from `ELEVENLABS_VOICE_ID`, defaulting to "George". Audio files are named by a hash of the request, so an unchanged beat is never sent twice.
+- **Drawings are storyboard data, not SVG markup** ([ADR 0004](adr/0004-drawings-are-data-not-markup.md)). Claude writes shapes as JSON (rect, circle, path…) grouped into named parts, in theme colour names. The zod schema is the allow-list, and the renderer builds React elements from it. So a storyboard can't carry scripts, links or text that bypasses the label rules, and there's no SVG sanitizer to maintain.
 - **No new dependencies without asking**, beyond Remotion, its own packages and zod. Tests use the built-in `node:test`.
 
 ## Dependency Graph
@@ -28,6 +29,8 @@ T1 skeleton render (schema-min + title primitive + Lesson)
                                    └──────────┬──────────┘
                                T7b icons + moving token + multimedia rule
                                               │
+                               T7c illustration ── T7d cycle/stack/chart
+                                              │
                                T8 RAG golden example + smoke test
                                               │
                                T9 plugin + SKILL.md + references + sources.md
@@ -40,7 +43,7 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 ## Phases
 
 1. **Pipeline (T1–T3):** a narrated video with captions from a hand-written storyboard. *Checkpoint A.*
-2. **Quality gates and visuals (T4–T7b):** the rubric validator and all 8 primitives. *Checkpoint B.* After it, T7b adds pictures (icons and a moving token), following the multimedia principle.
+2. **Quality gates and visuals (T4–T7b):** the rubric validator and all 8 primitives. *Checkpoint B.* After it, T7b adds pictures (icons and a moving token), following the multimedia principle. T7c adds drawn illustrations with moving parts, and T7d adds cycle, stack and chart diagrams.
 3. **Golden example (T8):** the RAG video, reviewed by a person against the rubric. *Checkpoint C.* This is the real quality bar: if it fails, fix the primitives before going near prompting.
 4. **Claude in the loop (T9–T10):** the `/visually-learn` skill, end to end. *Checkpoint D* maps to the spec's success criteria.
 
@@ -51,6 +54,7 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 | Remotion render is slow or needs a headless Chrome download on first run | Med | T1 surfaces this immediately. Document the first-run cost in the README. |
 | ElevenLabs cost or rate limits during iteration | Med | `validate.ts` runs before TTS. The TTS script caches by a hash of each beat's narration text, so beats that haven't changed are never re-synthesised. |
 | Generated diagrams look amateur, so the "great design" promise fails | High | A fixed set of primitives, tuned by hand on the golden example (Checkpoint C) before Claude ever writes a storyboard. |
+| Claude's freehand illustrations are crude or wrong | High | Simple line drawings only (Butcher 2006). `stills.ts` lets Claude look at every drawing and redraw it before narration. If drawings stay poor at Checkpoint C, fall back to cycle/stack/flow for that topic. |
 | Claude writes storyboards that pass the validator but teach badly | High | Judged rubric items in SKILL.md, the human review at Checkpoint C, and the cold-viewer recall test in T10. |
 | Factual errors despite sources | High | Every factual beat cites a source. SKILL.md requires checking each claim against its fetched source before writing the beat. |
 | Proportional caption timing drifts | Low | Accept it for the MVP (spec open question 3). Upgrade to ElevenLabs word timestamps if it's noticeable. |

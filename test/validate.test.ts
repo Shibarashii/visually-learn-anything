@@ -222,3 +222,87 @@ test("scene-ids: duplicate scene ids fail", () => {
   scene(board, "activation").id = "hook";
   assert.equal(errorsFor(board, "scene-ids").length, 1);
 });
+
+// A drawn demonstration: a pump with a piston that moves and a valve that swings open.
+const withPump = () => {
+  const board = validStoryboard();
+  const index = board.video.scenes.findIndex((s) => s.id === "mechanism");
+  (board.video.scenes as any)[index] = {
+    id: "mechanism", role: "demonstration", primitive: "illustration",
+    parts: [
+      { id: "cylinder", shapes: [{ shape: "rect", x: 560, y: 300, width: 200, height: 500, stroke: "text" }] },
+      { id: "piston", label: "Piston", labelAt: [900, 560], shapes: [{ shape: "rect", x: 572, y: 540, width: 176, height: 40, fill: "fill" }] },
+      { id: "valve", label: "Inlet valve", labelAt: [400, 760], pivot: [560, 735], shapes: [{ shape: "line", x1: 560, y1: 735, x2: 560, y2: 775 }] },
+      { id: "air", shapes: [{ shape: "circle", cx: 500, cy: 755, r: 10, fill: "line", stroke: "none" }, { shape: "path", d: "M 10 10 L 20 20 A 5 5 0 0 1 30 30 Z" }] },
+    ],
+    beats: [
+      { narration: "Pull the handle and the piston rises.", highlight: "piston", move: { piston: { y: -200 } }, sources: ["s1"] },
+      { narration: "The inlet valve swings open and air rushes in.", highlight: "valve", move: { valve: { rotate: -50 }, air: { x: 200, y: -60 } }, sources: ["s1"] },
+    ],
+  };
+  return board;
+};
+
+test("illustration: a drawn demonstration with labelled, moving parts passes", () => {
+  assert.deepEqual(validate(withPump()), []);
+});
+
+test("illustration: a move naming a part that isn't drawn fails, naming the scene and part", () => {
+  const board = withPump();
+  scene(board, "mechanism").beats[0].move = { handle: { y: -200 } };
+  const [error] = errorsFor(board, "illustration");
+  assert.match(error, /scene "mechanism" beat 1.*"handle"/);
+});
+
+test("illustration: rotating a part needs a pivot", () => {
+  const board = withPump();
+  delete scene(board, "mechanism").parts[2].pivot;
+  assert.match(errorsFor(board, "illustration")[0], /part "valve".*pivot/);
+});
+
+test("illustration: a label needs a place, and that place must be on the canvas", () => {
+  const board = withPump();
+  delete scene(board, "mechanism").parts[1].labelAt;
+  scene(board, "mechanism").parts[2].labelAt = [1700, 760];
+  const errors = errorsFor(board, "illustration");
+  assert.equal(errors.length, 2, errors.join("\n"));
+  assert.match(errors[0], /part "piston".*labelAt/);
+  assert.match(errors[1], /part "valve".*1600×880/);
+});
+
+test("illustration: part ids must be unique within the scene", () => {
+  const board = withPump();
+  scene(board, "mechanism").parts[3].id = "piston";
+  assert.match(errorsFor(board, "illustration")[0], /part "piston" is drawn twice/);
+});
+
+test("illustration: moves only make sense in an illustration", () => {
+  const board = validStoryboard();
+  scene(board, "mechanism").beats[0].move = { q: { x: 10 } };
+  assert.match(errorsFor(board, "illustration")[0], /scene "mechanism" beat 1.*only illustration scenes/);
+});
+
+test("illustration: part labels count as on-screen text", () => {
+  const board = withPump();
+  scene(board, "mechanism").parts[1].label = "one two three four five six seven eight nine ten eleven twelve thirteen";
+  assert.equal(errorsFor(board, "on-screen-words").length, 1);
+});
+
+test("schema: drawings take theme colour names, never raw colours", () => {
+  const board = withPump();
+  scene(board, "mechanism").parts[0].shapes[0].stroke = "#ff0000";
+  assert.match(errorsFor(board, "schema")[0], /parts\.0\.shapes\.0\.stroke/);
+});
+
+test("schema: a path may only hold path commands and numbers, so no markup gets through", () => {
+  const board = withPump();
+  scene(board, "mechanism").parts[3].shapes[1].d = 'M 0 0"/><script>alert(1)</script>';
+  assert.match(errorsFor(board, "schema")[0], /parts\.3\.shapes\.1\.d/);
+});
+
+test("schema: shapes outside the allow-list are rejected", () => {
+  const board = withPump();
+  scene(board, "mechanism").parts[0].shapes[0] = { shape: "image", href: "https://example.com/x.png" };
+  assert.equal(errorsFor(board, "schema").length, 1);
+});
+

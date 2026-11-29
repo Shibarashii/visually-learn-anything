@@ -10,6 +10,7 @@ export const theme = {
   accent: "#2563eb", // blue-600: the one highlighted thing per beat (signaling)
   font: "'Inter Variable', Inter, system-ui, sans-serif",
   mono: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace",
+  fill: "#f1f5f9", // slate-100: the one tint drawings may fill with; strokes keep 3:1 on it
   codeHighlight: "#eff6ff", // blue-50: the highlighted code line's band
   syntax: {
     keyword: "#6d28d9", // violet-700

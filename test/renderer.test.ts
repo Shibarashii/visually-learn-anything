@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, layoutFlow, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, partTransform, posesAt, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
-import { beatAt, beatFrames } from "../renderer/src/storyboard.ts";
+import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
+import { shotsFor } from "../scripts/stills.ts";
 
 const inside = (box: Box) =>
   box.x >= SAFE_AREA.x &&
@@ -210,3 +211,43 @@ test("every text colour, including dimmed labels and accent answers, has at leas
     }
   }
 });
+
+test("a part keeps its pose until a later beat moves it again, field by field", () => {
+  const beats: Beat[] = [
+    { narration: "a", move: { piston: { y: -200 } } },
+    { narration: "b", move: { valve: { rotate: -50 } } },
+    { narration: "c", move: { piston: { x: 10 } } },
+  ];
+  assert.deepEqual(posesAt(beats, -1), {});
+  assert.deepEqual(posesAt(beats, 0), { piston: { x: 0, y: -200, rotate: 0 } });
+  assert.deepEqual(posesAt(beats, 1), { piston: { x: 0, y: -200, rotate: 0 }, valve: { x: 0, y: 0, rotate: -50 } });
+  assert.deepEqual(posesAt(beats, 2).piston, { x: 10, y: -200, rotate: 0 });
+});
+
+test("a part's transform turns it around its pivot, then moves it", () => {
+  assert.equal(partTransform({ x: 5, y: -200, rotate: -50 }, [560, 735]), "translate(5 -200) rotate(-50 560 735)");
+  assert.equal(partTransform({ x: 0, y: 0, rotate: 0 }, undefined), "translate(0 0)");
+});
+
+test("drawing strokes keep 3:1 contrast against everything they can sit on (WCAG 1.4.11)", () => {
+  for (const fg of [theme.line, theme.text, theme.accent]) {
+    for (const bg of [theme.background, theme.surface, theme.fill]) {
+      assert.ok(contrast(fg, bg) >= 3, `${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}:1`);
+    }
+  }
+});
+
+test("review stills land on the last frame of each scene, or of each beat of one scene", () => {
+  const beat = (words: number) => ({ narration: Array(words).fill("w").join(" ") }); // 2.5 words/s → 12 frames per word
+  const board = {
+    lesson: { topic: "t", learner: { prior: "none", goal: "gist" }, objectives: ["o"], sources: [] },
+    video: { scenes: [
+      { id: "a", role: "hook", primitive: "title", title: "A", beats: [beat(5)] }, // 60 frames
+      { id: "b", role: "hook", primitive: "title", title: "B", beats: [beat(5), beat(10)] }, // 60 + 120
+    ] },
+  } as any;
+  assert.deepEqual(shotsFor(board), [{ name: "a", frame: 59 }, { name: "b", frame: 239 }]);
+  assert.deepEqual(shotsFor(board, "b"), [{ name: "b-1", frame: 119 }, { name: "b-2", frame: 239 }]);
+  assert.deepEqual(shotsFor(board, "missing"), []);
+});
+

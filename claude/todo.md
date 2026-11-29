@@ -120,7 +120,68 @@ Checkpoint B showed that most scenes are text in boxes. The spec now leads with 
   - Files: `renderer/src/storyboard.ts` (adds `icon`), `renderer/src/layout.ts`, `renderer/src/primitives/{FlowDiagram,Compare,TermCard}.tsx`, `scripts/validate.ts`, `package.json`
   - Size: M · Depends on: T5, T7, Checkpoint B
   - **Needs your yes first:** adding `icon` to the storyboard schema, and the `@iconify-json/lucide` dependency.
-  - Deferred to Checkpoint C: charts (relational graphics) and a "points in a space" scene for ideas like embeddings (interpretive graphics). Build them only if the RAG video shows the need.
+  - Deferred to Checkpoint C: a "points in a space" scene for ideas like embeddings (interpretive graphics). Build it only if the RAG video shows the need. *(Charts moved into T7d, 2026-11-29.)*
+
+### Drawn visuals (added after T7b)
+Boxes, arrows and icons show how parts connect, but not what a thing looks like or how it moves: a valve opening, a piston pushing air, a heart contracting. These two tasks add drawings and three more diagram shapes before the golden example, so the RAG video is judged with them available.
+
+Evidence (both abstracts read; full texts not yet, so both go into the spec marked ◻):
+- Butcher, K. R. (2006). Learning from text with diagrams. *Journal of Educational Psychology, 98*(1), 182–197. On the heart and circulatory system, simplified diagrams best supported factual learning and integrating information. Detailed diagrams helped less. **We draw simple line drawings, not detailed or realistic pictures.**
+- Höffler, T. N., & Leutner, D. (2007). Instructional animation versus static pictures: A meta-analysis. *Learning and Instruction, 17*(6), 722–738. doi:10.1016/j.learninstruc.2007.09.013. 26 studies, 76 comparisons, d = 0.37 overall. The effect was larger when the animation is representational, showing the change itself (d = 0.40), rather than decorational. **When the narration describes a part moving, the drawing moves that part.**
+
+**Spec changes (approved and made 2026-11-29):**
+- Add the two sources above to the sources table.
+- Extend the Clark & Lyons row: drawings are representational, and charts are relational.
+- Multimedia rules: a `demonstration` scene may use any graphic primitive. Add a judged rule: when the concept is a physical thing, or a change in one, draw it (illustration) rather than box it.
+- Tech Stack → Look: drawings are data in theme colours. No downloaded or AI-generated images (photos are deferred; see below).
+- Storyboard conventions: the illustration format, `move`, and chart values as on-screen text.
+
+- [x] **T7c: illustration primitive (drawn, labelled, moving parts)** (done 2026-11-29: ADR 0004 records why drawings are data. Unknown colour names and non-path characters fail at the schema, with the error naming the field path, e.g. `parts.3.shapes.1.d`; the other illustration errors name the scene and part. The stroke-width cap is 40, since the pump's hose needed 28. Sampled frames show the pump's piston at y=438 before the beat 3 boundary, moving on the boundary frame (324), and settled 200px lower by 339. Each still takes about 2 s, because each CLI call re-bundles. The pump's hose is drawn as a tube (a wide grey stroke under a narrow white one) so the air shows inside it.)
+  - Description:
+    - **Drawings are data, not SVG markup.** An `illustration` scene has `parts`. Each part has an `id`, an optional `label` with a `labelAt` point, an optional `pivot`, and a list of `shapes`.
+      - A shape is one of `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon` or `path`, with its geometry as numbers (a `path` takes a `d` string checked by a regex).
+      - `fill` and `stroke` take theme names (`none`, `surface`, `fill`, `line`, `text`), not hex values, so every drawing keeps the theme's contrast. `fill` is one new light tint in `theme.ts`.
+      - Coordinates are the 1600×880 safe area at 1:1.
+      - The zod schema is the allow-list: there's no `<script>`, link, `<style>` or `<text>` to strip, because the format can't express them. The renderer builds React elements from the data and never injects markup.
+    - **Labels** are drawn by the renderer at `labelAt`, from the `label` field, so the 12-word and "on-screen text only from fields" rules hold unchanged. An unlabelled part is scenery, like a pump's casing.
+    - **Highlight:** a beat's existing `highlight` names a part. That part's strokes and label crossfade to the accent and the other labels dim, exactly as in flow-diagram.
+    - **Motion:** a new optional beat field `move` maps part ids to `{ x?, y?, rotate? }`, offsets from where the part is drawn. A move starts on the beat's boundary frame with `settle` and holds until a later beat changes it. `rotate` turns the part around its `pivot`, which is required when rotating.
+    - **Review stills:** `scripts/stills.ts <storyboard.json> <out-dir>` renders one PNG per scene at its last beat, so Claude can look at its own drawing and redraw it before narration (step 5 of SKILL.md in T9).
+    - The multimedia rule accepts `illustration`.
+    - Example: `examples/primitives/illustration.json`, a bicycle tire pump (Mayer's own classic example). Parts are the handle and piston, the cylinder, the inlet valve, the outlet valve and the hose. Over 4 beats the handle rises and the inlet valve swings open, then the handle drops, the inlet closes and the outlet opens.
+  - Acceptance:
+    - Every shape type renders, and theme colour names map to theme colours.
+    - An unknown colour name, a `move` naming a missing part, a `rotate` without a `pivot`, a `labelAt` outside the canvas, or a `path` with characters outside path syntax each fails validation. The error names the rule, scene and part.
+    - A move starts on the boundary frame and settles within `SETTLE_FRAMES`, and a part keeps its pose on the following beat.
+    - Every theme colour allowed in drawings keeps ≥ 3:1 against the background, and labels keep ≥ 4.5:1.
+    - `stills.ts` writes one PNG per scene for the hello example and the pump.
+  - Verify: `node --test`; stills of the pump at each beat; part positions sampled over several frames.
+  - Files: `renderer/src/storyboard.ts` (adds `illustration` and the beat field `move`), `renderer/src/primitives/Illustration.tsx`, `renderer/src/theme.ts`, `renderer/src/Lesson.tsx`, `scripts/validate.ts`, `scripts/stills.ts`, `examples/primitives/illustration.json`, `test/*.test.ts`
+  - Size: L · Depends on: T7b
+  - **Needs your yes first:** the schema change (a new primitive and the `move` beat field) and the new primitive. No new dependency.
+  - ponytail: one move per beat, so no repeating motion (a heart beating several times takes several beats). Add looping when a topic needs it.
+
+- [ ] **T7d: cycle, stack and chart primitives**
+  - Description:
+    - **`cycle`** (organizational): 3–6 labelled nodes on a circle, joined clockwise by curved arrows. For loops such as the cardiac cycle, a feedback loop or a retry loop. Highlighting works as in flow-diagram, and the moving token follows the arc when the highlight steps to the next node.
+    - **`stack`** (organizational): 2–6 labelled layers from top to bottom, with optional icons. For layered systems such as network layers or an app's architecture. Highlights one layer per beat.
+    - **`chart`** (relational): `kind` is `bar` or `line`, with a `unit` and 2–8 `points` (`id`, `label`, `value`). Bars start at zero. Values are shown next to their bar or point. Bars and the line grow in with `settle`. A beat's `highlight` names a point. Numbers are facts, so every beat of a chart scene must cite a source, whatever its role.
+    - The multimedia rule accepts all three.
+  - Acceptance:
+    - Each renders from `examples/primitives/shapes.json`, with labels fitting at the minimum and maximum counts.
+    - Contrast tests cover any new colours.
+    - A chart beat with no source fails validation. So does a chart with fewer than 2 or more than 8 points.
+    - The cycle's token starts on the boundary frame.
+  - Verify: `node --test`; stills of each.
+  - Files: `renderer/src/storyboard.ts`, `renderer/src/primitives/{Cycle,Stack,Chart}.tsx`, `renderer/src/layout.ts`, `renderer/src/Lesson.tsx`, `scripts/validate.ts`, `examples/primitives/shapes.json`, `test/*.test.ts`
+  - Size: M · Depends on: T7b (independent of T7c; they touch different primitives but share `storyboard.ts` and `validate.ts`, so do them one after the other)
+  - **Needs your yes first:** the schema change and three new primitives. No new dependency.
+
+- [ ] **Later (after Checkpoint C, not planned in detail): photos**
+  - For when what a thing really looks like is the lesson (a microscope image, a real machine), and a drawing would lose that.
+  - An `image` primitive that fetches from Wikimedia Commons only, accepting only public-domain, CC0, CC BY and CC BY-SA files. The licence and author go into the sources list.
+  - Highlights are circles drawn over the photo; parts can't move.
+  - Never AI-generated images: they invent details and can't be cited.
 
 ---
 
@@ -134,7 +195,7 @@ Checkpoint B showed that most scenes are text in boxes. The spec now leads with 
     - `sources.md` lists every source cited.
   - Verify: run the smoke test, then score the video by hand against `rubric.md` (the 13 principles).
   - Files: `examples/rag/storyboard.json`, `scripts/smoke.ts`, `scripts/sources.ts`
-  - Size: M · Depends on: T3, T4, T5, T6, T7b
+  - Size: M · Depends on: T3, T4, T5, T6, T7b, T7c, T7d
 
 ### Checkpoint C (quality bar)
 - [ ] Every applicable principle passes on the RAG video. If not, fix the primitives or the structure **before** T9.

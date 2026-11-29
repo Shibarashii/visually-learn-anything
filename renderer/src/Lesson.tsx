@@ -4,6 +4,7 @@ import { beatFrames, sceneFrames, type Scene, type Storyboard } from "./storyboa
 import { Code } from "./primitives/Code.tsx";
 import { Compare } from "./primitives/Compare.tsx";
 import { FlowDiagram } from "./primitives/FlowDiagram.tsx";
+import { Illustration } from "./primitives/Illustration.tsx";
 import { Prompt } from "./primitives/Prompt.tsx";
 import { Quiz } from "./primitives/Quiz.tsx";
 import { Recap } from "./primitives/Recap.tsx";
@@ -21,6 +22,7 @@ const Primitive: React.FC<{ scene: Scene }> = ({ scene }) => {
     case "recap": return <Recap scene={scene} />;
     case "compare": return <Compare scene={scene} />;
     case "code": return <Code scene={scene} />;
+    case "illustration": return <Illustration scene={scene} />;
   }
 };
 

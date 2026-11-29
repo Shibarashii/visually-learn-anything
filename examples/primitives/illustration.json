@@ -1,0 +1,52 @@
+{
+  "lesson": {
+    "topic": "How a bicycle pump works",
+    "learner": { "prior": "none", "goal": "gist" },
+    "objectives": ["Explain how a pump's valves move air one way into a tire"],
+    "sources": [{ "id": "wiki-pump", "title": "Bicycle pump (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Bicycle_pump" }]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "pump",
+        "role": "demonstration",
+        "primitive": "illustration",
+        "parts": [
+          { "id": "tire", "label": "Tire", "labelAt": [1320, 300], "shapes": [
+            { "shape": "circle", "cx": 1320, "cy": 560, "r": 200, "strokeWidth": 24 },
+            { "shape": "circle", "cx": 1320, "cy": 560, "r": 150, "stroke": "line", "strokeWidth": 6 }
+          ] },
+          { "id": "hose", "label": "Hose", "labelAt": [960, 815], "shapes": [
+            { "shape": "path", "d": "M 660 812 L 660 860 L 1140 860 Q 1179 860 1179 820 L 1179 730", "stroke": "line", "strokeWidth": 28 },
+            { "shape": "path", "d": "M 660 812 L 660 860 L 1140 860 Q 1179 860 1179 820 L 1179 730", "stroke": "surface", "strokeWidth": 16 }
+          ] },
+          { "id": "cylinder", "label": "Cylinder", "labelAt": [890, 420], "shapes": [
+            { "shape": "path", "d": "M 648 300 L 560 300 L 560 735 M 560 775 L 560 800 L 640 800 M 680 800 L 760 800 L 760 300 L 672 300", "strokeWidth": 6 }
+          ] },
+          { "id": "air", "shapes": [
+            { "shape": "circle", "cx": 505, "cy": 742, "r": 6, "fill": "surface", "strokeWidth": 3 },
+            { "shape": "circle", "cx": 505, "cy": 757, "r": 6, "fill": "surface", "strokeWidth": 3 },
+            { "shape": "circle", "cx": 505, "cy": 772, "r": 6, "fill": "surface", "strokeWidth": 3 }
+          ] },
+          { "id": "piston", "label": "Piston", "labelAt": [420, 558], "shapes": [
+            { "shape": "rect", "x": 480, "y": 240, "width": 360, "height": 40, "rx": 20, "fill": "fill" },
+            { "shape": "rect", "x": 648, "y": 280, "width": 24, "height": 260, "fill": "fill" },
+            { "shape": "rect", "x": 566, "y": 540, "width": 188, "height": 36, "rx": 6, "fill": "fill" }
+          ] },
+          { "id": "inlet", "label": "Inlet valve", "labelAt": [380, 690], "pivot": [560, 735], "shapes": [
+            { "shape": "line", "x1": 560, "y1": 735, "x2": 560, "y2": 775, "strokeWidth": 8 }
+          ] },
+          { "id": "outlet", "label": "Outlet valve", "labelAt": [500, 850], "pivot": [640, 800], "shapes": [
+            { "shape": "line", "x1": 640, "y1": 800, "x2": 680, "y2": 800, "strokeWidth": 8 }
+          ] }
+        ],
+        "beats": [
+          { "narration": "Pull the handle up, and the piston rises inside the cylinder.", "highlight": "piston", "move": { "piston": { "y": -200 } }, "sources": ["wiki-pump"] },
+          { "narration": "The space below the piston grows, so the inlet valve swings open and air flows in.", "highlight": "inlet", "move": { "inlet": { "rotate": -60 }, "air": { "x": 170, "y": 0 } }, "sources": ["wiki-pump"] },
+          { "narration": "Push the handle down. The inlet valve shuts, and the piston squeezes the trapped air.", "highlight": "piston", "move": { "piston": { "y": 0 }, "inlet": { "rotate": 0 } }, "sources": ["wiki-pump"] },
+          { "narration": "The squeezed air pushes the outlet valve open and flows down the hose into the tire.", "highlight": "outlet", "move": { "outlet": { "rotate": 75 }, "air": { "x": 155, "y": 78 } }, "sources": ["wiki-pump"] }
+        ]
+      }
+    ]
+  }
+}

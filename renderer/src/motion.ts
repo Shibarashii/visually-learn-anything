@@ -34,3 +34,18 @@ export const useHighlight = (beats: Beat[]) => {
       blend(previous === undefined || previous === id ? 1 : 0, current === undefined || current === id ? 1 : 0),
   };
 };
+
+// Illustration parts: where each moved part sits during a beat. A move sets only the fields it names
+// and holds until a later beat moves that part again; `{ "y": 0 }` sends it home.
+export type Pose = { x: number; y: number; rotate: number };
+export const HOME: Pose = { x: 0, y: 0, rotate: 0 };
+export const posesAt = (beats: Beat[], index: number) => {
+  const poses: Record<string, Pose> = {};
+  for (const beat of beats.slice(0, Math.max(0, index + 1))) {
+    for (const [part, move] of Object.entries(beat.move ?? {})) poses[part] = { ...HOME, ...poses[part], ...move };
+  }
+  return poses;
+};
+
+export const partTransform = (pose: Pose, pivot: [number, number] | undefined) =>
+  `translate(${pose.x} ${pose.y})` + (pivot && pose.rotate ? ` rotate(${pose.rotate} ${pivot[0]} ${pivot[1]})` : "");

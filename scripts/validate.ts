@@ -4,6 +4,7 @@
 // Usage: node scripts/validate.ts <storyboard.json>   → exit 0 if valid, 1 with one line per problem
 import { readFileSync } from "node:fs";
 import { iconBody } from "../renderer/src/icons.ts";
+import { SAFE_AREA } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, sceneFrames, totalFrames, type Scene } from "../renderer/src/storyboard.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -14,7 +15,7 @@ const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
 const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
 
 // Multimedia principle (d = 1.35): the scene that shows how it works must be a graphic, not just words.
-const GRAPHIC_PRIMITIVES = ["flow-diagram", "compare", "code"];
+const GRAPHIC_PRIMITIVES = ["flow-diagram", "compare", "code", "illustration"];
 
 // Every icon a scene asks for, with where it was asked for.
 const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
@@ -24,6 +25,38 @@ const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
     case "compare": return scene.panels.flatMap((p) => (p.icon ? [{ icon: p.icon, where: `${at} panel "${p.id}"` }] : []));
     case "term-card": return scene.icon ? [{ icon: scene.icon, where: at }] : [];
     default: return [];
+  }
+};
+
+// Drawn parts: labels need a place on the canvas, and moves must name a drawn part (rotating needs a pivot).
+const checkIllustration = (scene: Scene, fail: (rule: string, message: string) => void) => {
+  const where = `scene "${scene.id}"`;
+  const parts = scene.primitive === "illustration" ? scene.parts : [];
+  const seen = new Set<string>();
+  for (const part of parts) {
+    const at = `${where} part "${part.id}"`;
+    if (seen.has(part.id)) fail("illustration", `${where}: part "${part.id}" is drawn twice; part ids must be unique`);
+    seen.add(part.id);
+    if (part.label && !part.labelAt) fail("illustration", `${at} has a label but no labelAt to place it`);
+    if (part.labelAt) {
+      const [x, y] = part.labelAt;
+      if (x < 0 || y < 0 || x > SAFE_AREA.width || y > SAFE_AREA.height) {
+        fail("illustration", `${at}: labelAt [${x}, ${y}] is off the ${SAFE_AREA.width}×${SAFE_AREA.height} canvas`);
+      }
+    }
+  }
+  for (const [i, beat] of scene.beats.entries()) {
+    if (!beat.move) continue;
+    const at = `${where} beat ${i + 1}`;
+    if (scene.primitive !== "illustration") {
+      fail("illustration", `${at} has a move, but only illustration scenes have parts to move`);
+      continue;
+    }
+    for (const [id, move] of Object.entries(beat.move)) {
+      const part = parts.find((p) => p.id === id);
+      if (!part) fail("illustration", `${at} moves "${id}", which is not a drawn part`);
+      else if (move.rotate !== undefined && !part.pivot) fail("illustration", `${at} rotates part "${id}", which needs a pivot to turn around`);
+    }
   }
 };
 
@@ -44,6 +77,7 @@ const onScreenText = (scene: Scene): string[] => {
     case "prompt": return [scene.question];
     case "quiz": return scene.items.flatMap((item) => [item.question, item.answer]);
     case "recap": return scene.points;
+    case "illustration": return scene.parts.flatMap((p) => (p.label ? [p.label] : []));
   }
 };
 
@@ -52,6 +86,7 @@ const highlightTargets = (scene: Scene): string[] => {
     case "flow-diagram": return scene.nodes.map((n) => n.id);
     case "compare": return scene.panels.map((p) => p.id);
     case "code": return scene.code.split("\n").map((_, i) => String(i + 1));
+    case "illustration": return scene.parts.map((p) => p.id);
     default: return [];
   }
 };
@@ -95,6 +130,7 @@ export const validate = (input: unknown): string[] => {
     for (const { icon, where: iconAt } of iconsIn(scene)) {
       if (!iconBody(icon)) fail("icons", `"${icon}" in ${iconAt} is not a Lucide icon name (see lucide.dev/icons)`);
     }
+    checkIllustration(scene, fail);
     if (scene.primitive === "quiz" && scene.beats.length !== 2 * scene.items.length) {
       fail("quiz", `${where} has ${scene.beats.length} beats for ${scene.items.length} items; give each item an ask beat and an answer beat`);
     }

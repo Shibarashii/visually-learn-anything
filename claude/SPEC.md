@@ -24,13 +24,16 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
 | ◻ Anderson, L. W., & Krathwohl, D. R. (Eds.) (2001). *A Taxonomy for Learning, Teaching, and Assessing* (revised Bloom) | Learning objectives are written as verb + knowledge. "How X works" sits at **Understand** (explain), or at **Apply** when the learner goes deeper |
 | ◻ Guo, P. J., Kim, J., & Rubin, R. (2014). How video production affects student engagement. *L@S '14*. doi:10.1145/2556325.2566239 | Engagement drops sharply after about 6 minutes, so **6:00 is a hard cap** |
 | ✅ WCAG 2.2 SC 1.2.2 Captions (Prerecorded), Level A | Captions are required. **Closed** captions (which the viewer can turn off) are allowed under technique G87 |
-| ◻ Clark, R. C., & Lyons, C. (2011). *Graphics for Learning* (2nd ed.). Pfeiffer. Read via secondary summaries only | Seven communication functions of graphics: decorative, representational, mnemonic, organizational, relational, transformational, interpretive. We use **representational** (icons), **organizational** (flow diagrams) and **transformational** (motion along a diagram), and never decorative |
+| ◻ Clark, R. C., & Lyons, C. (2011). *Graphics for Learning* (2nd ed.). Pfeiffer. Read via secondary summaries only | Seven communication functions of graphics: decorative, representational, mnemonic, organizational, relational, transformational, interpretive. We use **representational** (icons, drawings), **organizational** (flow, cycle and stack diagrams), **relational** (charts) and **transformational** (motion along a diagram, moving parts), and never decorative |
+| ◻ Butcher, K. R. (2006). Learning from text with diagrams. *Journal of Educational Psychology, 98*(1), 182–197. Abstract read | Simplified diagrams of the heart best supported factual learning and integrating information; detailed ones helped less. So drawings are **simple line drawings**, never detailed or realistic |
+| ◻ Höffler, T. N., & Leutner, D. (2007). Instructional animation versus static pictures: A meta-analysis. *Learning and Instruction, 17*(6), 722–738. doi:10.1016/j.learninstruc.2007.09.013. Abstract read | 26 studies, 76 comparisons: animation beats static pictures, d = 0.37, and d = 0.40 when the animation is **representational** (shows the change itself) rather than decorational. So a drawing **moves the part the narration describes** |
 | ◻ Sweller, Ayres & Kalyuga (2011). *Cognitive Load Theory* | The theory behind the extraneous / essential / generative split. Mayer's chapter cites it as the parallel framework |
 
 ### Mayer's 13 principles → how we apply them
 
 **The foundation: the multimedia principle** (d = 1.35 across 13 comparisons; Mayer 2023, pp. 143–144). People learn more deeply from words and graphics than from words alone, and the strongest examples are narrated animations of how something works. The 13 principles below are about *how* to combine words and graphics. Rules (added 2026-11-29, enforced from T7b):
-- Every `demonstration` scene uses a graphic primitive (`flow-diagram`, `compare` or `code`), never just a title. Checked by the validator.
+- Every `demonstration` scene uses a graphic primitive (`flow-diagram`, `compare`, `code`, `illustration`, `cycle`, `stack` or `chart`), never just a title. Checked by the validator.
+- When the concept is a physical thing, or a change in one (a valve opening, a piston pushing air), draw it as an `illustration` rather than boxing it. Draw it simply (Butcher 2006), and move the part the narration describes (Höffler & Leutner 2007). Checked by Claude's self-review of `scripts/stills.ts` output. *(Added 2026-11-29, enforced from T7c.)*
 - Graphics show the content: what a thing looks like (icons), how parts relate (diagrams), or how something changes (motion along a diagram). They never decorate (coherence). Checked by Claude's self-review.
 
 | Principle (d) | Rule in this product | Enforced by |
@@ -108,6 +111,7 @@ This makes quality repeatable and the rubric checkable. Claude writing custom TS
   - **Light theme:** dark text on an off-white background. Dark-on-light text is read more accurately than light-on-dark for both younger and older adults (Piepenbrock et al. 2013, *Ergonomics* 56(7)). Every text colour keeps ≥ 4.5:1 contrast (WCAG 2.2 SC 1.4.3), and arrows and borders keep ≥ 3:1 (SC 1.4.11); `test/renderer.test.ts` checks both.
   - **Motion:** critically damped springs (Remotion's built-in `spring()`, no overshoot) for entrances and highlight changes. Bounce would pull attention to the motion itself (coherence). The pause bar stays linear because it shows time remaining.
   - **Icons:** Lucide, via `@iconify-json/lucide` (ISC licence, 0.7 MB, every icon as SVG data, read from `node_modules`). Icons are drawn in the theme's text colours. Added in T7b; see the multimedia principle.
+  - **Drawings:** `illustration` scenes are shapes written as storyboard data (rect, circle, path…), painted only with theme colour names, never SVG markup, so they keep the theme's contrast and can't carry scripts or links. Only the highlight uses the accent. No downloaded or AI-generated images: AI images invent details and can't be cited. Photos from openly licensed sources are deferred until after Checkpoint C. Added in T7c.
   - **Fonts:** Inter and JetBrains Mono, both OFL-1.1, from `@fontsource-variable/*`. They're loaded from `node_modules` at render time, so renders work offline, send nothing to a font CDN, and look identical on every machine.
 
 ## Commands
@@ -196,6 +200,8 @@ Conventions:
 - Files use kebab-case. Scene and beat ids are kebab-case.
 - Narration is plain text with no SSML.
 - `icon` (optional, on a flow-diagram node, a compare panel or a term card) names a Lucide icon, e.g. `"database"`, shown above the label. Use it only when the label names a concrete thing with a recognisable look. The validator rejects names Lucide doesn't have.
+- `illustration` scenes draw on a 1600×880 canvas (the safe area). They hold `parts`, each with an `id`, `shapes`, and an optional `label` placed at `labelAt: [x, y]`. Shapes take `fill` and `stroke` from `none`, `surface`, `fill`, `line` and `text`. A beat's `highlight` names a part. A beat's `move` (`{ "piston": { "y": 200 } }`) offsets parts from where they're drawn; `rotate` (degrees) turns a part around its `pivot: [x, y]`. A move holds until a later beat moves that part again.
+- `chart` values (and their `unit`) are on-screen text too: they come from the storyboard's numbers, which are cited facts. Every beat of a chart scene cites a source.
 - `pauseSeconds` (optional, on a beat) adds silence after that beat's narration. `audio` and `durationInSeconds` are written by `scripts/tts.ts`, never by hand.
 - On-screen text lives only in `label`, `title` or `term` fields, never copied from narration.
 
@@ -222,6 +228,7 @@ Conventions:
   - Commit API keys or put them in a storyboard.
   - Burn captions into the video by default.
   - Add background music or decorative B-roll (coherence).
+  - Use AI-generated images, or images without an open licence.
   - Generate facts without sources.
   - Exceed 6:00.
 
