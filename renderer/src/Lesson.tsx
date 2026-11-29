@@ -8,7 +8,8 @@ export const Lesson: React.FC<Storyboard> = ({ video }) => (
     <Series>
       {video.scenes.map((scene) => (
         <Series.Sequence key={scene.id} name={scene.id} durationInFrames={sceneFrames(scene)}>
-          <Title title={scene.title} />
+          {/* ponytail: non-title primitives show a placeholder until T5/T6 build them */}
+          <Title title={scene.primitive === "title" ? scene.title : `${scene.primitive}: ${scene.id}`} />
           <Series>
             {scene.beats.map((beat, i) => (
               <Series.Sequence key={i} name={`${scene.id}-${i + 1}`} durationInFrames={beatFrames(beat)}>

@@ -1,0 +1,139 @@
+// Mechanical rubric checks for a storyboard (SPEC: "Mayer's 13 principles → how we apply them").
+// Run before narration: TTS costs money. Judgement calls (coherence, personalization, accuracy) are
+// left to Claude's self-review in SKILL.md.
+// Usage: node scripts/validate.ts <storyboard.json>   → exit 0 if valid, 1 with one line per problem
+import { readFileSync } from "node:fs";
+import { Storyboard, beatSeconds, type Scene } from "../renderer/src/storyboard.ts";
+
+const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
+const MAX_SCENE_SECONDS = 60; // segmenting
+const SCENES = { min: 4, max: 8 }; // segmenting
+const MAX_ON_SCREEN_WORDS = 12; // redundancy + modality: short labels, never sentences of narration
+const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
+const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
+
+// Factual content lives in these scenes, so their beats must cite (decided 2026-11-29; see SPEC).
+const mustCite = (scene: Scene) =>
+  scene.role === "key-terms" || scene.role === "demonstration" || scene.primitive === "recap";
+
+const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+
+// Every on-screen text element, each checked on its own (a diagram may show many short labels).
+const onScreenText = (scene: Scene): string[] => {
+  switch (scene.primitive) {
+    case "title": return [scene.title];
+    case "term-card": return [scene.term, scene.gloss];
+    case "flow-diagram": return scene.nodes.map((n) => n.label);
+    case "compare": return scene.panels.map((p) => p.label);
+    case "code": return []; // code is shown verbatim, not prose
+    case "prompt": return [scene.question];
+    case "quiz": return scene.items.flatMap((item) => [item.question, item.answer]);
+    case "recap": return scene.points;
+  }
+};
+
+const highlightTargets = (scene: Scene): string[] => {
+  switch (scene.primitive) {
+    case "flow-diagram": return scene.nodes.map((n) => n.id);
+    case "compare": return scene.panels.map((p) => p.id);
+    case "code": return scene.code.split("\n").map((_, i) => String(i + 1));
+    default: return [];
+  }
+};
+
+const minutes = (seconds: number) => {
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+export const validate = (input: unknown): string[] => {
+  const parsed = Storyboard.safeParse(input);
+  if (!parsed.success) {
+    return parsed.error.issues.map((issue) => `[schema] ${issue.path.join(".") || "(root)"}: ${issue.message}`);
+  }
+  const { lesson, video } = parsed.data;
+  const errors: string[] = [];
+  const fail = (rule: string, message: string) => errors.push(`[${rule}] ${message}`);
+  const scenes = video.scenes;
+
+  const seen = new Set<string>();
+  for (const scene of scenes) {
+    if (seen.has(scene.id)) fail("scene-ids", `scene id "${scene.id}" is used more than once`);
+    seen.add(scene.id);
+  }
+
+  if (scenes.length < SCENES.min || scenes.length > SCENES.max) {
+    fail("scene-count", `${scenes.length} scenes; a lesson needs ${SCENES.min}–${SCENES.max}`);
+  }
+
+  const total = scenes.flatMap((s) => s.beats).reduce((sum, beat) => sum + beatSeconds(beat), 0);
+  if (total > MAX_VIDEO_SECONDS) fail("length", `video is ${minutes(total)}, over the 6:00 limit`);
+
+  const sourceIds = new Set(lesson.sources.map((s) => s.id));
+  for (const scene of scenes) {
+    const where = `scene "${scene.id}"`;
+
+    const seconds = scene.beats.reduce((sum, beat) => sum + beatSeconds(beat), 0);
+    if (seconds > MAX_SCENE_SECONDS) fail("scene-length", `${where} is ${Math.round(seconds)} s, over ${MAX_SCENE_SECONDS} s`);
+
+    for (const text of onScreenText(scene)) {
+      if (wordCount(text) > MAX_ON_SCREEN_WORDS) {
+        fail("on-screen-words", `${where}: "${text}" is ${wordCount(text)} words; keep on-screen text to ${MAX_ON_SCREEN_WORDS}`);
+      }
+    }
+
+    const targets = highlightTargets(scene);
+    if (scene.primitive === "flow-diagram") {
+      for (const end of scene.edges.flat()) {
+        if (!targets.includes(end)) fail("references", `${where}: edge points at "${end}", which is not a node`);
+      }
+    }
+
+    for (const [i, beat] of scene.beats.entries()) {
+      const at = `${where} beat ${i + 1}`;
+      if (mustCite(scene) && !beat.sources?.length) fail("citations", `${at} states facts but cites no source`);
+      for (const id of beat.sources ?? []) {
+        if (!sourceIds.has(id)) fail("sources", `"${id}" cited in ${at} is not in lesson.sources`);
+      }
+      if (beat.highlight !== undefined && !targets.includes(beat.highlight)) {
+        fail("references", `highlight "${beat.highlight}" in ${at} is not shown in that scene`);
+      }
+    }
+  }
+
+  // Pre-training helps novices but not experts (Mayer 2023 boundary condition).
+  const hasKeyTerms = scenes.some((s) => s.role === "key-terms");
+  if (lesson.learner.prior === "expert" && hasKeyTerms) fail("key-terms", "expert lessons skip the key-terms scene");
+  if (lesson.learner.prior !== "expert" && !hasKeyTerms) fail("key-terms", `a "${lesson.learner.prior}" learner needs a key-terms scene before the mechanism`);
+
+  const prompts = scenes.filter((s) => s.primitive === "prompt").length;
+  if (prompts < PROMPTS.min || prompts > PROMPTS.max) fail("prompts", `${prompts} pause-and-predict prompts; use ${PROMPTS.min}–${PROMPTS.max}`);
+
+  const quizItems = scenes.reduce((n, s) => n + (s.primitive === "quiz" ? s.items.length : 0), 0);
+  if (quizItems < QUIZ_ITEMS.min || quizItems > QUIZ_ITEMS.max) fail("quiz", `${quizItems} recall questions; use ${QUIZ_ITEMS.min}–${QUIZ_ITEMS.max}`);
+
+  return errors;
+};
+
+if (import.meta.main) {
+  const path = process.argv[2];
+  if (!path) {
+    console.error("Usage: node scripts/validate.ts <path/to/storyboard.json>");
+    process.exit(1);
+  }
+  let input: unknown;
+  try {
+    input = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    console.error(`Can't read ${path}: ${(error as Error).message}`);
+    process.exit(1);
+  }
+  const errors = validate(input);
+  if (errors.length) {
+    console.error(errors.join("\n"));
+    process.exit(1);
+  }
+  const board = input as Storyboard;
+  const seconds = board.video.scenes.flatMap((s) => s.beats).reduce((sum, beat) => sum + beatSeconds(beat), 0);
+  console.log(`OK: ${board.video.scenes.length} scenes, about ${minutes(seconds)}.`);
+}

@@ -4,11 +4,12 @@ import { captionCues, toSrt, type Cue } from "../scripts/captions.ts";
 import { FPS, totalFrames, type Storyboard } from "../renderer/src/storyboard.ts";
 
 const storyboard: Storyboard = {
-  lesson: { topic: "RAG" },
+  lesson: { topic: "RAG", learner: { prior: "none", goal: "gist" }, objectives: ["Explain RAG"], sources: [] },
   video: {
     scenes: [
       {
         id: "intro",
+        role: "hook",
         primitive: "title",
         title: "How does RAG work?",
         beats: [
@@ -18,6 +19,7 @@ const storyboard: Storyboard = {
       },
       {
         id: "question",
+        role: "activation",
         primitive: "title",
         title: "Your question",
         beats: [{ narration: "It starts with your question.", durationInSeconds: 1.84 }],

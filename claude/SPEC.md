@@ -44,6 +44,12 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
 | Image (0.19) | No talking head or static presenter image | primitives |
 | Generative activity (0.71) | 1–2 "pause and predict" prompts plus 2–3 recall questions at the end | validator |
 
+**How the validator reads these rules** (decided 2026-11-29, implemented in `scripts/validate.ts`):
+- **Which beats must cite a source:** every beat in `key-terms` and `demonstration` scenes and in `recap` scenes. Hook, activation (analogies), prompt and quiz beats may cite but don't have to. Facts slipped into a hook are left to Claude's self-review.
+- **The 12-word limit applies to each on-screen text element:** a title, a term, a gloss, one diagram label, a question or answer, a recap point. It doesn't apply to the whole scene, so a diagram can show several short labels. Code is exempt because it's shown verbatim.
+- **Recall questions** are the `items` of one `quiz` scene (2–3 in total). Each "pause and predict" prompt is its own `prompt` scene (1–2).
+- **One highlight per beat** holds by construction: `highlight` is a single id. The validator checks that it names something shown in that scene, and that diagram edges join real nodes.
+
 **Captions vs. the redundancy principle:** the two pull in opposite directions. We resolve it by shipping closed captions as an `.srt` sidecar and **not** burning them into the video. That satisfies WCAG 1.2.2 (G87) and keeps the default view free of redundant text.
 
 ## How it works

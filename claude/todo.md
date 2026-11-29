@@ -54,7 +54,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
 
 ## Phase 2: Quality gates and visuals
 
-- [ ] **T4: Validator with one failing fixture per rubric rule**
+- [x] **T4: Validator with one failing fixture per rubric rule** (done 2026-11-29: the schema now has the learner profile, objectives, sources, Merrill `role`, the 8 primitives as a discriminated union, beat `highlight` and `sources`. 23 tests build their cases in code rather than in `test/fixtures/`. Deliberately breaking 3 rules made their tests fail. The hello example is now a valid 7-scene novice lesson. Non-title primitives render a placeholder until T5/T6.)
   - Description: `scripts/validate.ts` validates against the shared zod schema, then applies the mechanical rules from SPEC.md's principle table:
     - Total length ≤ 6:00 and 4–8 scenes, each ≤ 60 s. Durations are estimated at 150 words per minute before TTS runs.
     - ≤ 12 on-screen words per beat.

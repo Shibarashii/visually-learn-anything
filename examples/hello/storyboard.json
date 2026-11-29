@@ -1,17 +1,79 @@
 {
   "lesson": {
-    "topic": "Hello pipeline"
+    "topic": "How RAG works",
+    "learner": { "prior": "none", "goal": "gist" },
+    "objectives": ["Explain how retrieval grounds a language model's answer in external documents"],
+    "sources": [
+      {
+        "id": "lewis-2020",
+        "title": "Lewis et al. (2020), Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
+    ]
   },
   "video": {
     "scenes": [
       {
-        "id": "hello",
+        "id": "hook",
+        "role": "hook",
         "primitive": "title",
         "title": "How does RAG work?",
+        "beats": [{ "narration": "Why does a chatbot sometimes answer confidently, and wrongly?" }]
+      },
+      {
+        "id": "activation",
+        "role": "activation",
+        "primitive": "title",
+        "title": "Closed book vs. open book",
+        "beats": [{ "narration": "Think of a closed-book exam versus an open-book one." }]
+      },
+      {
+        "id": "key-terms",
+        "role": "key-terms",
+        "primitive": "term-card",
+        "term": "Retriever",
+        "gloss": "Finds the passages most related to your question",
+        "beats": [{ "narration": "A retriever searches a collection of documents for passages related to your question.", "sources": ["lewis-2020"] }]
+      },
+      {
+        "id": "mechanism",
+        "role": "demonstration",
+        "primitive": "flow-diagram",
+        "nodes": [
+          { "id": "question", "label": "Your question" },
+          { "id": "retriever", "label": "Retriever" },
+          { "id": "generator", "label": "Generator" }
+        ],
+        "edges": [["question", "retriever"], ["retriever", "generator"]],
         "beats": [
-          { "narration": "Let's look at how retrieval-augmented generation works." },
-          { "narration": "It starts with your question." }
+          { "narration": "First, your question goes to the retriever.", "highlight": "question", "sources": ["lewis-2020"] },
+          { "narration": "The retriever fetches the most relevant passages.", "highlight": "retriever", "sources": ["lewis-2020"] },
+          { "narration": "Then the generator writes an answer using those passages.", "highlight": "generator", "sources": ["lewis-2020"] }
         ]
+      },
+      {
+        "id": "predict",
+        "role": "application",
+        "primitive": "prompt",
+        "question": "What happens if the right passage isn't in the documents?",
+        "beats": [{ "narration": "Pause here. What do you think happens if the right passage isn't there?" }]
+      },
+      {
+        "id": "recap",
+        "role": "integration",
+        "primitive": "recap",
+        "points": ["Ask", "Retrieve passages", "Generate from them"],
+        "beats": [{ "narration": "So: you ask, the retriever finds passages, and the generator answers from them.", "sources": ["lewis-2020"] }]
+      },
+      {
+        "id": "quiz",
+        "role": "integration",
+        "primitive": "quiz",
+        "items": [
+          { "question": "What does the retriever do?", "answer": "Finds passages related to your question" },
+          { "question": "What does the generator use to answer?", "answer": "The retrieved passages" }
+        ],
+        "beats": [{ "narration": "Two quick questions to check your understanding." }]
       }
     ]
   }
