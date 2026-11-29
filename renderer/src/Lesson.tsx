@@ -1,6 +1,8 @@
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Series, staticFile } from "remotion";
 import { beatFrames, sceneFrames, type Scene, type Storyboard } from "./storyboard.ts";
+import { Code } from "./primitives/Code.tsx";
+import { Compare } from "./primitives/Compare.tsx";
 import { FlowDiagram } from "./primitives/FlowDiagram.tsx";
 import { Prompt } from "./primitives/Prompt.tsx";
 import { Quiz } from "./primitives/Quiz.tsx";
@@ -17,8 +19,8 @@ const Primitive: React.FC<{ scene: Scene }> = ({ scene }) => {
     case "prompt": return <Prompt scene={scene} />;
     case "quiz": return <Quiz scene={scene} />;
     case "recap": return <Recap scene={scene} />;
-    // ponytail: compare and code show a placeholder until T7 builds them
-    default: return <Title title={`${scene.primitive}: ${scene.id}`} />;
+    case "compare": return <Compare scene={scene} />;
+    case "code": return <Code scene={scene} />;
   }
 };
 

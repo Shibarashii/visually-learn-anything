@@ -1,0 +1,36 @@
+{
+  "lesson": {
+    "topic": "Closures in JavaScript",
+    "learner": { "prior": "some", "goal": "use" },
+    "objectives": ["Explain why a closure keeps its variables alive"],
+    "sources": [{ "id": "mdn-closures", "title": "Closures (MDN)", "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures" }]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "scope",
+        "role": "activation",
+        "primitive": "compare",
+        "panels": [
+          { "id": "local", "label": "Local variable: gone when the function returns" },
+          { "id": "closure", "label": "Closure: kept alive by the inner function" }
+        ],
+        "beats": [
+          { "narration": "Normally, a function's local variables disappear when it returns.", "highlight": "local", "sources": ["mdn-closures"] },
+          { "narration": "But an inner function that uses them keeps them alive.", "highlight": "closure", "sources": ["mdn-closures"] }
+        ]
+      },
+      {
+        "id": "counter",
+        "role": "demonstration",
+        "primitive": "code",
+        "code": "function makeCounter() {\n  let count = 0; // private state\n  return () => {\n    count += 1;\n    return count;\n  };\n}\n\nconst next = makeCounter();\nnext(); // 1\nnext(); // 2",
+        "beats": [
+          { "narration": "Here, count starts at zero inside makeCounter.", "highlight": "2", "sources": ["mdn-closures"] },
+          { "narration": "The returned arrow function adds one to count each call.", "highlight": "4", "sources": ["mdn-closures"] },
+          { "narration": "So calling next twice gives one, then two.", "highlight": "11", "sources": ["mdn-closures"] }
+        ]
+      }
+    ]
+  }
+}

@@ -63,3 +63,16 @@ export const arrowBetween = (from: Box, to: Box) => {
   const end = exitPoint(to, -dx, -dy);
   return { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
 };
+
+// Code panels: the largest monospace size at which every line fits without wrapping, so line numbers
+// in `highlight` always point at one visual row.
+export const CODE_PADDING = 48;
+export const CODE_LINE_HEIGHT = 1.5;
+const MONO_EM_PER_CHAR = 0.6;
+export const codeFontSize = (code: string) => {
+  const lines = code.split("\n");
+  const columns = Math.max(...lines.map((l) => l.length), 1);
+  const byWidth = (SAFE_AREA.width - 2 * CODE_PADDING) / (columns * MONO_EM_PER_CHAR);
+  const byHeight = (SAFE_AREA.height - 2 * CODE_PADDING) / (lines.length * CODE_LINE_HEIGHT);
+  return Math.floor(Math.min(48, byWidth, byHeight));
+};

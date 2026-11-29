@@ -1,12 +1,12 @@
 import { AbsoluteFill, interpolate, interpolateColors, useCurrentFrame } from "remotion";
 import { LABEL_PADDING, arrowBetween, layoutFlow } from "../layout.ts";
-import { beatAt, type Scene } from "../storyboard.ts";
+import { useHighlight } from "../highlight.ts";
+import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 type FlowScene = Extract<Scene, { primitive: "flow-diagram" }>;
 
 const FADE_IN = 10; // frames for the diagram to appear at scene start
-const CROSSFADE = 6; // frames for the highlight to move, starting exactly on the beat boundary
 const BORDER = 4;
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
@@ -15,17 +15,7 @@ const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { boxes, fontSize } = layoutFlow(scene.nodes, scene.edges);
-  const { index, startFrame } = beatAt(scene.beats, frame);
-  const current = scene.beats[index].highlight;
-  const previous = index > 0 ? scene.beats[index - 1].highlight : current;
-  // +1 so the boundary frame itself already moves toward the new highlight.
-  const t = interpolate(frame - startFrame + 1, [0, CROSSFADE], [0, 1], clamp);
-  const blend = (before: number, after: number) => before + (after - before) * t;
-
-  // focus: 1 = this node is highlighted. readable: 0 = dimmed because another node is highlighted.
-  const focus = (id: string) => blend(previous === id ? 1 : 0, current === id ? 1 : 0);
-  const readable = (id: string) =>
-    blend(previous === undefined || previous === id ? 1 : 0, current === undefined || current === id ? 1 : 0);
+  const { focus, readable } = useHighlight(scene.beats);
 
   return (
     <AbsoluteFill style={{ opacity: interpolate(frame, [0, FADE_IN], [0, 1], clamp) }}>

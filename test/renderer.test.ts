@@ -1,7 +1,8 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LABEL_PADDING, SAFE_AREA, arrowBetween, layoutFlow, type Box } from "../renderer/src/layout.ts";
+import { LABEL_PADDING, SAFE_AREA, arrowBetween, codeFontSize, layoutFlow, type Box } from "../renderer/src/layout.ts";
+import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 
@@ -86,6 +87,41 @@ const contrast = (a: string, b: string) => {
 test("a beat's pause adds silent frames after its narration", () => {
   // 5 words at 2.5 words/s = 2 s, plus a 3 s hold = 150 frames.
   assert.equal(beatFrames({ narration: "one two three four five", pauseSeconds: 3 }), 150);
+});
+
+test("tokenize tints keywords, strings and comments and keeps every character", () => {
+  const line = 'const name = "x // not a comment"; // greet';
+  const tokens = tokenize(line);
+  assert.equal(tokens.map((t) => t.text).join(""), line);
+  assert.deepEqual(tokens.filter((t) => t.kind !== "plain"), [
+    { text: "const", kind: "keyword" },
+    { text: '"x // not a comment"', kind: "string" },
+    { text: "// greet", kind: "comment" },
+  ]);
+});
+
+test("tokenize handles Python-style comments and numbers", () => {
+  assert.deepEqual(tokenize("return 42  # done").filter((t) => t.kind !== "plain"), [
+    { text: "return", kind: "keyword" },
+    { text: "42", kind: "number" },
+    { text: "# done", kind: "comment" },
+  ]);
+});
+
+test("a 12-line, 60-column snippet fits the safe area at a readable size", () => {
+  const code = Array.from({ length: 12 }, () => "x".repeat(60)).join("\n");
+  const fontSize = codeFontSize(code);
+  assert.ok(fontSize >= 28, `font size ${fontSize}px`);
+  assert.ok(60 * 0.6 * fontSize <= SAFE_AREA.width - 2 * 48, "too wide");
+  assert.ok(12 * 1.5 * fontSize <= SAFE_AREA.height - 2 * 48, "too tall");
+});
+
+test("syntax colours keep 4.5:1 contrast on the code panel and on the highlighted line", () => {
+  for (const fg of [theme.text, ...Object.values(theme.syntax)]) {
+    for (const bg of [theme.surface, theme.codeHighlight]) {
+      assert.ok(contrast(fg, bg) >= 4.5, `${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}:1`);
+    }
+  }
 });
 
 test("every text colour, including dimmed labels and accent answers, has at least 4.5:1 contrast on every surface", () => {

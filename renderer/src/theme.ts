@@ -8,4 +8,12 @@ export const theme = {
   line: "#475569", // slate-600: arrows and resting borders
   accent: "#38bdf8", // sky-400: the one highlighted thing per beat (signaling)
   font: "Inter, system-ui, sans-serif",
+  mono: "ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace",
+  codeHighlight: "#123552", // the highlighted code line's band: every syntax colour stays ≥ 4.5:1 on it
+  syntax: {
+    keyword: "#c4b5fd", // violet-300
+    string: "#86efac", // green-300
+    number: "#fdba74", // orange-300
+    comment: "#a3b1c6", // a touch lighter than textDim so comments pass on the highlight band
+  },
 };

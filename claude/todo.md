@@ -89,7 +89,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
   - Files: `renderer/src/primitives/{TermCard,Recap,Prompt,Quiz}.tsx`, `renderer/src/storyboard.ts`
   - Size: M · Depends on: T1
 
-- [ ] **T7: compare and code primitives**
+- [x] **T7: compare and code primitives** (done 2026-11-29: the per-beat highlight crossfade is now one `useHighlight` hook shared with the flow diagram. Code is tinted by a small built-in tokenizer (`renderer/src/syntax.ts`: keywords, strings, numbers, comments; no new dependency), and the font size is set so every line fits without wrapping. The 12-line limit is enforced by sizing, not by a validator rule; the spec has no cited rule for it. The highlighted line gets a band and an accent bar, with no dimming, and every syntax colour keeps ≥ 4.5:1 on both the panel and the band. Sampling pixels showed the highlight hand over from line 2 to line 4 starting on frame 312, the exact boundary. Stills come from `examples/primitives/compare-and-code.json`. Every primitive now renders; no placeholders remain.)
   - Description: `compare` shows two labelled panels side by side with per-beat highlighting. `code` shows a snippet of ≤ 12 lines with a per-beat line highlight.
   - Acceptance:
     - Both render.
