@@ -62,7 +62,11 @@ The full rule table, with citations, is in [claude/SPEC.md](claude/SPEC.md#desig
 ## Git
 
 - Commit only when asked. Do work on a branch, not directly on `main`.
-- One task per commit where possible, with the task id in the message (e.g. `T3: emit captions.srt`).
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<optional scope>): <imperative summary>`, at most 72 characters, with the task id in parentheses at the end when there is one. Example: `feat(renderer): emit captions.srt (T3)`.
+  - Types: `feat` (new capability), `fix` (bug fix), `refactor` (no behaviour change), `test`, `docs` (including `claude/` planning files), `build` (dependencies, `package.json`, tsconfig), `ci`, `perf`, `chore` (anything else).
+  - Scopes are optional and name the area: `renderer`, `scripts`, `skill`, `deps`, `spec`.
+  - Breaking changes (for example to the storyboard schema) take a `!` after the type or scope and a `BREAKING CHANGE:` footer.
+- One task per commit where possible. Keep unrelated changes, such as a rule change and a feature, in separate commits.
 
 ## Ask first
 
