@@ -26,7 +26,7 @@ npm ci                                         # one-time, from repo root
 node --test                                    # all tests
 node scripts/validate.ts <storyboard.json>    # always before TTS
 node scripts/tts.ts <storyboard.json>         # costs money
-npx remotion studio renderer/index.ts          # preview primitives
+npx remotion studio          # preview primitives
 npx tsc --noEmit                               # type check (node only strips types)
 claude --plugin-dir .                          # load plugin locally
 ```

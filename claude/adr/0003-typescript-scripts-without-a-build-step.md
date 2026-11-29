@@ -23,4 +23,4 @@ Modern Node can run TypeScript directly by stripping the types. This is on by de
 
 - One schema, zero build steps, and no extra dependencies for scripts or tests.
 - Node 20 is not supported. Node 20 reached end of life on 2026-04-30, so that's acceptable.
-- **To check in T1:** Remotion's bundler must resolve the `.ts`-extension imports inside `renderer/`. If it doesn't, keep extensionless imports in `renderer/` only and use extensions only in `scripts/` and `test/`. Either way, the schema file needs no imports of its own beyond `zod`.
+- **Confirmed in T1:** Remotion's Rspack bundler resolves `.ts`/`.tsx`-extension imports inside `renderer/`, and `tsc --noEmit` passes with `allowImportingTsExtensions`, `erasableSyntaxOnly` and `verbatimModuleSyntax`. So one import style applies everywhere.

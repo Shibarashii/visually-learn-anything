@@ -8,15 +8,15 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
 
 ## Phase 1: Pipeline
 
-- [ ] **T1: Render a one-scene video from a hand-written storyboard**
+- [x] **T1: Render a one-scene video from a hand-written storyboard** (done 2026-11-29: 105 frames = 3.5 s at 30 fps, exactly the storyboard's 2 + 1.5 s. Rspack resolves `.ts` imports, `--public-dir` is accepted, and Chrome downloads with `npx remotion browser ensure`. Adds `remotion.config.ts` so the CLI needs no entry argument.)
   - Description: Scaffold the Remotion project. Add the root `package.json` + lockfile and `tsconfig.json` (ADRs 0002, 0003), and a minimal zod schema with `lesson` (topic) and `video` (scenes[], beats[] with narration and a fixed duration placeholder) blocks (ADR 0001), the `title` primitive, and `Lesson.tsx`. Render `examples/hello/storyboard.json` to MP4.
   - Acceptance:
-    - `npx remotion render renderer/index.ts Lesson` with `--props` pointing at the example JSON produces a playable MP4.
+    - `npx remotion render Lesson` with `--props` pointing at the example JSON produces a playable MP4.
     - The scene's length comes from the storyboard, not a hard-coded number.
     - Remotion is pinned at 4.0.547 and zod at 4.6.7.
     - Check: Remotion's bundler resolves `.ts`-extension imports (ADR 0003), `--public-dir` works, and the command that pre-downloads Chrome (ADR 0002).
   - Verify: run the render command, then `ffprobe` the output for its duration.
-  - Files: `package.json`, `package-lock.json`, `tsconfig.json`, `renderer/index.ts`, `renderer/src/Root.tsx`, `renderer/src/Lesson.tsx`, `renderer/src/storyboard.ts`, `renderer/src/primitives/Title.tsx`, `examples/hello/storyboard.json`
+  - Files: `package.json`, `package-lock.json`, `tsconfig.json`, `remotion.config.ts`, `renderer/index.ts`, `renderer/src/Root.tsx`, `renderer/src/Lesson.tsx`, `renderer/src/storyboard.ts`, `renderer/src/primitives/Title.tsx`, `examples/hello/storyboard.json`
   - Size: M · Depends on: none
 
 - [ ] **T2: Generate the narration and let the audio set the timing**
@@ -68,7 +68,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
     - Diagrams of 3–7 nodes stay legible at 1080p.
     - The highlight changes exactly at beat boundaries.
     - Text meets a 4.5:1 contrast ratio.
-  - Verify: check frames in `npx remotion studio renderer/index.ts`, and render a 5-node fixture to stills (`npx remotion still`) for review.
+  - Verify: check frames in `npx remotion studio`, and render a 5-node fixture to stills (`npx remotion still`) for review.
   - Files: `renderer/src/primitives/FlowDiagram.tsx`, `renderer/src/storyboard.ts`, `examples/primitives/flow.json`
   - Size: M · Depends on: T1
 
@@ -94,6 +94,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
 ### Checkpoint B
 - [ ] `node --test` passes, and all 8 primitives render.
 - [ ] You look over the stills for visual style before the golden example.
+- [ ] Fonts are bundled, not the system fallback. T1 renders in whatever sans-serif the machine has, so output differs between machines. Ask before adding `@remotion/google-fonts` or a local font file.
 
 ---
 
@@ -124,6 +125,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
   - Acceptance:
     - `claude --plugin-dir .` lists the skill.
     - The skill text points at the scripts via `${CLAUDE_PLUGIN_ROOT}`, starts with the dependency preflight (ADR 0002), and tells Claude to run the validator before TTS.
+    - Render licensing is handled: Remotion 4.0.547 has a `--license-key` flag (`free-license` for those who qualify) and render telemetry. Read https://www.remotion.dev/docs/telemetry.md and decide how the skill passes a user's key without the plugin assuming anyone qualifies. Dev renders use `--is-production=false`.
   - Verify: load the plugin locally and confirm `/visually-learn` appears and starts the learner check.
   - Files: `.claude-plugin/plugin.json`, `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/rubric.md`, `skills/visually-learn/references/lesson-template.md`
   - Size: M · Depends on: T8

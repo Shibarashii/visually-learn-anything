@@ -104,10 +104,10 @@ claude --plugin-dir .
 # pipeline steps (the skill runs these; also runnable by hand)
 node scripts/validate.ts vla-out/rag/storyboard.json
 node scripts/tts.ts vla-out/rag/storyboard.json             # writes vla-out/rag/audio/*.mp3
-npx remotion render renderer/index.ts Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
+npx remotion render Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
 
 # preview while building primitives
-npx remotion studio renderer/index.ts
+npx remotion studio
 
 # tests and type check
 node --test
@@ -125,6 +125,7 @@ VisuallyLearnAnything/
     references/lesson-template.md → Merrill skeleton + Bloom verb list
   package.json, package-lock.json → the only dependency manifest (ADR 0002)
   tsconfig.json                 → erasableSyntaxOnly, allowImportingTsExtensions, noEmit (ADR 0003)
+  remotion.config.ts            → entry point renderer/index.ts, Rspack; CLI reads it from the cwd only (ADR 0002)
   renderer/                     → Remotion source
     index.ts                    → registerRoot (Remotion entry point)
     src/Root.tsx                → registers <Lesson>; duration from calculateMetadata

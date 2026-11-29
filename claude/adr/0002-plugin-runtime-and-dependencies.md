@@ -17,13 +17,19 @@ Measured locally, 2026-11-29: a cold `npm install --ignore-scripts` of `remotion
 
 ## Decision
 
-- **One `package.json` and `package-lock.json` at the repo root, with every package in `dependencies` and exact versions.** There is no separate `renderer/package.json`. Claude Code's automatic install then handles setup for marketplace users with no code from us.
-- **`SKILL.md` starts with a one-line preflight**, `test -d ${CLAUDE_PLUGIN_ROOT}/node_modules/remotion || npm ci --prefix ${CLAUDE_PLUGIN_ROOT}`. It covers an automatic install that timed out and local `--plugin-dir` use. A second step makes sure Chrome is present before the first render (the exact Remotion command is checked in T1).
-- **Output goes to the user's working directory**, in `./vla-out/<slug>/`, never inside the plugin folder. The render reads that folder as its public folder.
+- **One `package.json` and `package-lock.json` at the repo root, with exact versions.** There is no separate `renderer/package.json`. Claude Code's automatic install then handles setup for marketplace users with no code from us.
+- **What rendering needs goes in `dependencies`; tooling goes in `devDependencies`.** Rendering needs `remotion`, `@remotion/cli`, `react`, `react-dom` and `zod`. Tooling is `typescript` and the `@types/*` packages. If the automatic install skips `devDependencies`, users lose nothing they need.
+- **`"allowScripts": {"esbuild": false}`**, copied from Remotion's own 4.0.547 template. npm 12 blocks install scripts unless they're listed, and esbuild works without its script, so denying it explicitly just silences the warning.
+- **`SKILL.md` starts with a short preflight:**
+  - `test -d ${CLAUDE_PLUGIN_ROOT}/node_modules/remotion || npm ci --prefix ${CLAUDE_PLUGIN_ROOT}` covers an automatic install that timed out, and local `--plugin-dir` use.
+  - Then `npx remotion browser ensure` (confirmed in T1) downloads Chrome before the first render.
+- **Render commands run from the plugin root.** `remotion.config.ts` sets the entry point (`renderer/index.ts`), and the CLI only reads that file from the folder it runs in. The skill therefore runs `cd ${CLAUDE_PLUGIN_ROOT} && npx remotion render Lesson <abs out> --props=<abs json> --public-dir=<abs dir>`.
+- **Output goes to the user's working directory**, in `./vla-out/<slug>/`, never inside the plugin folder. The render reads that folder as its public folder (`--public-dir`; the flag was accepted in T1).
 
 ## Consequences
 
 - No setup code to write or maintain. Each plugin version reinstalls its own dependencies and re-downloads Chrome. That costs about a minute once per version, which is acceptable.
+- **Measured in T1:** Chrome (`chrome-headless-shell`) adds **243 MB** in `node_modules/.remotion`. The first render of the 3.5 s hello video, Chrome download included, took 16 s.
 - 37 s is close enough to the 60 s limit that a slow network will hit it. The preflight line catches that case.
 - **Upgrade path:** if installs per version become painful, install into `${CLAUDE_PLUGIN_DATA}` instead, keyed by a hash of the lockfile. That way it survives updates.
 - Remotion's licence is not OSI-approved. Users install it through this plugin, so the README must say so (see `CLAUDE.md`).

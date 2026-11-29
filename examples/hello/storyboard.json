@@ -1,0 +1,18 @@
+{
+  "lesson": {
+    "topic": "Hello pipeline"
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "hello",
+        "primitive": "title",
+        "title": "How does RAG work?",
+        "beats": [
+          { "narration": "Let's look at how retrieval-augmented generation works.", "durationInSeconds": 2 },
+          { "narration": "It starts with your question.", "durationInSeconds": 1.5 }
+        ]
+      }
+    ]
+  }
+}

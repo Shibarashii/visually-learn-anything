@@ -1,0 +1,25 @@
+{
+  "name": "visually-learn-anything",
+  "version": "0.1.0",
+  "description": "Claude Code plugin that turns 'how does X work?' into a short explainer video built on evidence-based instructional design.",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "allowScripts": {
+    "esbuild": false
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.547",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/web": "0.0.166",
+    "typescript": "5.9.3"
+  }
+}
