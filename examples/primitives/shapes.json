@@ -1,0 +1,87 @@
+{
+  "lesson": {
+    "topic": "Cycle, stack and chart primitives",
+    "learner": { "prior": "some", "goal": "gist" },
+    "objectives": ["Preview the cycle, stack and chart primitives"],
+    "sources": [
+      { "id": "water-cycle", "title": "Water cycle (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Water_cycle" },
+      { "id": "tcp-ip", "title": "Internet protocol suite (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Internet_protocol_suite" },
+      { "id": "hoffler-2007", "title": "Höffler & Leutner 2007, Instructional animation versus static pictures: A meta-analysis", "url": "https://www.leibniz-ipn.de/en/research/publications/instructional-animation-versus-static-pictures-a-meta-analysis" },
+      { "id": "world-pop", "title": "World population (Wikipedia)", "url": "https://en.wikipedia.org/wiki/World_population" }
+    ]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "water-cycle",
+        "role": "demonstration",
+        "primitive": "cycle",
+        "nodes": [
+          { "id": "evaporation", "label": "Evaporation", "icon": "sun" },
+          { "id": "condensation", "label": "Condensation", "icon": "cloud" },
+          { "id": "precipitation", "label": "Precipitation", "icon": "cloud-rain" },
+          { "id": "collection", "label": "Collection", "icon": "waves" }
+        ],
+        "beats": [
+          { "narration": "The sun warms water, and it evaporates into the air.", "highlight": "evaporation", "sources": ["water-cycle"] },
+          { "narration": "As the vapour rises and cools, it condenses into clouds.", "highlight": "condensation", "sources": ["water-cycle"] },
+          { "narration": "The droplets grow until they fall as rain or snow.", "highlight": "precipitation", "sources": ["water-cycle"] },
+          { "narration": "The water collects in rivers, lakes and oceans, and the cycle begins again.", "highlight": "collection", "sources": ["water-cycle"] },
+          { "narration": "From there, the sun evaporates it once more.", "highlight": "evaporation", "sources": ["water-cycle"] }
+        ]
+      },
+      {
+        "id": "layers",
+        "role": "demonstration",
+        "primitive": "stack",
+        "layers": [
+          { "id": "application", "label": "Application: HTTP, DNS", "icon": "app-window" },
+          { "id": "transport", "label": "Transport: TCP, UDP", "icon": "arrow-left-right" },
+          { "id": "internet", "label": "Internet: IP", "icon": "globe" },
+          { "id": "link", "label": "Link: Ethernet, Wi-Fi", "icon": "cable" }
+        ],
+        "beats": [
+          { "narration": "Apps speak protocols like HTTP at the top layer.", "highlight": "application", "sources": ["tcp-ip"] },
+          { "narration": "Below that, TCP or UDP carries data between programs.", "highlight": "transport", "sources": ["tcp-ip"] },
+          { "narration": "IP routes each packet across networks.", "highlight": "internet", "sources": ["tcp-ip"] },
+          { "narration": "And the link layer moves bits over the local wire or radio.", "highlight": "link", "sources": ["tcp-ip"] }
+        ]
+      },
+      {
+        "id": "animation-effects",
+        "role": "demonstration",
+        "primitive": "chart",
+        "kind": "bar",
+        "points": [
+          { "id": "all", "label": "All studies", "value": 0.37 },
+          { "id": "representational", "label": "Shows the change", "value": 0.4 },
+          { "id": "video", "label": "Video-based", "value": 0.76 },
+          { "id": "motor", "label": "Motor skills", "value": 1.06 }
+        ],
+        "beats": [
+          { "narration": "Across seventy-six comparisons, animations beat still pictures with an effect size of zero point three seven.", "highlight": "all", "sources": ["hoffler-2007"] },
+          { "narration": "The effect is largest when learners are picking up a motor skill.", "highlight": "motor", "sources": ["hoffler-2007"] }
+        ]
+      },
+      {
+        "id": "population",
+        "role": "demonstration",
+        "primitive": "chart",
+        "kind": "line",
+        "unit": "billion",
+        "points": [
+          { "id": "y1960", "label": "1960", "value": 3 },
+          { "id": "y1974", "label": "1974", "value": 4 },
+          { "id": "y1987", "label": "1987", "value": 5 },
+          { "id": "y1999", "label": "1999", "value": 6 },
+          { "id": "y2011", "label": "2011", "value": 7 },
+          { "id": "y2022", "label": "2022", "value": 8 }
+        ],
+        "beats": [
+          { "narration": "The world reached three billion people around 1960.", "highlight": "y1960", "sources": ["world-pop"] },
+          { "narration": "It reached eight billion in 2022.", "highlight": "y2022", "sources": ["world-pop"] }
+        ]
+      }
+    ]
+  }
+}

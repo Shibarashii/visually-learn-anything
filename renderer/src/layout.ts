@@ -14,7 +14,27 @@ export const ICON_GAP = 8;
 const MIN_ICON = 24;
 const EM_PER_CHAR = 0.6; // bold sans-serif measures about 0.55em per character
 
-export const layoutFlow = (nodes: { id: string; label: string; icon?: string }[], edges: [string, string][]) => {
+type Labelled = { id: string; label: string; icon?: string };
+
+// Node boxes of a given width: the largest font at which the longest word fits on one line (headless
+// Chrome has no hyphenation), then a height that fits an icon above the wrapped label, up to maxHeight.
+// If even that is too short the icon shrinks; below MIN_ICON it's dropped rather than squeezed.
+// ponytail: one size for every label.
+const fitLabels = (nodes: Labelled[], width: number, maxHeight: number) => {
+  const longestWord = Math.max(...nodes.flatMap((n) => n.label.split(/\s+/)).map((w) => w.length));
+  const fit = (width - 2 * LABEL_PADDING) / (longestWord * EM_PER_CHAR);
+  const fontSize = Math.floor(Math.max(FONT.min, Math.min(FONT.max, fit)));
+  const lines = Math.max(...nodes.map((n) => wrapLines(n.label, fontSize, width - 2 * LABEL_PADDING)));
+  const labelHeight = lines * fontSize * LINE_HEIGHT;
+  const wantedIcon = nodes.some((n) => n.icon) ? Math.round(fontSize * 1.4) : 0;
+  const needed = 2 * NODE_PADDING_Y + labelHeight + (wantedIcon ? wantedIcon + ICON_GAP : 0);
+  const height = Math.min(maxHeight, Math.max(MAX_BOX.height, needed));
+  const room = Math.floor(height - 2 * NODE_PADDING_Y - labelHeight - ICON_GAP);
+  const iconSize = Math.min(wantedIcon, room) >= MIN_ICON ? Math.min(wantedIcon, room) : 0;
+  return { fontSize, height, iconSize };
+};
+
+export const layoutFlow = (nodes: Labelled[], edges: [string, string][]) => {
   // Longest-path layering: each node sits one column right of its furthest predecessor.
   // ponytail: n relaxation passes, so a cycle just stops climbing at the last column. Fine at 3–7 nodes.
   const column: Record<string, number> = Object.fromEntries(nodes.map((n) => [n.id, 0]));
@@ -34,22 +54,7 @@ export const layoutFlow = (nodes: { id: string; label: string; icon?: string }[]
     ? Math.max(GAP_X.min, Math.min(GAP_X.max, (SAFE_AREA.width - columns.length * width) / (columns.length - 1)))
     : 0;
   const rowHeight = (SAFE_AREA.height - (rows - 1) * GAP_Y) / rows;
-
-  // Largest size at which the longest word still fits on one line. Headless Chrome has no hyphenation.
-  // ponytail: one size for every label.
-  const longestWord = Math.max(...nodes.flatMap((n) => n.label.split(/\s+/)).map((w) => w.length));
-  const fit = (width - 2 * LABEL_PADDING) / (longestWord * EM_PER_CHAR);
-  const fontSize = Math.floor(Math.max(FONT.min, Math.min(FONT.max, fit)));
-
-  // Boxes grow to fit an icon above the wrapped label, up to the row's share of the safe area.
-  // If even that is too short, the icon shrinks; below MIN_ICON it's dropped rather than squeezed.
-  const lines = Math.max(...nodes.map((n) => wrapLines(n.label, fontSize, width - 2 * LABEL_PADDING)));
-  const labelHeight = lines * fontSize * LINE_HEIGHT;
-  const wantedIcon = nodes.some((n) => n.icon) ? Math.round(fontSize * 1.4) : 0;
-  const needed = 2 * NODE_PADDING_Y + labelHeight + (wantedIcon ? wantedIcon + ICON_GAP : 0);
-  const height = Math.min(rowHeight, Math.max(MAX_BOX.height, needed));
-  const room = Math.floor(height - 2 * NODE_PADDING_Y - labelHeight - ICON_GAP);
-  const iconSize = Math.min(wantedIcon, room) >= MIN_ICON ? Math.min(wantedIcon, room) : 0;
+  const { fontSize, height, iconSize } = fitLabels(nodes, width, rowHeight);
   const left = SAFE_AREA.x + (SAFE_AREA.width - (columns.length * width + (columns.length - 1) * gap)) / 2;
 
   const boxes: Record<string, Box> = {};
@@ -121,3 +126,100 @@ export const tokenPosition = (from: Box, to: Box, t: number) => {
   const { x1, y1, x2, y2 } = arrowBetween(from, to);
   return { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t };
 };
+
+// An arrowhead's three corners for a line ending at (x, y) heading at `angle` radians.
+export const arrowHead = (x: number, y: number, angle: number) => {
+  const corner = (offset: number) => `${x - 22 * Math.cos(angle + offset)},${y - 22 * Math.sin(angle + offset)}`;
+  return `${x},${y} ${corner(0.45)} ${corner(-0.45)}`;
+};
+
+// Cycle: 3–6 nodes on an ellipse, clockwise from the top, each joined to the next by an arc.
+const CYCLE = { cx: SAFE_AREA.x + SAFE_AREA.width / 2, cy: SAFE_AREA.y + SAFE_AREA.height / 2, rx: 560, ry: 300 };
+const ARC_CLEARANCE = 16; // arcs stop this far from a box, leaving room for the arrowhead
+
+export const layoutCycle = (nodes: Labelled[]) => {
+  const { width } = MAX_BOX;
+  const { fontSize, height, iconSize } = fitLabels(nodes, width, MAX_BOX.height);
+  const angles = nodes.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / nodes.length);
+  const boxes: Record<string, Box> = {};
+  for (const [i, node] of nodes.entries()) {
+    const x = CYCLE.cx + CYCLE.rx * Math.cos(angles[i]);
+    const y = CYCLE.cy + CYCLE.ry * Math.sin(angles[i]);
+    boxes[node.id] = { x: x - width / 2, y: y - height / 2, width, height };
+  }
+  return { boxes, fontSize, iconSize, angles, ids: nodes.map((n) => n.id) };
+};
+
+// The arc from node i to the next, as points along the ellipse that stay clear of both boxes.
+export const cycleArc = (layout: ReturnType<typeof layoutCycle>, i: number) => {
+  const { boxes, angles, ids } = layout;
+  const [from, to] = [boxes[ids[i]], boxes[ids[(i + 1) % ids.length]]];
+  const clear = (p: { x: number; y: number }, box: Box) =>
+    p.x < box.x - ARC_CLEARANCE || p.x > box.x + box.width + ARC_CLEARANCE ||
+    p.y < box.y - ARC_CLEARANCE || p.y > box.y + box.height + ARC_CLEARANCE;
+  const span = (2 * Math.PI) / ids.length;
+  const points = [];
+  for (let step = 0; step <= 180; step++) {
+    const angle = angles[i] + (span * step) / 180;
+    const p = { x: CYCLE.cx + CYCLE.rx * Math.cos(angle), y: CYCLE.cy + CYCLE.ry * Math.sin(angle) };
+    if (clear(p, from) && clear(p, to)) points.push(p);
+  }
+  return points;
+};
+
+// The point a fraction t of the way along a polyline, by distance.
+export const pointAlong = (points: { x: number; y: number }[], t: number) => {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  let remaining = t * lengths.reduce((a, b) => a + b, 0);
+  for (const [i, length] of lengths.entries()) {
+    if (remaining <= length && length > 0) {
+      const f = remaining / length;
+      return { x: points[i].x + (points[i + 1].x - points[i].x) * f, y: points[i].y + (points[i + 1].y - points[i].y) * f };
+    }
+    remaining -= length;
+  }
+  return points.at(-1)!;
+};
+
+// Stack: 2–6 full-width layers top to bottom, icon to the left of the label. The largest font (down to
+// the legible minimum) at which every label fits its layer.
+const STACK = { width: 1200, gap: 24, maxHeight: 160 };
+export const layoutStack = (layers: Labelled[]) => {
+  const height = Math.floor(Math.min(STACK.maxHeight, (SAFE_AREA.height - (layers.length - 1) * STACK.gap) / layers.length));
+  let fontSize = FONT.max;
+  let iconSize = 0;
+  for (; fontSize > FONT.min; fontSize--) {
+    iconSize = layers.some((l) => l.icon) ? Math.round(fontSize * 1.4) : 0;
+    const textWidth = STACK.width - 2 * LABEL_PADDING - iconSize - ICON_GAP;
+    const lines = Math.max(...layers.map((l) => wrapLines(l.label, fontSize, textWidth)));
+    if (2 * NODE_PADDING_Y + lines * fontSize * LINE_HEIGHT <= height && iconSize <= height - 2 * NODE_PADDING_Y) break;
+  }
+  iconSize = layers.some((l) => l.icon) ? Math.min(Math.round(fontSize * 1.4), Math.floor(height - 2 * NODE_PADDING_Y)) : 0;
+  const top = SAFE_AREA.y + (SAFE_AREA.height - (layers.length * height + (layers.length - 1) * STACK.gap)) / 2;
+  const x = SAFE_AREA.x + (SAFE_AREA.width - STACK.width) / 2;
+  const boxes: Record<string, Box> = {};
+  for (const [i, layer] of layers.entries()) boxes[layer.id] = { x, y: top + i * (height + STACK.gap), width: STACK.width, height };
+  return { boxes, fontSize, iconSize };
+};
+
+// Chart: bars (or line points) in equal slots, rising from a zero baseline; room above for values and
+// below for labels. ponytail: values must be ≥ 0 (the schema says so); add a signed axis when needed.
+const CHART = { valueRoom: 70, labelRoom: 90, maxBar: 160 };
+export const layoutChart = (points: { label: string; value: number }[]) => {
+  const top = SAFE_AREA.y + CHART.valueRoom;
+  const baseline = SAFE_AREA.y + SAFE_AREA.height - CHART.labelRoom;
+  const slot = SAFE_AREA.width / points.length;
+  const barWidth = Math.min(CHART.maxBar, slot * 0.6);
+  const max = Math.max(...points.map((p) => p.value)) || 1;
+  const bars: Box[] = points.map((p, i) => {
+    const height = (p.value / max) * (baseline - top);
+    return { x: SAFE_AREA.x + slot * i + (slot - barWidth) / 2, y: baseline - height, width: barWidth, height };
+  });
+  const longestWord = Math.max(...points.flatMap((p) => p.label.split(/\s+/)).map((w) => w.length));
+  const labelFont = Math.floor(Math.max(FONT.min, Math.min(40, (slot - 2 * LABEL_PADDING) / (longestWord * EM_PER_CHAR))));
+  return { bars, baseline, top, slot, labelFont };
+};
+
+// "42%" but "8.2 billion": symbols attach, words get a space.
+export const formatValue = (value: number, unit: string | undefined) =>
+  unit === undefined ? `${value}` : /^\p{L}/u.test(unit) ? `${value} ${unit}` : `${value}${unit}`;

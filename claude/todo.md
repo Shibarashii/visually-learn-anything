@@ -161,7 +161,7 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
   - **Needs your yes first:** the schema change (a new primitive and the `move` beat field) and the new primitive. No new dependency.
   - ponytail: one move per beat, so no repeating motion (a heart beating several times takes several beats). Add looping when a topic needs it.
 
-- [ ] **T7d: cycle, stack and chart primitives**
+- [x] **T7d: cycle, stack and chart primitives** (done 2026-11-29: the flow diagram's node box and arrowhead are now shared with the cycle, and the flow diagram still renders pixel-identical to before. The cycle is an ellipse, so 6 nodes fit 1080p. Its token starts on the boundary frame (516 in the example) on the wrap-around arc too. The stack fits the largest font, down to 28px, at which every label fits its layer. Line-chart values get a white backing, because the line can pass behind them. Stills for all four scenes come from `examples/primitives/shapes.json`.)
   - Description:
     - **`cycle`** (organizational): 3–6 labelled nodes on a circle, joined clockwise by curved arrows. For loops such as the cardiac cycle, a feedback loop or a retry loop. Highlighting works as in flow-diagram, and the moving token follows the arc when the highlight steps to the next node.
     - **`stack`** (organizational): 2–6 labelled layers from top to bottom, with optional icons. For layered systems such as network layers or an app's architecture. Highlights one layer per beat.

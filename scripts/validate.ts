@@ -15,13 +15,15 @@ const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
 const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
 
 // Multimedia principle (d = 1.35): the scene that shows how it works must be a graphic, not just words.
-const GRAPHIC_PRIMITIVES = ["flow-diagram", "compare", "code", "illustration"];
+const GRAPHIC_PRIMITIVES = ["flow-diagram", "compare", "code", "illustration", "cycle", "stack", "chart"];
 
 // Every icon a scene asks for, with where it was asked for.
 const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
   const at = `scene "${scene.id}"`;
   switch (scene.primitive) {
-    case "flow-diagram": return scene.nodes.flatMap((n) => (n.icon ? [{ icon: n.icon, where: `${at} node "${n.id}"` }] : []));
+    case "flow-diagram":
+    case "cycle": return scene.nodes.flatMap((n) => (n.icon ? [{ icon: n.icon, where: `${at} node "${n.id}"` }] : []));
+    case "stack": return scene.layers.flatMap((l) => (l.icon ? [{ icon: l.icon, where: `${at} layer "${l.id}"` }] : []));
     case "compare": return scene.panels.flatMap((p) => (p.icon ? [{ icon: p.icon, where: `${at} panel "${p.id}"` }] : []));
     case "term-card": return scene.icon ? [{ icon: scene.icon, where: at }] : [];
     default: return [];
@@ -62,7 +64,7 @@ const checkIllustration = (scene: Scene, fail: (rule: string, message: string) =
 
 // Factual content lives in these scenes, so their beats must cite (decided 2026-11-29; see SPEC).
 const mustCite = (scene: Scene) =>
-  scene.role === "key-terms" || scene.role === "demonstration" || scene.primitive === "recap";
+  scene.role === "key-terms" || scene.role === "demonstration" || scene.primitive === "recap" || scene.primitive === "chart";
 
 const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
@@ -78,12 +80,18 @@ const onScreenText = (scene: Scene): string[] => {
     case "quiz": return scene.items.flatMap((item) => [item.question, item.answer]);
     case "recap": return scene.points;
     case "illustration": return scene.parts.flatMap((p) => (p.label ? [p.label] : []));
+    case "cycle": return scene.nodes.map((n) => n.label);
+    case "stack": return scene.layers.map((l) => l.label);
+    case "chart": return scene.points.map((p) => p.label);
   }
 };
 
 const highlightTargets = (scene: Scene): string[] => {
   switch (scene.primitive) {
-    case "flow-diagram": return scene.nodes.map((n) => n.id);
+    case "flow-diagram":
+    case "cycle": return scene.nodes.map((n) => n.id);
+    case "stack": return scene.layers.map((l) => l.id);
+    case "chart": return scene.points.map((p) => p.id);
     case "compare": return scene.panels.map((p) => p.id);
     case "code": return scene.code.split("\n").map((_, i) => String(i + 1));
     case "illustration": return scene.parts.map((p) => p.id);

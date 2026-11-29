@@ -306,3 +306,47 @@ test("schema: shapes outside the allow-list are rejected", () => {
   assert.equal(errorsFor(board, "schema").length, 1);
 });
 
+// The demonstration scene swapped for another graphic primitive.
+const withMechanism = (mechanism: object) => {
+  const board = validStoryboard();
+  const index = board.video.scenes.findIndex((s) => s.id === "mechanism");
+  (board.video.scenes as any)[index] = { id: "mechanism", role: "demonstration", ...mechanism };
+  return board;
+};
+const cited = (highlight: string) => ({ narration: "This step happens next.", highlight, sources: ["s1"] });
+
+test("cycle, stack and chart each count as a graphic for the demonstration", () => {
+  const nodes = [{ id: "a", label: "Embed", icon: "binary" }, { id: "b", label: "Retrieve" }, { id: "c", label: "Generate" }];
+  for (const mechanism of [
+    { primitive: "cycle", nodes, beats: [cited("a"), cited("b")] },
+    { primitive: "stack", layers: nodes, beats: [cited("c")] },
+    { primitive: "chart", kind: "bar", unit: "%", points: [{ id: "x", label: "Without RAG", value: 40 }, { id: "y", label: "With RAG", value: 70 }], beats: [cited("y")] },
+  ]) {
+    assert.deepEqual(validate(withMechanism(mechanism)), [], (mechanism as any).primitive);
+  }
+});
+
+test("cycle: node icons and highlights are checked like a flow diagram's", () => {
+  const board = withMechanism({
+    primitive: "cycle",
+    nodes: [{ id: "a", label: "A", icon: "not-an-icon" }, { id: "b", label: "B" }, { id: "c", label: "C" }],
+    beats: [cited("z")],
+  });
+  assert.match(errorsFor(board, "icons")[0], /scene "mechanism" node "a"/);
+  assert.match(errorsFor(board, "references")[0], /highlight "z"/);
+});
+
+test("citations: a chart's numbers are facts, so its beats cite a source in any role", () => {
+  const board = validStoryboard();
+  scene(board, "activation").primitive = "chart";
+  Object.assign(scene(board, "activation"), { kind: "line", points: [{ id: "a", label: "2000", value: 1 }, { id: "b", label: "2020", value: 2 }] });
+  assert.match(errorsFor(board, "citations")[0], /scene "activation" beat 1/);
+});
+
+test("schema: a chart needs 2 to 8 points", () => {
+  const point = (i: number) => ({ id: `p${i}`, label: `P${i}`, value: i });
+  for (const count of [1, 9]) {
+    const board = withMechanism({ primitive: "chart", kind: "bar", points: Array.from({ length: count }, (_, i) => point(i)), beats: [cited("p0")] });
+    assert.match(errorsFor(board, "schema")[0], /points/, `${count} points`);
+  }
+});

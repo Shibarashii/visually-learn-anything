@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, layoutFlow, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutStack, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, partTransform, posesAt, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -251,3 +251,73 @@ test("review stills land on the last frame of each scene, or of each beat of one
   assert.deepEqual(shotsFor(board, "missing"), []);
 });
 
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const within = (p: { x: number; y: number }, box: Box) => p.x > box.x && p.x < box.x + box.width && p.y > box.y && p.y < box.y + box.height;
+const words = ["Evaporation", "Condensation", "Precipitation", "Collection", "Infiltration", "Transpiration"];
+
+test("a cycle of 3 to 6 nodes fits the safe area, clockwise from the top, without overlaps", () => {
+  for (let count = 3; count <= 6; count++) {
+    const nodes = words.slice(0, count).map((label, i) => ({ id: `n${i}`, label, icon: "droplet" }));
+    const { boxes, fontSize } = layoutCycle(nodes);
+    const list = nodes.map((n) => boxes[n.id]);
+    for (const box of list) assert.ok(inside(box), `${count} nodes: a box leaves the safe area`);
+    for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) assert.ok(!overlaps(a, b), `${count} nodes: boxes overlap`);
+    assert.ok(list[0].y < list[1].y && list[1].x > list[0].x, `${count} nodes: the second node is clockwise of the first`);
+    assert.ok(fontSize >= 28);
+  }
+});
+
+test("each cycle arc leaves one node and stops short of the next, never inside either box", () => {
+  for (let count = 3; count <= 6; count++) {
+    const nodes = words.slice(0, count).map((label, i) => ({ id: `n${i}`, label }));
+    const layout = layoutCycle(nodes);
+    for (const [i, node] of nodes.entries()) {
+      const next = nodes[(i + 1) % count];
+      const arc = cycleArc(layout, i);
+      assert.ok(arc.length >= 2, "an arc has points");
+      for (const p of arc) {
+        assert.ok(!within(p, layout.boxes[node.id]) && !within(p, layout.boxes[next.id]), `${count} nodes: arc ${i} runs inside a box`);
+      }
+      assert.ok(Math.hypot(arc.at(-1)!.x - arc[0].x, arc.at(-1)!.y - arc[0].y) > 60, `${count} nodes: arc ${i} is too short to see`);
+    }
+  }
+});
+
+test("pointAlong walks a polyline by distance", () => {
+  const line = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 30 }];
+  assert.deepEqual(pointAlong(line, 0), { x: 0, y: 0 });
+  assert.deepEqual(pointAlong(line, 0.5), { x: 10, y: 10 });
+  assert.deepEqual(pointAlong(line, 1), { x: 10, y: 30 });
+});
+
+test("a stack of 2 to 6 layers fits the safe area top to bottom, and its labels fit their layers", () => {
+  const long = "Application layer: HTTP, DNS and the rest of what apps speak";
+  for (let count = 2; count <= 6; count++) {
+    const layers = Array.from({ length: count }, (_, i) => ({ id: `l${i}`, label: i === 0 ? long : `Layer ${i}`, icon: "layers" }));
+    const { boxes, fontSize, iconSize } = layoutStack(layers);
+    const list = layers.map((l) => boxes[l.id]);
+    for (const box of list) assert.ok(inside(box), `${count} layers: a layer leaves the safe area`);
+    for (const [i, box] of list.slice(1).entries()) assert.ok(box.y >= list[i].y + list[i].height, `${count} layers: layers overlap`);
+    const lines = wrapLines(long, fontSize, list[0].width - 2 * LABEL_PADDING - iconSize - ICON_GAP);
+    assert.ok(2 * NODE_PADDING_Y + lines * fontSize * LINE_HEIGHT <= list[0].height, `${count} layers: the long label overflows`);
+    assert.ok(fontSize >= 28);
+  }
+});
+
+test("bars start at zero, scale to the largest value, and stay in the safe area", () => {
+  const points = [{ id: "a", label: "A", value: 0 }, { id: "b", label: "B", value: 50 }, { id: "c", label: "C", value: 100 }];
+  const { bars, baseline, top } = layoutChart(points);
+  for (const bar of bars) {
+    assert.equal(bar.y + bar.height, baseline, "every bar stands on the zero baseline");
+    assert.ok(inside(bar));
+  }
+  assert.equal(bars[0].height, 0);
+  assert.equal(bars[2].y, top);
+  assert.equal(bars[1].height, bars[2].height / 2, "heights are proportional to values");
+});
+
+test("chart values carry their unit, tight for symbols and spaced for words", () => {
+  assert.equal(formatValue(42, "%"), "42%");
+  assert.equal(formatValue(8.2, "billion"), "8.2 billion");
+  assert.equal(formatValue(0.37, undefined), "0.37");
+});

@@ -56,6 +56,13 @@ export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("quiz"), items: z.array(z.object({ question: text, answer: text })).min(1) }),
   z.object({ ...scene, primitive: z.literal("recap"), points: z.array(text).min(1).max(4) }),
   z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1) }),
+  z.object({ ...scene, primitive: z.literal("cycle"), nodes: z.array(labelled).min(3).max(6) }),
+  z.object({ ...scene, primitive: z.literal("stack"), layers: z.array(labelled).min(2).max(6) }),
+  // Numbers are facts: every beat of a chart scene cites a source (validator).
+  z.object({
+    ...scene, primitive: z.literal("chart"), kind: z.enum(["bar", "line"]), unit: text.optional(),
+    points: z.array(z.object({ id, label: text, value: z.number().nonnegative() })).min(2).max(8),
+  }),
 ]);
 
 export const Storyboard = z.object({
