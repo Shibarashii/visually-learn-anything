@@ -36,7 +36,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
     - [x] A second real run made 0 API calls.
   - Size: M · Depends on: T1
 
-- [ ] **T3: Emit captions.srt alongside the video**
+- [x] **T3: Emit captions.srt alongside the video** (done 2026-11-29: `node scripts/captions.ts <storyboard.json>`. One cue per sentence, split with `Intl.Segmenter`. Each beat's cues start on the frame where the video shows it, and the frame math now lives in `storyboard.ts`, shared with the renderer. On the narrated hello example, cue 2 starts at 3.533 s (frame 106), the last cue ends at 5.373 s in a 5.400 s video, and ffmpeg parses the file. 7 tests.)
   - Description: Split each beat's narration into sentences and give each sentence a time window proportional to its character count within the beat's audio. Serialise to `captions.srt`. Captions are not burned into the video.
   - Acceptance:
     - The caption text matches the narration word for word.

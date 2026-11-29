@@ -1,6 +1,6 @@
 import { Composition, type CalculateMetadataFunction } from "remotion";
-import { FPS, Lesson, totalFrames } from "./Lesson.tsx";
-import { Storyboard } from "./storyboard.ts";
+import { Lesson } from "./Lesson.tsx";
+import { FPS, Storyboard, totalFrames } from "./storyboard.ts";
 
 const calculateMetadata: CalculateMetadataFunction<Storyboard> = ({ props }) => ({
   durationInFrames: totalFrames(props),

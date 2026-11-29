@@ -104,6 +104,7 @@ claude --plugin-dir .
 # pipeline steps (the skill runs these; also runnable by hand)
 node scripts/validate.ts vla-out/rag/storyboard.json
 node scripts/tts.ts vla-out/rag/storyboard.json             # writes vla-out/rag/audio/<hash>.wav and each beat's audio + durationInSeconds
+node scripts/captions.ts vla-out/rag/storyboard.json        # writes vla-out/rag/captions.srt (run after tts)
 npx remotion render Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
 
 # preview while building primitives
