@@ -85,6 +85,12 @@ if (import.meta.main) {
     process.exit(1);
   }
   const read = (name: string) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8") : "");
+  for (const name of ["storyboard.json", "video.mp4"]) {
+    if (!existsSync(join(dir, name))) {
+      console.error(`${join(dir, name)} is missing.`);
+      process.exit(1);
+    }
+  }
   const board = Storyboard.parse(JSON.parse(read("storyboard.json")));
   const probe = execFileSync("npx", ["remotion", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", resolve(dir, "video.mp4")], {
     encoding: "utf8",
