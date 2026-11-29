@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "visually-learn-anything",
+  "displayName": "Visually Learn Anything",
+  "version": "0.1.0",
+  "description": "Turns \"how does X work?\" into a short narrated explainer video (MP4, closed captions and a sources list), structured by evidence-based instructional design and cited to the sources it researched.",
+  "license": "MIT",
+  "skills": "./skills/",
+  "keywords": ["learning", "explainer", "video", "education", "remotion", "narration", "captions"]
+}

@@ -4,7 +4,7 @@
 // Usage: node scripts/stills.ts <storyboard.json> <out-dir> [scene-id]
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { Storyboard, beatFrames, sceneFrames } from "../renderer/src/storyboard.ts";
 
 // The last frame of each scene (or of each beat of one scene), when every highlight and move has settled.
@@ -40,9 +40,11 @@ if (import.meta.main) {
   mkdirSync(outDir, { recursive: true });
   // ponytail: one CLI call per still, so each re-bundles (a few seconds each). Use @remotion/renderer's
   // renderStill with one bundle if review loops get slow; it would be a new direct dependency.
+  // Remotion reads remotion.config.ts from the folder it runs in, so run it from the plugin root (ADR 0002).
+  const root = resolve(import.meta.dirname, "..");
   for (const { name, frame } of shots) {
-    const out = join(outDir, `${name}.png`);
-    execFileSync("npx", ["remotion", "still", "Lesson", out, `--props=${resolve(path)}`, `--frame=${frame}`, "--is-production=false", "--log=error"], { stdio: "inherit" });
+    const out = resolve(outDir, `${name}.png`);
+    execFileSync("npx", ["remotion", "still", "Lesson", out, `--props=${resolve(path)}`, `--frame=${frame}`, "--is-production=false", "--log=error"], { stdio: "inherit", cwd: root });
     console.log(out);
   }
 }

@@ -204,7 +204,7 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
 
 ## Phase 4: Claude in the loop
 
-- [ ] **T9: Plugin packaging and the /visually-learn skill**
+- [x] **T9: Plugin packaging and the /visually-learn skill** (done 2026-11-29: `claude plugin validate .` passes. It warns that a directory listing needs a README, which T10 writes, and that there's no icon, which is optional. The skill loads as `/visually-learn-anything:visually-learn`, because plugin skills are namespaced. A Haiku session started from another folder loaded it with `${CLAUDE_PLUGIN_ROOT}` filled in. `stills.ts` and `smoke.ts` now run Remotion from the plugin root, because a marketplace user's working folder has no Remotion config; both were checked from another folder. Licence: the render passes `--license-key` only when the user has set `REMOTION_LICENSE_KEY`. It never passes `free-license`, which declares eligibility. Without a key, a CLI render sends no telemetry and never fails (remotion.dev/docs/telemetry, read 2026-11-29). The skill states the character count before narrating, and leaves the Bash permission prompt as the spending gate, so a run needs no other manual step (success criterion 1).)
   - Description:
     - Add `.claude-plugin/plugin.json`.
     - Write `skills/visually-learn/SKILL.md`, covering steps 1–7 from the spec: the learner check, research and fact-checking, the lesson plan, the storyboard, the validate-and-fix loop, narration and rendering.

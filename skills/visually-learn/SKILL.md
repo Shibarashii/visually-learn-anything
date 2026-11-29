@@ -1,0 +1,161 @@
+---
+name: visually-learn
+description: Turn "how does X work?" into a short narrated explainer video (MP4 with closed captions and a cited sources list), researched from real sources and structured by evidence-based instructional design. Use when the user asks for a video explaining how something works, or runs /visually-learn.
+argument-hint: <question, e.g. how does RAG work>
+---
+
+# Visually learn
+
+Make a 2–6 minute narrated explainer for the user's question: `$ARGUMENTS`. The output goes in `./vla-out/<slug>/` in the user's working directory: `video.mp4`, `video.srt` (closed captions, never burned in) and `sources.md`.
+
+You write one file, `storyboard.json`. The plugin's scripts check it, narrate it and render it. Facts come only from sources you fetched in this session. The look and timing come from fixed, tested primitives. Don't write React or touch the renderer.
+
+`<slug>` is the question in kebab-case, e.g. `how-does-rag-work`. All paths below are relative to the user's working directory unless they start with `${CLAUDE_PLUGIN_ROOT}`.
+
+## 0. Preflight (once per session)
+
+```bash
+test -d "${CLAUDE_PLUGIN_ROOT}/node_modules/remotion" || npm ci --prefix "${CLAUDE_PLUGIN_ROOT}"
+(cd "${CLAUDE_PLUGIN_ROOT}" && npx remotion browser ensure)
+```
+
+The first command covers an automatic install that timed out. The second downloads the headless Chrome that renders the video (about 240 MB, once per plugin version).
+
+Then check the narration key is set, without printing it:
+
+```bash
+test -n "$ELEVENLABS_API_KEY" || grep -qs '^ELEVENLABS_API_KEY=' .env && echo "key found" || echo "no key"
+```
+
+If there's no key, tell the user narration needs an ElevenLabs API key in `ELEVENLABS_API_KEY` or in a `.env` file in this folder. Carry on with steps 1–5, and stop before step 6. Never ask the user to paste the key into the chat, and never echo it.
+
+## 1. Learner check
+
+Ask both questions in one AskUserQuestion call:
+- **Prior knowledge** of the topic: `none`, `some` or `expert`.
+- **Goal:** `gist` (understand the idea) or `use` (be able to apply it).
+
+These set `lesson.learner` and shape everything after:
+- **Gist:** 2–3 minutes, Understand objectives only.
+- **Use:** 4–6 minutes, Understand and Apply objectives, with a worked example in the demonstration.
+- **Expert:** no key-terms scene, since pre-training doesn't help experts (the validator enforces this). Use denser narration and go deeper.
+- **None or some:** a key-terms scene before the mechanism.
+
+## 2. Research
+
+Use WebSearch and WebFetch to find 3–6 authoritative sources: the original paper or primary author, official documentation, standards, or a reputable textbook-style explainer. Avoid content farms and unsourced blogs.
+
+- **Read every page you cite.** Note the specific sentences that support each claim you'll make.
+- **Never cite from memory,** and never cite a page you didn't fetch.
+- **Record each source** as `{ "id", "title", "url" }`. Every URL must be public.
+- **If a source contradicts another,** prefer the primary one and don't teach the disputed point.
+- **Leave out what the sources don't support,** even if you believe it's true.
+
+## 3. Lesson plan
+
+Read `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/lesson-template.md`, then write:
+- 1–3 objectives, each a revised-Bloom verb plus knowledge, e.g. "Explain how retrieval grounds an answer in your documents".
+- The scene list, following the Merrill skeleton in the template: hook → activation → key terms (non-experts) → demonstration → pause and predict → recap → quiz.
+
+## 4. Storyboard
+
+Write `vla-out/<slug>/storyboard.json`.
+- **The format** is defined only in `${CLAUDE_PLUGIN_ROOT}/renderer/src/storyboard.ts`. Read it.
+- **A finished lesson** to copy the shape of is `${CLAUDE_PLUGIN_ROOT}/examples/rag/storyboard.json`.
+- **Smaller examples of each primitive** are in `${CLAUDE_PLUGIN_ROOT}/examples/primitives/`.
+
+**Narration:**
+- Plain text, conversational, second person ("your question…"). One idea per beat.
+- About 150 words a minute. A beat is usually 1–2 sentences.
+- Use pointer words ("first", "then", "so") to signal steps.
+
+**On-screen text:**
+- It comes only from `label`, `title`, `term`, `gloss`, `question`, `answer` and recap `points` fields.
+- Each piece is 12 words at most and never copies the narration. Prefer 1–4 words for a diagram label.
+
+**Every factual beat cites:** add `sources` ids to each beat in key-terms, demonstration and recap scenes, and to every beat of a chart. Cite hook and activation beats too when they state facts.
+
+**One highlight per beat:** `highlight` names the one thing the narration is talking about.
+
+**Choosing the graphic for each scene.** A graphic must show the content; it never decorates.
+
+| The concept is… | Use |
+|---|---|
+| Steps or data moving through parts | `flow-diagram`, 3–5 nodes. Highlight each node as the narration reaches it; a token travels the arrow |
+| A loop that repeats | `cycle`, 3–6 nodes |
+| Layers built on each other | `stack`, 2–6 layers |
+| Two options or states side by side | `compare` |
+| Numbers to compare, from a source | `chart` (`bar`, or `line` for a sequence) |
+| A physical thing, or a change in one (a valve opens, a piston moves) | `illustration`: draw it, and `move` the part the narration describes |
+| Code the learner will read or type | `code`, 12 lines at most |
+
+- **Icons:** add `icon` (a Lucide name, see lucide.dev/icons) only when a label names a concrete thing with a recognisable look, such as a database, a document, a person or a browser. Skip icons for abstractions. The validator rejects unknown names.
+- **Illustrations:** simple line drawings, never detailed or realistic.
+  - The canvas is 1600×880. Shapes use SVG attribute names; colours are `none`, `surface`, `fill`, `line` or `text`.
+  - Group shapes into `parts` named after what the narration mentions. Label 3–6 parts with `label` and `labelAt`.
+  - `move` offsets a part (`x`, `y`, or `rotate` around its `pivot`) from the start of a beat. The move holds until another beat moves that part again.
+- **Prompts and quizzes:** a prompt's question beat sets `pauseSeconds` (4–6) for thinking time. A quiz has an ask beat (with `pauseSeconds`) and an answer beat per item.
+
+## 5. Validate and self-review (before any money is spent)
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/validate.ts" vla-out/<slug>/storyboard.json
+```
+
+Fix every error and run it again until it prints `OK`. Then render review stills and look at each one with the Read tool:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/stills
+node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/stills <scene-id>
+```
+
+The first command gives one still per scene. The second gives one per beat of a scene; use it for every illustration, to check each move.
+
+Check the stills, then the judged items in `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/rubric.md`:
+- Every label is readable and inside its box.
+- Nothing overlaps, and each highlight lands on what the narration says.
+- Drawings are recognisable.
+- Every claim matches the source it cites.
+
+Fix and repeat. Say briefly what you fixed.
+
+## 6. Narrate
+
+Tell the user how many characters will be sent to ElevenLabs (the sum of every beat's `narration`), then run:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/tts.ts" vla-out/<slug>/storyboard.json
+node "${CLAUDE_PLUGIN_ROOT}/scripts/validate.ts" vla-out/<slug>/storyboard.json
+node "${CLAUDE_PLUGIN_ROOT}/scripts/captions.ts" vla-out/<slug>/storyboard.json
+node "${CLAUDE_PLUGIN_ROOT}/scripts/sources.ts" vla-out/<slug>/storyboard.json
+```
+
+- `tts.ts` writes each beat's audio and exact duration into the storyboard, and caches by content. After an edit, only changed beats (and their neighbours) are sent again.
+- Validate again, because real durations replace the estimates. If a limit is now exceeded, shorten the narration and narrate again.
+
+## 7. Render and check
+
+Render from the plugin root, because Remotion reads its config from the folder it runs in. Use absolute output paths:
+
+```bash
+OUT="$PWD/vla-out/<slug>"
+(cd "${CLAUDE_PLUGIN_ROOT}" && npx remotion render Lesson "$OUT/video.mp4" --props="$OUT/storyboard.json" --public-dir="$OUT" ${REMOTION_LICENSE_KEY:+--license-key="$REMOTION_LICENSE_KEY"})
+node "${CLAUDE_PLUGIN_ROOT}/scripts/smoke.ts" vla-out/<slug>
+```
+
+The smoke test confirms the audio, video length, captions and sources agree. Fix anything it reports.
+
+**Remotion licence:** Remotion is free for individuals and small companies, and larger companies need a company licence (remotion.dev/license).
+- Pass a licence key only when the user has set `REMOTION_LICENSE_KEY` themselves, as the command above does.
+- Never pass `free-license` on the user's behalf: it declares that the user qualifies.
+- Without a key, Remotion sends no render telemetry. With one, it reports each render to Remotion (remotion.dev/docs/telemetry).
+
+## 8. Report
+
+Give the user:
+- The path to `video.mp4`, its length and scene count.
+- A note that `video.srt` holds the closed captions; most players load it automatically when it sits next to the video.
+- The sources list.
+- Anything you left out because the sources didn't support it.
+
+On the first run in a session, mention the Remotion licence note in one line.

@@ -2,7 +2,7 @@
 // Usage: node scripts/smoke.ts <dir>   (expects storyboard.json, video.mp4, video.srt, sources.md and audio/)
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import type { Cue } from "./captions.ts";
 import { wavSeconds } from "./tts.ts";
@@ -86,7 +86,10 @@ if (import.meta.main) {
   }
   const read = (name: string) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8") : "");
   const board = Storyboard.parse(JSON.parse(read("storyboard.json")));
-  const probe = execFileSync("npx", ["remotion", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", join(dir, "video.mp4")], { encoding: "utf8" });
+  const probe = execFileSync("npx", ["remotion", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", resolve(dir, "video.mp4")], {
+    encoding: "utf8",
+    cwd: resolve(import.meta.dirname, ".."), // the plugin's own Remotion, not whatever is in the user's folder
+  });
   const errors = smokeCheck({
     board,
     srt: read("video.srt"),

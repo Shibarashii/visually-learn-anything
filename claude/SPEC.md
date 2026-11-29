@@ -96,6 +96,8 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
 - `prompt` (pause and predict)
 - `quiz`
 - `recap`
+- `illustration` (a simple line drawing with labelled parts that move; added in T7c)
+- `cycle`, `stack` and `chart` (loops, layers and cited numbers; added in T7d)
 
 This makes quality repeatable and the rubric checkable. Claude writing custom TSX for each video is the escape hatch, and it is deferred.
 
@@ -127,7 +129,9 @@ claude --plugin-dir .
 node scripts/validate.ts vla-out/rag/storyboard.json
 node scripts/tts.ts vla-out/rag/storyboard.json             # writes vla-out/rag/audio/<hash>.wav and each beat's audio + durationInSeconds
 node scripts/captions.ts vla-out/rag/storyboard.json        # writes vla-out/rag/video.srt (run after tts)
+node scripts/sources.ts vla-out/rag/storyboard.json         # writes vla-out/rag/sources.md
 npx remotion render Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
+node scripts/smoke.ts vla-out/rag                           # narration, video, captions and sources agree
 
 # preview while building primitives
 npx remotion studio
@@ -153,10 +157,14 @@ VisuallyLearnAnything/
     index.ts                    → registerRoot (Remotion entry point)
     src/Root.tsx                → registers <Lesson>; duration from calculateMetadata
     src/Lesson.tsx              → maps video.scenes → primitives, <Audio> per beat
-    src/primitives/*.tsx        → title, term-card, flow-diagram, compare, code, prompt, quiz, recap
+    src/primitives/*.tsx        → title, term-card, flow-diagram, compare, code, prompt, quiz, recap, illustration, cycle, stack, chart
     src/storyboard.ts           → zod schema (single source of truth for the format)
   scripts/validate.ts           → schema + mechanical rubric checks
   scripts/tts.ts                → per-beat narration
+  scripts/captions.ts           → video.srt
+  scripts/sources.ts            → sources.md
+  scripts/stills.ts             → review stills for Claude's self-review (runs Remotion from the plugin root)
+  scripts/smoke.ts              → checks a finished run: audio, video length, captions, sources
   test/*.test.ts                → node:test
   examples/rag/storyboard.json  → golden example
   claude/                       → Claude-generated planning: SPEC.md, plan.md, todo.md, adr/
