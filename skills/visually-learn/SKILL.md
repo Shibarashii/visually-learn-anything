@@ -61,8 +61,9 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/lesson-template.md`
 
 Write `vla-out/<slug>/storyboard.json`.
 - **The format** is defined only in `${CLAUDE_PLUGIN_ROOT}/renderer/src/storyboard.ts`. Read it.
-- **A finished lesson** to copy the shape of is `${CLAUDE_PLUGIN_ROOT}/examples/rag/storyboard.json`.
+- **A finished lesson** showing the format is `${CLAUDE_PLUGIN_ROOT}/examples/rag/storyboard.json`.
 - **Smaller examples of each primitive** are in `${CLAUDE_PLUGIN_ROOT}/examples/primitives/`.
+- **The examples show the JSON format only.** Never reuse their scenes, ids, analogies or wording, even when the topic matches. Design the lesson from your own plan and your own sources.
 
 **Narration:**
 - Plain text, conversational, second person ("your question…"). One idea per beat.
@@ -81,11 +82,11 @@ Write `vla-out/<slug>/storyboard.json`.
 
 | The concept is… | Use |
 |---|---|
-| Steps or data moving through parts | `flow-diagram`, 3–5 nodes. Highlight each node as the narration reaches it; a token travels the arrow |
+| Steps or data moving through parts | `flow-diagram`, 3–4 nodes. Highlight each node as the narration reaches it; a token travels the arrow. With 5 or more, the arrows get too short to see the token, so split the steps across two scenes |
 | A loop that repeats | `cycle`, 3–6 nodes |
 | Layers built on each other | `stack`, 2–6 layers |
 | Two options or states side by side | `compare` |
-| Numbers to compare, from a source | `chart` (`bar`, or `line` for a sequence) |
+| Numbers to compare, from a source | `chart` (`bar`, or `line` for a sequence). Keep `unit` short (`%`, `ms`, `billion`), and say what the numbers measure in the narration |
 | A physical thing, or a change in one (a valve opens, a piston moves) | `illustration`: draw it, and `move` the part the narration describes |
 | Code the learner will read or type | `code`, 12 lines at most |
 
@@ -117,7 +118,7 @@ Check the stills, then the judged items in `${CLAUDE_PLUGIN_ROOT}/skills/visuall
 - Drawings are recognisable.
 - Every claim matches the source it cites.
 
-Fix and repeat. Say briefly what you fixed.
+Fix and repeat. After any change to the storyboard, validate and render its stills again before moving on: never narrate a version you haven't looked at. Say briefly what you fixed.
 
 ## 6. Narrate
 
@@ -130,6 +131,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/captions.ts" vla-out/<slug>/storyboard.json
 node "${CLAUDE_PLUGIN_ROOT}/scripts/sources.ts" vla-out/<slug>/storyboard.json
 ```
 
+- **If `tts.ts` fails** (no credit, bad key, network), stop. Don't run the commands after it: captions and sources need real audio timings. Tell the user the error and that rerunning step 6 resumes, since finished beats are cached.
 - `tts.ts` writes each beat's audio and exact duration into the storyboard, and caches by content. After an edit, only changed beats (and their neighbours) are sent again.
 - Validate again, because real durations replace the estimates. If a limit is now exceeded, shorten the narration and narrate again.
 
