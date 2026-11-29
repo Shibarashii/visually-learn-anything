@@ -35,7 +35,7 @@ export const Chart: React.FC<{ scene: ChartScene }> = ({ scene }) => {
       </svg>
       {scene.points.map((p, i) => (
         <div key={p.id}>
-          <div style={{ position: "absolute", left: centre(i) - slot / 2, width: slot, top: tip(i).y - 80, display: "flex", justifyContent: "center", opacity: grow(i) }}>
+          <div style={{ position: "absolute", left: centre(i) - slot / 2, width: slot, top: tip(i).y - 16, transform: "translateY(-100%)", display: "flex", justifyContent: "center", textAlign: "center", opacity: grow(i) }}>
             {/* On a line chart the line can pass behind a value, so values get a backing (text contrast is tested on surface). */}
             <div style={{ padding: "0 12px", borderRadius: 12, backgroundColor: scene.kind === "line" ? theme.surface : undefined, fontFamily: theme.font, fontSize: 44, fontWeight: 700, color: text(p.id) }}>
               {formatValue(p.value, scene.unit)}
