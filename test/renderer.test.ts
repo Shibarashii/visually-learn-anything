@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutStack, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, partTransform, posesAt, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, partTransform, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -320,4 +320,12 @@ test("chart values carry their unit, tight for symbols and spaced for words", ()
   assert.equal(formatValue(42, "%"), "42%");
   assert.equal(formatValue(8.2, "billion"), "8.2 billion");
   assert.equal(formatValue(0.37, undefined), "0.37");
+});
+
+test("the pause bar drains over the pause, and a beat without a pause shows it empty instead of crashing", () => {
+  const paused = { narration: "one two three four five", pauseSeconds: 2 }; // 60 frames of speech, then 60 of pause
+  assert.equal(pauseLeft(paused, 100, 100), 1);
+  assert.equal(pauseLeft(paused, 100, 190), 0.5);
+  assert.equal(pauseLeft(paused, 100, 220), 0);
+  assert.equal(pauseLeft({ narration: "no pause here" }, 100, 110), 0);
 });

@@ -1,5 +1,5 @@
-import { spring, useCurrentFrame } from "remotion";
-import { FPS, beatAt, type Beat } from "./storyboard.ts";
+import { interpolate, spring, useCurrentFrame } from "remotion";
+import { FPS, beatAt, beatFrames, type Beat } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -49,3 +49,11 @@ export const posesAt = (beats: Beat[], index: number) => {
 
 export const partTransform = (pose: Pose, pivot: [number, number] | undefined) =>
   `translate(${pose.x} ${pose.y})` + (pivot && pose.rotate ? ` rotate(${pose.rotate} ${pivot[0]} ${pivot[1]})` : "");
+
+// How much of a beat's silent pause is left (1 → 0), for the pause cue's bar. Linear on purpose: the bar
+// shows time remaining, so it drains at a constant rate. A beat with no pause shows it empty.
+export const pauseLeft = (beat: Beat, startFrame: number, frame: number) => {
+  const end = startFrame + beatFrames(beat);
+  const pause = (beat.pauseSeconds ?? 0) * FPS;
+  return pause > 0 ? interpolate(frame, [end - pause, end], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
+};

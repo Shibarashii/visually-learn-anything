@@ -1,18 +1,15 @@
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
-import { enter } from "../motion.ts";
-import { FPS, beatAt, beatFrames, type Beat, type Scene } from "../storyboard.ts";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { enter, pauseLeft } from "../motion.ts";
+import { beatAt, type Beat, type Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 type PromptScene = Extract<Scene, { primitive: "prompt" }>;
-const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 // The visible pause cue, drawn rather than written (on-screen text comes only from storyboard fields):
 // a pause symbol over a bar that drains during the beat's silent `pauseSeconds`.
 export const PauseCue: React.FC<{ beat: Beat; startFrame: number }> = ({ beat, startFrame }) => {
   const frame = useCurrentFrame();
-  const end = startFrame + beatFrames(beat);
-  // Linear on purpose: the bar shows time remaining, so it must drain at a constant rate.
-  const left = interpolate(frame, [end - (beat.pauseSeconds ?? 0) * FPS, end], [1, 0], clamp);
+  const left = pauseLeft(beat, startFrame, frame);
   const bar = { width: 22, height: 80, borderRadius: 6, backgroundColor: theme.accent };
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 28 }}>
