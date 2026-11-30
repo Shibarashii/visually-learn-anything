@@ -1,0 +1,331 @@
+{
+  "lesson": {
+    "topic": "Grids of values in drawings",
+    "learner": {
+      "prior": "none",
+      "goal": "gist"
+    },
+    "objectives": [
+      "Preview a grid shape: shaded pixel values, a sliding filter and a feature map filling in"
+    ],
+    "sources": [
+      {
+        "id": "cs231n",
+        "title": "CS231n: Convolutional Neural Networks for Visual Recognition (Stanford)",
+        "url": "https://cs231n.github.io/convolutional-networks/"
+      }
+    ]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "convolve",
+        "role": "demonstration",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "image",
+            "label": "Image",
+            "labelAt": [
+              310,
+              760
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 60,
+                "y": 190,
+                "cell": 100,
+                "values": [
+                  [
+                    0,
+                    0,
+                    0,
+                    9,
+                    9
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    9,
+                    9
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    9,
+                    9
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    9,
+                    9
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    9,
+                    9
+                  ]
+                ],
+                "shade": true
+              }
+            ]
+          },
+          {
+            "id": "window",
+            "color": "orange",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 60,
+                "y": 190,
+                "width": 300,
+                "height": 300,
+                "stroke": "line",
+                "strokeWidth": 10
+              }
+            ]
+          },
+          {
+            "id": "weights",
+            "color": "orange",
+            "label": "Filter",
+            "labelAt": [
+              780,
+              250
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 660,
+                "y": 290,
+                "cell": 80,
+                "values": [
+                  [
+                    -1,
+                    0,
+                    1
+                  ],
+                  [
+                    -1,
+                    0,
+                    1
+                  ],
+                  [
+                    -1,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "arrow",
+            "label": "multiply, add",
+            "labelAt": [
+              1045,
+              690
+            ],
+            "shapes": [
+              {
+                "shape": "line",
+                "x1": 940,
+                "y1": 620,
+                "x2": 1150,
+                "y2": 620,
+                "stroke": "line"
+              },
+              {
+                "shape": "polyline",
+                "points": "1125,600 1150,620 1125,640",
+                "stroke": "line"
+              }
+            ]
+          },
+          {
+            "id": "map",
+            "color": "violet",
+            "label": "Feature map",
+            "labelAt": [
+              1360,
+              660
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1180,
+                "y": 240,
+                "cell": 120,
+                "values": [
+                  [
+                    null,
+                    null,
+                    null
+                  ],
+                  [
+                    null,
+                    null,
+                    null
+                  ],
+                  [
+                    null,
+                    null,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "first",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1180,
+                "y": 240,
+                "cell": 120,
+                "values": [
+                  [
+                    0
+                  ]
+                ],
+                "shade": [
+                  0,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "second",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1300,
+                "y": 240,
+                "cell": 120,
+                "values": [
+                  [
+                    27
+                  ]
+                ],
+                "shade": [
+                  0,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rest",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1180,
+                "y": 240,
+                "cell": 120,
+                "values": [
+                  [
+                    null,
+                    null,
+                    27
+                  ],
+                  [
+                    0,
+                    27,
+                    27
+                  ],
+                  [
+                    0,
+                    27,
+                    27
+                  ]
+                ],
+                "shade": [
+                  0,
+                  27
+                ]
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "To a computer, an image is a grid of numbers. Here, darker means bigger, and the dark side meets the light side at an edge.",
+            "highlight": "image",
+            "show": [
+              "image"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "A filter is a smaller grid of weights. This one subtracts the left column from the right.",
+            "highlight": "weights",
+            "show": [
+              "weights",
+              "window"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "On the top-left patch, multiply each pixel by its weight and add them up. Nothing changes left to right, so the sum is zero.",
+            "highlight": "first",
+            "show": [
+              "arrow",
+              "map",
+              "first"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Slide the filter one step right. Now the patch holds the edge, and the sum jumps to twenty-seven.",
+            "highlight": "second",
+            "move": {
+              "window": {
+                "x": 100
+              }
+            },
+            "show": [
+              "second"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Keep sliding, across and down. The feature map lights up wherever the edge is.",
+            "highlight": "rest",
+            "move": {
+              "window": {
+                "x": 200,
+                "y": 200
+              }
+            },
+            "show": [
+              "rest"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

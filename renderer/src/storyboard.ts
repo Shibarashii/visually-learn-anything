@@ -47,6 +47,14 @@ export const Shape = z.discriminatedUnion("shape", [
   z.object({ shape: z.literal("polygon"), points, ...paint }),
   // A Lucide icon in a size × size square at (x, y), so a server looks like a server (the validator checks the name).
   z.object({ shape: z.literal("icon"), name: id, x: n, y: n, size: z.number().positive(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional() }),
+  // A grid of values laid out by the renderer: pixels, weights, a feature map, an array. `null` leaves a cell empty;
+  // `shade` darkens cells by value so the numbers also read as a picture
+  // (`[min, max]` fixes the scale, so a one-cell part matches the grid it joins). Values are shown verbatim, like code.
+  z.object({
+    shape: z.literal("grid"), x: n, y: n, cell: z.number().positive(),
+    values: z.array(z.array(z.union([z.number(), z.string().max(6), z.null()])).min(1).max(16)).min(1).max(16),
+    shade: z.union([z.boolean(), z.tuple([n, n])]).optional(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional(),
+  }).refine((g) => g.values.every((row) => row.length === g.values[0].length), "every row needs the same number of values"),
   z.object({ shape: z.literal("path"), d: z.string().regex(/^\s*[Mm][\sMmLlHhVvCcSsQqTtAaZz\d,.eE+-]*$/, "use only SVG path commands and numbers"), ...paint }),
 ]);
 const xy = z.tuple([n, n]);

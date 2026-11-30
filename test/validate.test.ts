@@ -429,3 +429,44 @@ test("illustration: a label placed inside its part's shape must fit inside it", 
   scene(roomy, "mechanism").parts.push({ id: "listen", label: "LISTEN", labelAt: [1420, 345], shapes: [{ shape: "rect", x: 1250, y: 300, width: 340, height: 90, rx: 45 }] });
   assert.deepEqual(errorsFor(roomy, "illustration"), [], "a label with room inside its shape passes; labels outside their shapes aren't checked");
 });
+
+// A grid of numbers drawn as one shape: pixels, a filter, a feature map (T12a).
+const withGrid = () => {
+  const board = withPump();
+  scene(board, "mechanism").parts = [
+    { id: "image", label: "Image", labelAt: [300, 760], shapes: [{ shape: "grid", x: 100, y: 200, cell: 80, values: [[0, 0, 9], [0, 0, 9], [0, 0, 9]], shade: true }] },
+    { id: "map", shapes: [{ shape: "grid", x: 900, y: 200, cell: 80, values: [[null, null], [null, null]] }] },
+  ];
+  scene(board, "mechanism").beats = [{ narration: "Each pixel is a number.", highlight: "image", sources: ["s1"] }];
+  return board;
+};
+
+test("grid: a grid of values, with empty cells, passes", () => {
+  assert.deepEqual(validate(withGrid()), []);
+});
+
+test("grid: every row needs the same number of values", () => {
+  const board = withGrid();
+  scene(board, "mechanism").parts[0].shapes[0].values = [[0, 0, 9], [0, 9]];
+  assert.match(validate(board).join("\n"), /same number of values/);
+});
+
+test("grid: values too long for their cells fail, naming the part", () => {
+  const board = withGrid();
+  scene(board, "mechanism").parts[0].shapes[0].cell = 40;
+  scene(board, "mechanism").parts[0].shapes[0].values = [[1234, 0], [0, 0]];
+  assert.match(errorsFor(board, "illustration")[0], /part "image".*too small/);
+});
+
+test("grid: values are shown verbatim, so they don't count as on-screen words", () => {
+  const board = withGrid();
+  scene(board, "mechanism").parts[0].shapes[0].values = [Array(13).fill(1)];
+  assert.equal(errorsFor(board, "on-screen-words").length, 0);
+});
+
+test("grid: a label placed inside the grid must fit, like any closed shape", () => {
+  const board = withGrid();
+  scene(board, "mechanism").parts[0].labelAt = [220, 320];
+  scene(board, "mechanism").parts[0].label = "A very long label inside";
+  assert.match(errorsFor(board, "illustration")[0], /doesn't fit/);
+});

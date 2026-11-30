@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutStack, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, partTransform, partOpacity, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -349,4 +349,38 @@ test("a part named in a show stays hidden until its beat, fades in on it, then s
   assert.ok(partOpacity(beats, 1, 1)("msg") < 0.5, "it starts fading in on the boundary frame");
   assert.equal(partOpacity(beats, 1, 60)("msg"), 1);
   assert.equal(partOpacity(beats, 2, 1)("msg"), 1, "once shown, it stays");
+});
+
+test("grid cells sit on a regular lattice, and shading runs from the smallest value to the largest", () => {
+  const cells = layoutGrid({ x: 10, y: 20, cell: 50, values: [[0, 5], [10, null]], shade: true });
+  assert.deepEqual(cells.map((c) => [c.x, c.y]), [[10, 20], [60, 20], [10, 70], [60, 70]]);
+  assert.deepEqual(cells.map((c) => c.shade), [0, 0.5, 1, undefined]);
+  assert.equal(cells[3].text, "");
+});
+
+test("grid values shrink to fit their cell", () => {
+  const [short] = layoutGrid({ x: 0, y: 0, cell: 100, values: [[1]] });
+  const [long] = layoutGrid({ x: 0, y: 0, cell: 100, values: [[-1234]] });
+  assert.ok(long.fontSize < short.fontSize);
+  assert.ok(long.fontSize * 0.6 * 5 <= 100 * 0.9, "five characters fit inside the cell");
+});
+
+test("text on a shaded grid cell stays readable at every shade, in every colour", () => {
+  for (const ink of [theme.text, ...Object.values(theme.palette).map((c) => c.ink)]) {
+    for (let t = 0; t <= 1.0001; t += 0.05) {
+      const { fill, text } = shadeColors(ink, t);
+      assert.ok(contrast(fill, text) >= 4.5, `${ink} at ${t.toFixed(2)}: ${contrast(fill, text).toFixed(2)}`);
+    }
+  }
+});
+
+test("a grid can shade against a fixed range, so a one-cell part matches the full grid it joins", () => {
+  const [cell] = layoutGrid({ x: 0, y: 0, cell: 50, values: [[27]], shade: [0, 27] });
+  assert.equal(cell.shade, 1);
+});
+
+test("grid: negative numbers use a real minus sign, and empty cells stay empty", () => {
+  const [neg, empty] = layoutGrid({ x: 0, y: 0, cell: 50, values: [[-1, null]] });
+  assert.equal(neg.text, "−1");
+  assert.equal(empty.empty, true);
 });

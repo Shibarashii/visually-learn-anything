@@ -271,7 +271,7 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
 
 Goal (agreed 2026-11-30): one CNN video that clearly feels like great teaching, with pictures and storytelling carrying the lesson. Then turn what worked into skill guidance and check that it transfers. Out of scope: domain-specific skills, a full pattern library, motion polish, presenter imagery. SPEC → "One example, told well".
 
-- [ ] **T12a: A `grid` primitive (or not)**
+- [x] **T12a: A `grid` primitive (or not)** (done 2026-11-30: you chose a `grid` shape inside illustrations. Cells, values and shading come from data; `shade: [min, max]` keeps one scale across parts; empty cells are see-through so a map fills in by overlaying parts; negative numbers use a real minus sign. Only pure black or white text clears 4.5:1 on every mid-tone, so shaded cells use those. `examples/primitives/grid.json` convolves a 5×5 edge image with a 3×3 filter into a 3×3 map. Known limit: grid lines vanish between dark cells; the values still separate them.)
   - Description: Decide how a grid of numbers is drawn. Option 1: a new `grid` part in illustrations (`rows`, `cols`, `cell`, `values`, `x`, `y`), so cells, values and a filter window come from data, not hand-placed coordinates. Option 2: no new code, the skill places `rect` and `text` shapes by hand. Bring a sketch of both to you first; adding a primitive needs your OK.
   - Acceptance: if built, a 5×5 image grid with values, a 3×3 filter that moves cell by cell, and a 3×3 map whose cells appear one by one, all in one illustration; schema, validator and tests updated.
   - Verify: `node --test`, `npx tsc --noEmit`, stills of a primitives example.

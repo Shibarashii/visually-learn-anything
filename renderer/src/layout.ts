@@ -1,4 +1,5 @@
 // Left-to-right diagram layout for 3–7 node explainers. Pure so it can be unit tested.
+import { theme } from "./theme.ts";
 export type Box = { x: number; y: number; width: number; height: number };
 
 // Remotion's video-layout guidance (80px sides, 100px top/bottom at 1080 wide), widened for 1920×1080.
@@ -223,3 +224,40 @@ export const layoutChart = (points: { label: string; value: number }[]) => {
 // "42%" but "8.2 billion": symbols attach, words get a space.
 export const formatValue = (value: number, unit: string | undefined) =>
   unit === undefined ? `${value}` : /^\p{L}/u.test(unit) ? `${value} ${unit}` : `${value}${unit}`;
+
+// A grid of values (pixels, weights, a feature map, an array): one cell per value, laid out by the renderer
+// so values never have to be placed by hand. Values shrink to fit their cell (Illustration.tsx draws them).
+export type GridValues = (number | string | null)[][];
+export const MIN_GRID_FONT = 24;
+export const gridFontSize = (cell: number, text: string) => Math.min(cell * 0.42, (cell * 0.9) / (0.6 * Math.max(1, text.length)));
+export const layoutGrid = (grid: { x: number; y: number; cell: number; values: GridValues; shade?: boolean | [number, number] }) => {
+  const numbers = grid.values.flat().filter((v): v is number => typeof v === "number");
+  // A fixed range keeps shades consistent across parts that show pieces of one grid.
+  const [min, max] = Array.isArray(grid.shade) ? grid.shade : [Math.min(...numbers), Math.max(...numbers)];
+  return grid.values.flatMap((row, r) =>
+    row.map((value, c) => {
+      // A hyphen renders as "- 1" in tabular figures; the minus sign doesn't.
+      const text = value === null ? "" : typeof value === "number" ? String(value).replace("-", "−") : value;
+      return {
+        x: grid.x + c * grid.cell, y: grid.y + r * grid.cell, size: grid.cell, text, fontSize: gridFontSize(grid.cell, text), empty: value === null,
+        // Darker = larger, so the numbers also read as a picture (concrete first; SPEC "One example, told well").
+        shade: grid.shade && typeof value === "number" ? (max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0) : undefined,
+      };
+    }),
+  );
+};
+
+// WCAG relative luminance; used to pick light or dark text on a shaded cell.
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const luminance = (hex: string) => {
+  const [r, g, b] = channels(hex).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+// A cell's fill runs from the surface to the ink; its text is whichever of black or white reads better.
+// Only pure black and white clear 4.5:1 on every mid-tone (slate-900 drops to 4.46 on mid grey).
+export const shadeColors = (ink: string, t: number) => {
+  const [a, b] = [channels(theme.surface), channels(ink)];
+  const fill = `#${a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join("")}`;
+  return { fill, text: ratio(fill, "#000000") >= ratio(fill, "#ffffff") ? "#000000" : "#ffffff" };
+};

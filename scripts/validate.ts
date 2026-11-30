@@ -4,7 +4,7 @@
 // Usage: node scripts/validate.ts <storyboard.json>   → exit 0 if valid, 1 with one line per problem
 import { readFileSync } from "node:fs";
 import { iconBody } from "../renderer/src/icons.ts";
-import { SAFE_AREA } from "../renderer/src/layout.ts";
+import { MIN_GRID_FONT, SAFE_AREA, gridFontSize } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, sceneFrames, totalFrames, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -40,6 +40,7 @@ const inside = (shape: Shape, x: number, y: number) => {
     case "rect": return x >= shape.x && x <= shape.x + shape.width && y >= shape.y && y <= shape.y + shape.height;
     case "circle": return (x - shape.cx) ** 2 + (y - shape.cy) ** 2 <= shape.r ** 2;
     case "ellipse": return ((x - shape.cx) / shape.rx) ** 2 + ((y - shape.cy) / shape.ry) ** 2 <= 1;
+    case "grid": return x >= shape.x && x <= shape.x + shape.cell * shape.values[0].length && y >= shape.y && y <= shape.y + shape.cell * shape.values.length;
     default: return false;
   }
 };
@@ -57,6 +58,13 @@ const checkIllustration = (scene: Scene, fail: (rule: string, message: string) =
     const at = `${where} part "${part.id}"`;
     if (seen.has(part.id)) fail("illustration", `${where}: part "${part.id}" is drawn twice; part ids must be unique`);
     seen.add(part.id);
+    for (const shape of part.shapes) {
+      if (shape.shape !== "grid") continue;
+      const longest = shape.values.flat().map((v) => (v === null ? "" : String(v))).reduce((a, b) => (b.length > a.length ? b : a), "");
+      if (longest && gridFontSize(shape.cell, longest) < MIN_GRID_FONT) {
+        fail("illustration", `${at}: grid cells of ${shape.cell}px are too small for "${longest}" (text would be under ${MIN_GRID_FONT}px); make cells bigger or values shorter`);
+      }
+    }
     if (part.label && !part.labelAt) fail("illustration", `${at} has a label but no labelAt to place it`);
     if (part.labelAt) {
       const [x, y] = part.labelAt;

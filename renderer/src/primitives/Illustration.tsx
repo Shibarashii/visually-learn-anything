@@ -1,5 +1,5 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
-import { SAFE_AREA } from "../layout.ts";
+import { SAFE_AREA, layoutGrid, shadeColors } from "../layout.ts";
 import { HOME, enter, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { iconBody } from "../icons.ts";
 import { beatAt, type Hue, type Paint, type Scene, type Shape } from "../storyboard.ts";
@@ -21,6 +21,29 @@ const ShapeEl: React.FC<{ shape: Shape; stroke: string; paint: (p: Paint) => str
     // Lucide draws at stroke-width 2 on a 24-unit grid; rescale so the outline keeps one width at any size (6px default: thinner shrinks Lucide's dots to specks).
     const body = iconBody(shape.name)?.replaceAll('stroke-width="2"', `stroke-width="${((shape.strokeWidth ?? 6) * 24) / shape.size}"`);
     return body ? <svg x={shape.x} y={shape.y} width={shape.size} height={shape.size} viewBox="0 0 24 24" style={{ color: stroke }} dangerouslySetInnerHTML={{ __html: body }} /> : null;
+  }
+  if (shape.shape === "grid") {
+    // Cells and values come from layoutGrid; a shaded cell picks whichever text colour reads on it.
+    const ink = paint("text");
+    return (
+      <g>
+        {layoutGrid(shape).map((c, i) => {
+          // Empty cells are see-through, so a part can lay new values over an earlier one.
+          const { fill, text } = c.shade === undefined ? { fill: c.empty ? "none" : theme.surface, text: ink } : shadeColors(ink, c.shade);
+          return (
+            <g key={i}>
+              <rect x={c.x} y={c.y} width={c.size} height={c.size} fill={fill} stroke={stroke} strokeWidth={shape.strokeWidth ?? 3} />
+              {c.text && (
+                <text x={c.x + c.size / 2} y={c.y + c.size / 2} textAnchor="middle" dominantBaseline="central" fill={text}
+                  style={{ fontFamily: theme.font, fontSize: c.fontSize, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                  {c.text}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </g>
+    );
   }
   const style = { fill: paint(shape.fill ?? "none"), stroke, strokeWidth: shape.strokeWidth ?? 4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (shape.shape) {
