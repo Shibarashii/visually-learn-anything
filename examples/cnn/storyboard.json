@@ -1,0 +1,1171 @@
+{
+  "lesson": {
+    "topic": "How convolutional neural networks work",
+    "learner": {
+      "prior": "none",
+      "goal": "gist"
+    },
+    "objectives": [
+      "Explain how a filter slides over an image to build a feature map",
+      "Describe what ReLU, pooling and the final layer do with that map"
+    ],
+    "sources": [
+      {
+        "id": "cs231n",
+        "title": "CS231n: Convolutional Neural Networks for Visual Recognition (Stanford)",
+        "url": "https://cs231n.github.io/convolutional-networks/"
+      },
+      {
+        "id": "zeiler-fergus",
+        "title": "Zeiler & Fergus 2013, Visualizing and Understanding Convolutional Networks",
+        "url": "https://arxiv.org/abs/1311.2901"
+      }
+    ]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "hook",
+        "role": "hook",
+        "primitive": "title",
+        "title": "How does a computer see a 1?",
+        "drawing": {
+          "parts": [
+            {
+              "id": "digit",
+              "label": "The digit 1",
+              "labelAt": [
+                800,
+                740
+              ],
+              "shapes": [
+                {
+                  "shape": "grid",
+                  "x": 530,
+                  "y": 140,
+                  "cell": 90,
+                  "values": [
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      0,
+                      0
+                    ]
+                  ],
+                  "shade": true
+                }
+              ]
+            }
+          ]
+        },
+        "beats": [
+          {
+            "narration": "Show a computer this picture of the digit one, and it doesn't see a shape. It sees a grid of numbers, one per pixel.",
+            "highlight": "digit",
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "A convolutional neural network finds the shape by looking at small patches, one at a time. Let's see how."
+          }
+        ]
+      },
+      {
+        "id": "magnifier",
+        "role": "activation",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "page",
+            "label": "A page of fine print",
+            "labelAt": [
+              800,
+              760
+            ],
+            "shapes": [
+              {
+                "shape": "icon",
+                "name": "file-text",
+                "x": 500,
+                "y": 60,
+                "size": 600,
+                "strokeWidth": 5
+              }
+            ]
+          },
+          {
+            "id": "glass",
+            "color": "orange",
+            "shapes": [
+              {
+                "shape": "icon",
+                "name": "search",
+                "x": 520,
+                "y": 160,
+                "size": 220,
+                "strokeWidth": 8
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "Imagine hunting for one tiny mark on a page of fine print. You wouldn't take in the whole page at once.",
+            "highlight": "page"
+          },
+          {
+            "narration": "You'd slide a magnifying glass across it, patch by patch. A convolutional network scans an image the same way.",
+            "show": [
+              "glass"
+            ],
+            "move": {
+              "glass": {
+                "x": 300,
+                "y": 220
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "filter-term",
+        "role": "key-terms",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "filter",
+            "color": "orange",
+            "label": "Filter: a small grid of weights",
+            "labelAt": [
+              800,
+              620
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 620,
+                "y": 180,
+                "cell": 120,
+                "values": [
+                  [
+                    -1,
+                    0,
+                    1
+                  ],
+                  [
+                    -1,
+                    0,
+                    1
+                  ],
+                  [
+                    -1,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "One term before we start: a filter. It's a small grid of numbers, called weights, often three by three.",
+            "highlight": "filter",
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Nobody writes these weights by hand. The network learns them in training, so each filter ends up responding to a useful pattern, like an edge.",
+            "highlight": "filter",
+            "sources": [
+              "cs231n"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "convolve",
+        "role": "demonstration",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "image",
+            "label": "Image",
+            "labelAt": [
+              310,
+              740
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 40,
+                "y": 140,
+                "cell": 90,
+                "values": [
+                  [
+                    0,
+                    0,
+                    9,
+                    9,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    9,
+                    9,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    9,
+                    9,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    9,
+                    9,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    9,
+                    9,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    9,
+                    9,
+                    0,
+                    0
+                  ]
+                ],
+                "shade": true
+              }
+            ]
+          },
+          {
+            "id": "window",
+            "color": "orange",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 40,
+                "y": 140,
+                "width": 270,
+                "height": 270,
+                "stroke": "line",
+                "strokeWidth": 10
+              }
+            ]
+          },
+          {
+            "id": "filter",
+            "color": "orange",
+            "label": "Filter",
+            "labelAt": [
+              780,
+              160
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 660,
+                "y": 200,
+                "cell": 80,
+                "values": [
+                  [
+                    -1,
+                    0,
+                    1
+                  ],
+                  [
+                    -1,
+                    0,
+                    1
+                  ],
+                  [
+                    -1,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "row-sum",
+            "label": "\u22121\u00b70 + 0\u00b70 + 1\u00b79 = 9",
+            "labelAt": [
+              890,
+              540
+            ],
+            "shapes": [
+              {
+                "shape": "line",
+                "x1": 700,
+                "y1": 580,
+                "x2": 1080,
+                "y2": 580,
+                "stroke": "none"
+              }
+            ]
+          },
+          {
+            "id": "total",
+            "label": "3 rows: 27",
+            "labelAt": [
+              890,
+              620
+            ],
+            "shapes": [
+              {
+                "shape": "line",
+                "x1": 700,
+                "y1": 660,
+                "x2": 1080,
+                "y2": 660,
+                "stroke": "none"
+              }
+            ]
+          },
+          {
+            "id": "map",
+            "color": "violet",
+            "label": "Feature map",
+            "labelAt": [
+              1380,
+              550
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1200,
+                "y": 140,
+                "cell": 90,
+                "values": [
+                  [
+                    null,
+                    null,
+                    null,
+                    null
+                  ],
+                  [
+                    null,
+                    null,
+                    null,
+                    null
+                  ],
+                  [
+                    null,
+                    null,
+                    null,
+                    null
+                  ],
+                  [
+                    null,
+                    null,
+                    null,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m0",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1200,
+                "y": 140,
+                "cell": 90,
+                "values": [
+                  [
+                    27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m1",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1290,
+                "y": 140,
+                "cell": 90,
+                "values": [
+                  [
+                    27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m2",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1380,
+                "y": 140,
+                "cell": 90,
+                "values": [
+                  [
+                    -27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m-rest",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1200,
+                "y": 140,
+                "cell": 90,
+                "values": [
+                  [
+                    null,
+                    null,
+                    null,
+                    -27
+                  ],
+                  [
+                    27,
+                    27,
+                    -27,
+                    -27
+                  ],
+                  [
+                    27,
+                    27,
+                    -27,
+                    -27
+                  ],
+                  [
+                    27,
+                    27,
+                    -27,
+                    -27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "Here's our one again, as a grid of numbers. Darker cells hold bigger numbers.",
+            "highlight": "image",
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Now add a filter, three by three. This one compares the right column of a patch with its left.",
+            "highlight": "filter",
+            "show": [
+              "filter",
+              "window"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "First, it sits on the top-left patch. Take one row: multiply each pixel by the weight above it, and add. That row gives nine.",
+            "highlight": "row-sum",
+            "show": [
+              "row-sum"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Do that for all three rows and add them: twenty-seven. That's the first number in a new grid, the feature map.",
+            "highlight": "map",
+            "show": [
+              "total",
+              "map",
+              "m0"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Then slide the filter one column right. The patch still holds the stroke's left edge: twenty-seven again.",
+            "highlight": "map",
+            "move": {
+              "window": {
+                "x": 90
+              }
+            },
+            "show": [
+              "m1"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "One more step, and the patch sits on the right edge, where dark turns light. The sum flips to minus twenty-seven.",
+            "highlight": "map",
+            "move": {
+              "window": {
+                "x": 180
+              }
+            },
+            "show": [
+              "m2"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Keep sliding, across and down. The map marks both edges of the one: positive on the left, negative on the right.",
+            "highlight": "map",
+            "move": {
+              "window": {
+                "x": 270,
+                "y": 270
+              }
+            },
+            "show": [
+              "m-rest"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "pool",
+        "role": "demonstration",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "map",
+            "color": "violet",
+            "label": "Feature map",
+            "labelAt": [
+              300,
+              660
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 100,
+                "y": 200,
+                "cell": 100,
+                "values": [
+                  [
+                    27,
+                    27,
+                    -27,
+                    -27
+                  ],
+                  [
+                    27,
+                    27,
+                    -27,
+                    -27
+                  ],
+                  [
+                    27,
+                    27,
+                    -27,
+                    -27
+                  ],
+                  [
+                    27,
+                    27,
+                    -27,
+                    -27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "relu",
+            "color": "violet",
+            "label": "ReLU: negatives \u2192 0",
+            "labelAt": [
+              300,
+              150
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 300,
+                "y": 200,
+                "cell": 100,
+                "values": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "shade": [
+                  0,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "pool-window",
+            "color": "teal",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 100,
+                "y": 200,
+                "width": 200,
+                "height": 200,
+                "stroke": "line",
+                "strokeWidth": 10
+              }
+            ]
+          },
+          {
+            "id": "pool-arrow",
+            "label": "max of 2\u00d72",
+            "labelAt": [
+              650,
+              350
+            ],
+            "shapes": [
+              {
+                "shape": "line",
+                "x1": 530,
+                "y1": 400,
+                "x2": 770,
+                "y2": 400,
+                "stroke": "line"
+              },
+              {
+                "shape": "polyline",
+                "points": "748,382 770,400 748,418",
+                "stroke": "line"
+              }
+            ]
+          },
+          {
+            "id": "pooled",
+            "color": "teal",
+            "label": "Pooled",
+            "labelAt": [
+              900,
+              560
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 800,
+                "y": 300,
+                "cell": 100,
+                "values": [
+                  [
+                    null,
+                    null
+                  ],
+                  [
+                    null,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "p0",
+            "color": "teal",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 800,
+                "y": 300,
+                "cell": 100,
+                "values": [
+                  [
+                    27
+                  ]
+                ],
+                "shade": [
+                  0,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "p-rest",
+            "color": "teal",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 800,
+                "y": 300,
+                "cell": 100,
+                "values": [
+                  [
+                    null,
+                    0
+                  ],
+                  [
+                    27,
+                    0
+                  ]
+                ],
+                "shade": [
+                  0,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "score-arrow",
+            "shapes": [
+              {
+                "shape": "line",
+                "x1": 1030,
+                "y1": 400,
+                "x2": 1100,
+                "y2": 400,
+                "stroke": "line"
+              },
+              {
+                "shape": "polyline",
+                "points": "1078,382 1100,400 1078,418",
+                "stroke": "line"
+              }
+            ]
+          },
+          {
+            "id": "scores",
+            "label": "Digit classes",
+            "labelAt": [
+              1170,
+              620
+            ],
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1120,
+                "y": 250,
+                "cell": 100,
+                "values": [
+                  [
+                    "0"
+                  ],
+                  [
+                    "1"
+                  ],
+                  [
+                    "7"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "best",
+            "label": "Highest score",
+            "labelAt": [
+              1410,
+              400
+            ],
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 1130,
+                "y": 360,
+                "width": 80,
+                "height": 80,
+                "stroke": "text",
+                "strokeWidth": 6
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "Here's the feature map our filter built: positive on the stroke's left edge, negative on its right.",
+            "highlight": "map",
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Next, a step called ReLU keeps the positive numbers and turns the negatives into zero.",
+            "highlight": "relu",
+            "show": [
+              "relu"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Then pooling shrinks the map. Max pooling looks at each two by two block and keeps only the largest number: here, twenty-seven.",
+            "highlight": "pooled",
+            "show": [
+              "pool-window",
+              "pool-arrow",
+              "pooled",
+              "p0"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "Block by block, four numbers become one. Three quarters of the values are dropped, but the strongest signal stays.",
+            "highlight": "pooled",
+            "move": {
+              "pool-window": {
+                "x": 200,
+                "y": 200
+              }
+            },
+            "show": [
+              "p-rest"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          },
+          {
+            "narration": "A real network runs many filters and repeats these steps. Early layers find edges; deeper layers combine them into parts, then whole objects.",
+            "sources": [
+              "cs231n",
+              "zeiler-fergus"
+            ]
+          },
+          {
+            "narration": "Finally, a fully connected layer turns all those features into a score for each class. The highest score is the network's answer.",
+            "highlight": "best",
+            "show": [
+              "score-arrow",
+              "scores",
+              "best"
+            ],
+            "sources": [
+              "cs231n"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "predict",
+        "role": "application",
+        "primitive": "prompt",
+        "question": "Move the 1 right. Does the filter still find its edges?",
+        "answer": "Yes, one column over",
+        "drawing": {
+          "from": "convolve",
+          "parts": [
+            {
+              "id": "shifted",
+              "shapes": [
+                {
+                  "shape": "grid",
+                  "x": 40,
+                  "y": 140,
+                  "cell": 90,
+                  "values": [
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9,
+                      0
+                    ]
+                  ],
+                  "shade": true
+                }
+              ]
+            },
+            {
+              "id": "window-again",
+              "color": "orange",
+              "shapes": [
+                {
+                  "shape": "rect",
+                  "x": 310,
+                  "y": 410,
+                  "width": 270,
+                  "height": 270,
+                  "stroke": "line",
+                  "strokeWidth": 10
+                }
+              ]
+            },
+            {
+              "id": "shifted-map",
+              "color": "violet",
+              "shapes": [
+                {
+                  "shape": "grid",
+                  "x": 1200,
+                  "y": 140,
+                  "cell": 90,
+                  "values": [
+                    [
+                      0,
+                      27,
+                      27,
+                      -27
+                    ],
+                    [
+                      0,
+                      27,
+                      27,
+                      -27
+                    ],
+                    [
+                      0,
+                      27,
+                      27,
+                      -27
+                    ],
+                    [
+                      0,
+                      27,
+                      27,
+                      -27
+                    ]
+                  ],
+                  "shade": [
+                    -27,
+                    27
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "beats": [
+          {
+            "narration": "Pause and predict. If the one moved a column to the right, would the same filter still find its edges?",
+            "pauseSeconds": 5
+          },
+          {
+            "narration": "Yes. The filter uses the same weights at every position, so the edges show up in the map, just one column over.",
+            "show": [
+              "shifted",
+              "window-again",
+              "shifted-map"
+            ],
+            "highlight": "map",
+            "sources": [
+              "cs231n"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "recap",
+        "role": "integration",
+        "primitive": "recap",
+        "drawing": {
+          "from": "pool"
+        },
+        "points": [
+          "Pixels are numbers",
+          "Filters slide, multiply and add",
+          "ReLU and pooling keep strong signals",
+          "Layers build up to class scores"
+        ],
+        "beats": [
+          {
+            "narration": "So, to recap. An image is a grid of numbers. Filters slide over it, multiplying and adding, to build feature maps. ReLU and pooling keep the strong signals, and layer by layer, those features become a score for each class.",
+            "highlight": "best",
+            "sources": [
+              "cs231n"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "quiz",
+        "role": "integration",
+        "primitive": "quiz",
+        "drawing": {
+          "from": "pool"
+        },
+        "items": [
+          {
+            "question": "What does a filter build as it slides?",
+            "answer": "A feature map"
+          },
+          {
+            "question": "What does max pooling keep from each block?",
+            "answer": "The largest number"
+          }
+        ],
+        "beats": [
+          {
+            "narration": "Two quick questions. First: as a filter slides across an image, what does it build?",
+            "pauseSeconds": 4
+          },
+          {
+            "narration": "A feature map, with one number for each patch.",
+            "highlight": "map"
+          },
+          {
+            "narration": "Second: what does max pooling keep from each two by two block?",
+            "pauseSeconds": 4
+          },
+          {
+            "narration": "The largest number.",
+            "highlight": "pooled"
+          }
+        ]
+      }
+    ]
+  }
+}

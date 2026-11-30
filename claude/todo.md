@@ -285,12 +285,19 @@ Goal (agreed 2026-11-30): one CNN video that clearly feels like great teaching, 
   - Files: `renderer/src/storyboard.ts`, the four primitives, `scripts/validate.ts`, tests
   - Size: M · Depends on: nothing (parallel with T12a)
 
-- [ ] **T12c: Hand-built CNN storyboard, reviewed with you**
+- [x] **T12c: Hand-built CNN storyboard, reviewed with you**
   - Description: Write `examples/cnn/storyboard.json` by hand (with Claude), following the new spec rules: one small image carried from hook to quiz, one filter position worked slowly on real numbers then the rest filling in, pooling shown as a map shrinking, the picture built up across scenes. Iterate on stills with you until it feels right, then narrate once.
   - Acceptance: you say it feels right. It passes the mute test (a fresh agent explains convolution and pooling from the stills alone), validation and the smoke test, and is ≤ 6:00.
   - Verify: stills, then the narrated video, reviewed by you.
   - Files: `examples/cnn/storyboard.json`
   - Size: L · Depends on: T12a, T12b
+  - Done 2026-11-30: 8 scenes, 3:36 narrated, smoke test OK. You called it a great improvement, flaws accepted. The mute test explained the whole mechanism and its arithmetic from the stills. Known flaws, kept as lessons for T12d rather than fixed here:
+    - The window jumps to the last position instead of striding one step at a time (needs the stepped move in T12d).
+    - The first window's sum label stays up after the window moves, so it no longer matches the cells.
+    - The −27 cells appear with no working shown.
+    - The class scores are unexplained: the classifier step is never shown.
+    - The magnifier analogy doesn't come across without narration.
+    - The filter's rows aren't lined up with the pixels; the recap mentions "layers" when only one was shown.
 
 - [ ] **T12d: Turn what worked into the skill**
   - Description: Write the first pattern file, `skills/visually-learn/references/patterns/grid-arithmetic.md` (when to use it, when not to, the beat recipe, a short model scene drawn from T12c). Add the "one example, told well" guidance to SKILL.md and the rubric, with a short table pointing to pattern files. Add the mute-test step: a subagent sees only the stills and must explain the mechanism.
