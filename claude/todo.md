@@ -266,3 +266,46 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
 ### Checkpoint D (MVP done)
 - [x] All SPEC.md success criteria are met. (2026-11-30)
 - [x] The README covers setup, the API key, and first-run cost.
+
+## Phase 6: One example, told well
+
+Goal (agreed 2026-11-30): one CNN video that clearly feels like great teaching, with pictures and storytelling carrying the lesson. Then turn what worked into skill guidance and check that it transfers. Out of scope: domain-specific skills, a full pattern library, motion polish, presenter imagery. SPEC → "One example, told well".
+
+- [ ] **T12a: A `grid` primitive (or not)**
+  - Description: Decide how a grid of numbers is drawn. Option 1: a new `grid` part in illustrations (`rows`, `cols`, `cell`, `values`, `x`, `y`), so cells, values and a filter window come from data, not hand-placed coordinates. Option 2: no new code, the skill places `rect` and `text` shapes by hand. Bring a sketch of both to you first; adding a primitive needs your OK.
+  - Acceptance: if built, a 5×5 image grid with values, a 3×3 filter that moves cell by cell, and a 3×3 map whose cells appear one by one, all in one illustration; schema, validator and tests updated.
+  - Verify: `node --test`, `npx tsc --noEmit`, stills of a primitives example.
+  - Files: `renderer/src/storyboard.ts`, `renderer/src/primitives/Illustration.tsx`, `scripts/validate.ts`, tests, `examples/primitives/`
+  - Size: M · Depends on: nothing
+
+- [ ] **T12b: Hook, prompt, recap and quiz can show the drawing**
+  - Description: Let these scenes keep the running example on screen instead of a text screen. Likely shape: an optional `drawing` (illustration parts) on title, prompt, recap and quiz scenes, with the text placed beside or over it, or an illustration scene allowed in those roles. This is a schema change, so it needs your OK on the shape first.
+  - Acceptance: a prompt can show its question over the drawing and its answer as a part on the drawing; a recap can replay the drawing with its points as labels; the validator's rules for prompts and quizzes still hold.
+  - Verify: tests, tsc, stills.
+  - Files: `renderer/src/storyboard.ts`, the four primitives, `scripts/validate.ts`, tests
+  - Size: M · Depends on: nothing (parallel with T12a)
+
+- [ ] **T12c: Hand-built CNN storyboard, reviewed with you**
+  - Description: Write `examples/cnn/storyboard.json` by hand (with Claude), following the new spec rules: one small image carried from hook to quiz, one filter position worked slowly on real numbers then the rest filling in, pooling shown as a map shrinking, the picture built up across scenes. Iterate on stills with you until it feels right, then narrate once.
+  - Acceptance: you say it feels right. It passes the mute test (a fresh agent explains convolution and pooling from the stills alone), validation and the smoke test, and is ≤ 6:00.
+  - Verify: stills, then the narrated video, reviewed by you.
+  - Files: `examples/cnn/storyboard.json`
+  - Size: L · Depends on: T12a, T12b
+
+- [ ] **T12d: Turn what worked into the skill**
+  - Description: Write the first pattern file, `skills/visually-learn/references/patterns/grid-arithmetic.md` (when to use it, when not to, the beat recipe, a short model scene drawn from T12c). Add the "one example, told well" guidance to SKILL.md and the rubric, with a short table pointing to pattern files. Add the mute-test step: a subagent sees only the stills and must explain the mechanism.
+  - Acceptance: SKILL.md stays under about 1,900 words; the pattern file is loaded only when needed.
+  - Verify: a fresh headless CNN run, compared with the T12c video and with the first CNN run.
+  - Files: `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/`
+  - Size: M · Depends on: T12c
+
+- [ ] **T12e: Transfer test on a differently shaped topic**
+  - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning.
+  - Acceptance: it uses one running example from hook to quiz, has no text-only hook, prompt, recap or quiz screen, doesn't draw grids or reuse CNN scenes, and passes the mute test, validation and the smoke test.
+  - Verify: the run's stills and video, reviewed by you.
+  - Files: none (a run); fixes go back into T12d's files
+  - Size: S · Depends on: T12d
+
+### Checkpoint E (one example, told well)
+- [ ] You say the T12c CNN video feels like great teaching.
+- [ ] The T12e transfer run tells its story better than the earlier runs did.
