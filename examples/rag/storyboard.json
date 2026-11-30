@@ -90,6 +90,7 @@
         "role": "application",
         "primitive": "prompt",
         "question": "What if the answer isn't in your documents?",
+        "answer": "It still returns the closest passages",
         "beats": [
           { "narration": "Pause and predict. What happens if the answer isn't in any of your documents?", "pauseSeconds": 5 },
           { "narration": "The search still returns the closest passages it has, even if none of them answer the question. RAG is only as good as its library.", "sources": ["openai-embeddings"] }

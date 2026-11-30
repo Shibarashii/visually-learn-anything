@@ -47,6 +47,17 @@ export const posesAt = (beats: Beat[], index: number) => {
   return poses;
 };
 
+// Parts named in any beat's `show` are hidden until that beat, then fade in with the settle spring and stay.
+// Parts never named in a `show` are always visible.
+export const partOpacity = (beats: Beat[], index: number, since: number) => {
+  const first = new Map<string, number>();
+  beats.forEach((beat, i) => beat.show?.forEach((id) => first.has(id) || first.set(id, i)));
+  return (id: string) => {
+    const at = first.get(id);
+    return at === undefined || at < index ? 1 : at === index ? settle(since) : 0;
+  };
+};
+
 export const partTransform = (pose: Pose, pivot: [number, number] | undefined) =>
   `translate(${pose.x} ${pose.y})` + (pivot && pose.rotate ? ` rotate(${pose.rotate} ${pivot[0]} ${pivot[1]})` : "");
 

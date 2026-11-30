@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutStack, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, partTransform, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, partTransform, partOpacity, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -340,4 +340,13 @@ test("every palette hue keeps text contrast on the page and stroke contrast on i
       assert.ok(contrast(fg, tint) >= 3, `${fg} on ${name}'s tint ${tint} is ${contrast(fg, tint).toFixed(2)}:1`);
     }
   }
+});
+
+test("a part named in a show stays hidden until its beat, fades in on it, then stays", () => {
+  const beats = [{ narration: "a" }, { narration: "b", show: ["msg"] }, { narration: "c" }];
+  assert.equal(partOpacity(beats, 0, 30)("msg"), 0);
+  assert.equal(partOpacity(beats, 0, 30)("other"), 1, "parts never named in a show are always visible");
+  assert.ok(partOpacity(beats, 1, 1)("msg") < 0.5, "it starts fading in on the boundary frame");
+  assert.equal(partOpacity(beats, 1, 60)("msg"), 1);
+  assert.equal(partOpacity(beats, 2, 1)("msg"), 1, "once shown, it stays");
 });

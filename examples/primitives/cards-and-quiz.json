@@ -20,7 +20,11 @@
         "role": "application",
         "primitive": "prompt",
         "question": "What happens if DNS can't find the name?",
-        "beats": [{ "narration": "Pause here. What do you think happens if DNS can't find the name?", "pauseSeconds": 4 }]
+        "answer": "No address, so no connection",
+        "beats": [
+          { "narration": "Pause here. What do you think happens if DNS can't find the name?", "pauseSeconds": 4 },
+          { "narration": "With no address, your browser has nowhere to connect, so the page can't load." }
+        ]
       },
       {
         "id": "recap",

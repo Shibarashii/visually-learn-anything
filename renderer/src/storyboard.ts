@@ -17,6 +17,8 @@ export const Beat = z.object({
   pauseSeconds: z.number().positive().optional(),
   // Illustration scenes only: offsets parts from where they're drawn; each holds until moved again.
   move: z.record(id, z.object({ x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional() })).optional(),
+  // Illustration scenes only: parts that appear on this beat, hidden before it (signaling, temporal contiguity).
+  show: z.array(id).optional(),
 });
 
 // Merrill (2002): problem-centred hook → activation → demonstration → application → integration,
@@ -56,7 +58,8 @@ export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("flow-diagram"), nodes: z.array(labelled).min(2), edges: z.array(z.tuple([id, id])) }),
   z.object({ ...scene, primitive: z.literal("compare"), panels: z.tuple([labelled, labelled]) }),
   z.object({ ...scene, primitive: z.literal("code"), code: text }),
-  z.object({ ...scene, primitive: z.literal("prompt"), question: text }),
+  // The answer is shown on the last beat, after the question beat's pause (feedback; Wisniewski et al. 2020).
+  z.object({ ...scene, primitive: z.literal("prompt"), question: text, answer: text }),
   z.object({ ...scene, primitive: z.literal("quiz"), items: z.array(z.object({ question: text, answer: text })).min(1) }),
   z.object({ ...scene, primitive: z.literal("recap"), points: z.array(text).min(1).max(4) }),
   z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1) }),

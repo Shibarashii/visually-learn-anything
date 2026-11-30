@@ -63,7 +63,11 @@
         "role": "application",
         "primitive": "prompt",
         "question": "What happens if the right passage isn't in the documents?",
-        "beats": [{ "narration": "Pause here. What do you think happens if the right passage isn't there?", "pauseSeconds": 4 }]
+        "answer": "The answer has nothing to stand on",
+        "beats": [
+          { "narration": "Pause here. What do you think happens if the right passage isn't there?", "pauseSeconds": 4 },
+          { "narration": "The model still answers, but with nothing from your documents to stand on." }
+        ]
       },
       {
         "id": "recap",

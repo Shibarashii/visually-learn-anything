@@ -15,7 +15,8 @@ const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
 const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
 
 // Multimedia principle (d = 1.35): the scene that shows how it works must be a graphic, not just words.
-const GRAPHIC_PRIMITIVES = ["flow-diagram", "compare", "code", "illustration", "cycle", "stack", "chart"];
+// Not `compare`: two text panels are words, not a picture (SPEC: multimedia principle, T11).
+const GRAPHIC_PRIMITIVES = ["flow-diagram", "code", "illustration", "cycle", "stack", "chart"];
 
 // Every icon a scene asks for, with where it was asked for.
 const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
@@ -49,8 +50,12 @@ const checkIllustration = (scene: Scene, fail: (rule: string, message: string) =
     }
   }
   for (const [i, beat] of scene.beats.entries()) {
-    if (!beat.move) continue;
     const at = `${where} beat ${i + 1}`;
+    for (const id of beat.show ?? []) {
+      if (scene.primitive !== "illustration") fail("illustration", `${at} shows "${id}", but only illustration scenes have parts to show`);
+      else if (!parts.some((p) => p.id === id)) fail("illustration", `${at} shows "${id}", which is not a drawn part`);
+    }
+    if (!beat.move) continue;
     if (scene.primitive !== "illustration") {
       fail("illustration", `${at} has a move, but only illustration scenes have parts to move`);
       continue;
@@ -77,7 +82,7 @@ const onScreenText = (scene: Scene): string[] => {
     case "flow-diagram": return scene.nodes.map((n) => n.label);
     case "compare": return scene.panels.map((p) => p.label);
     case "code": return []; // code is shown verbatim, not prose
-    case "prompt": return [scene.question];
+    case "prompt": return [scene.question, scene.answer];
     case "quiz": return scene.items.flatMap((item) => [item.question, item.answer]);
     case "recap": return scene.points;
     case "illustration": return scene.parts.flatMap((p) => (p.label ? [p.label] : []));
@@ -175,6 +180,9 @@ export const validate = (input: unknown): string[] => {
   if (lesson.learner.prior === "expert" && hasKeyTerms) fail("key-terms", "expert lessons skip the key-terms scene");
   if (lesson.learner.prior !== "expert" && !hasKeyTerms) fail("key-terms", `a "${lesson.learner.prior}" learner needs a key-terms scene before the mechanism`);
 
+  for (const s of scenes) {
+    if (s.primitive === "prompt" && s.beats.length < 2) fail("prompts", `scene "${s.id}" needs a question beat and an answer beat, so its answer is shown after the pause`);
+  }
   const prompts = scenes.filter((s) => s.primitive === "prompt").length;
   if (prompts < PROMPTS.min || prompts > PROMPTS.max) fail("prompts", `${prompts} pause-and-predict prompts; use ${PROMPTS.min}–${PROMPTS.max}`);
 

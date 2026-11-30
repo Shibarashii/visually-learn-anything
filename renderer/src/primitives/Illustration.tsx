@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { SAFE_AREA } from "../layout.ts";
-import { HOME, enter, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { HOME, enter, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { iconBody } from "../icons.ts";
 import { beatAt, type Hue, type Paint, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
@@ -44,6 +44,7 @@ export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) 
   const { index } = beatAt(scene.beats, frame);
   const [before, after] = [posesAt(scene.beats, index - 1), posesAt(scene.beats, index)];
   const t = settle(since);
+  const opacity = partOpacity(scene.beats, index, since);
   const poseOf = (id: string): Pose => {
     const [a, b] = [before[id] ?? HOME, after[id] ?? HOME];
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, rotate: a.rotate + (b.rotate - a.rotate) * t };
@@ -60,7 +61,7 @@ export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) 
         {scene.parts.map((part) => {
           const paint = paintFor(part.color);
           return (
-            <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)}>
+            <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
               {part.shapes.map((shape, i) => {
                 const base = paint(shape.stroke ?? "text");
                 const stroke = base === "none" ? base : interpolateColors(focus(part.id), [0, 1], [base, theme.accent]);
@@ -82,6 +83,7 @@ export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) 
               left: SAFE_AREA.x + part.labelAt[0] + pose.x,
               top: SAFE_AREA.y + part.labelAt[1] + pose.y,
               transform: "translate(-50%, -50%)",
+              opacity: opacity(part.id),
               padding: "6px 16px",
               borderRadius: 12,
               backgroundColor: theme.surface, // labels may sit over a drawing; text contrast is tested on surface

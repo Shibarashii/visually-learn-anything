@@ -242,7 +242,7 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
   - Files: `renderer/src/theme.ts`, `renderer/src/storyboard.ts`, `renderer/src/primitives/*.tsx`, `scripts/validate.ts`, `examples/primitives/*.json`, `test/*.test.ts`
   - Size: M · Depends on: T10 (runs)
 
-- [ ] **T11b: Parts that appear, shown answers, no text-only demonstrations**
+- [x] **T11b: Parts that appear, shown answers, no text-only demonstrations** (done 2026-11-30: `partOpacity` in `motion.ts` hides a part until the first beat whose `show` names it, fades it in with the settle spring, and keeps it shown. `prompt.answer` is now required, so this is a breaking schema change. The validator also asks for a second beat, because the answer appears on the last beat, as in the quiz. On the prompt screen the pause cue now sits below the question, where the answer appears, matching the quiz layout. The hello, RAG and cards examples gained answers. `examples/primitives/colour.json` uses `show`, so each message appears on its own beat.)
   - Description:
     - **`show`** on a beat: the named parts appear on that beat, and are hidden before it. They fade in with the existing settle spring.
     - **`answer`** on a `prompt` scene, shown on its last beat as a short label.

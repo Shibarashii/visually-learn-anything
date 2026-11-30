@@ -29,7 +29,10 @@ const validStoryboard = () => ({
           { narration: "Then the index returns the closest passages.", highlight: "db", sources: ["s1"] },
         ],
       },
-      { id: "predict", role: "application", primitive: "prompt", question: "What happens if the index is empty?", beats: [{ narration: "Pause and predict." }] },
+      {
+        id: "predict", role: "application", primitive: "prompt", question: "What happens if the index is empty?", answer: "Nothing to retrieve, so no grounding",
+        beats: [{ narration: "Pause and predict.", pauseSeconds: 4 }, { narration: "Nothing comes back, so the answer isn't grounded." }],
+      },
       { id: "recap", role: "integration", primitive: "recap", points: ["Embed the question", "Retrieve passages", "Generate the answer"], beats: [{ narration: "Embed, retrieve, generate.", sources: ["s1"] }] },
       {
         id: "quiz", role: "integration", primitive: "quiz",
@@ -369,4 +372,45 @@ test("icons: an icon drawn inside an illustration is checked, naming the scene a
   const board = withPump();
   scene(board, "mechanism").parts[0].shapes.push({ shape: "icon", name: "servr", x: 0, y: 0, size: 100 });
   assert.match(errorsFor(board, "icons").join("\n"), /"servr".*scene "mechanism" part "cylinder"/);
+});
+
+test("prompts: a prompt must show its answer, on a beat after the question", () => {
+  const noAnswer = validStoryboard();
+  delete scene(noAnswer, "predict").answer;
+  assert.match(errorsFor(noAnswer, "schema").join("\n"), /answer/);
+  const oneBeat = validStoryboard();
+  scene(oneBeat, "predict").beats = [{ narration: "Pause and predict.", pauseSeconds: 4 }];
+  assert.match(errorsFor(oneBeat, "prompts").join("\n"), /scene "predict".*answer beat/);
+});
+
+test("on-screen-words: a prompt's answer is on-screen text too", () => {
+  const board = validStoryboard();
+  scene(board, "predict").answer = "one two three four five six seven eight nine ten eleven twelve thirteen";
+  assert.match(errorsFor(board, "on-screen-words").join("\n"), /scene "predict"/);
+});
+
+test("multimedia: two text panels side by side don't count as a demonstration's graphic", () => {
+  const board = validStoryboard();
+  const index = board.video.scenes.findIndex((s) => s.id === "mechanism");
+  (board.video.scenes as any)[index] = {
+    id: "mechanism", role: "demonstration", primitive: "compare",
+    panels: [{ id: "fresh", label: "Fresh SYN" }, { id: "old", label: "Old duplicate SYN" }],
+    beats: [{ narration: "A fresh request, and an old one.", highlight: "fresh", sources: ["s1"] }],
+  };
+  assert.match(errorsFor(board, "multimedia").join("\n"), /scene "mechanism".*compare/);
+});
+
+test("illustration: parts named in a beat's show appear on that beat", () => {
+  const board = withPump();
+  scene(board, "mechanism").beats[1].show = ["air"];
+  assert.deepEqual(validate(board), []);
+});
+
+test("illustration: show must name a drawn part, in an illustration scene", () => {
+  const unknown = withPump();
+  scene(unknown, "mechanism").beats[1].show = ["smoke"];
+  assert.match(errorsFor(unknown, "illustration").join("\n"), /beat 2 shows "smoke", which is not a drawn part/);
+  const outside = validStoryboard();
+  scene(outside, "mechanism").beats[0].show = ["db"];
+  assert.match(errorsFor(outside, "illustration").join("\n"), /only illustration scenes have parts to show/);
 });

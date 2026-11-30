@@ -24,10 +24,12 @@ export const PauseCue: React.FC<{ beat: Beat; startFrame: number }> = ({ beat, s
   );
 };
 
-// Pause and predict (generative activity): the question stays up while the learner thinks.
+// Pause and predict (generative activity): the question stays up while the learner thinks, then the
+// last beat shows the answer as the narration gives it (feedback), as in the quiz.
 export const Prompt: React.FC<{ scene: PromptScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { index, startFrame } = beatAt(scene.beats, frame);
+  const revealed = scene.beats.length > 1 && index === scene.beats.length - 1;
   return (
     <AbsoluteFill
       style={{
@@ -38,9 +40,18 @@ export const Prompt: React.FC<{ scene: PromptScene }> = ({ scene }) => {
         ...enter(frame),
       }}
     >
-      <PauseCue beat={scene.beats[index]} startFrame={startFrame} />
       <div style={{ color: theme.text, fontFamily: theme.font, fontSize: 88, fontWeight: 700, lineHeight: 1.15, textAlign: "center" }}>
         {scene.question}
+      </div>
+      {/* Fixed height so the question doesn't jump when the pause cue gives way to the answer. */}
+      <div style={{ height: 200, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
+        {revealed ? (
+          <div style={{ color: theme.accent, fontFamily: theme.font, fontSize: 76, fontWeight: 600, lineHeight: 1.2, textAlign: "center", ...enter(frame - startFrame + 1) }}>
+            {scene.answer}
+          </div>
+        ) : (
+          <PauseCue beat={scene.beats[index]} startFrame={startFrame} />
+        )}
       </div>
     </AbsoluteFill>
   );

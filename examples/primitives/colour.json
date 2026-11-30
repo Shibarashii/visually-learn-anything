@@ -183,6 +183,10 @@
             },
             "sources": [
               "rfc9293"
+            ],
+            "show": [
+              "syn-lane",
+              "syn"
             ]
           },
           {
@@ -195,6 +199,10 @@
             },
             "sources": [
               "rfc9293"
+            ],
+            "show": [
+              "synack-lane",
+              "synack"
             ]
           },
           {
@@ -207,6 +215,10 @@
             },
             "sources": [
               "rfc9293"
+            ],
+            "show": [
+              "ack-lane",
+              "ack"
             ]
           }
         ]
