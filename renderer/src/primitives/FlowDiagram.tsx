@@ -12,12 +12,14 @@ export const TOKEN_RADIUS = 14;
 
 // A labelled node: border lights up with focus, label dims while another node is highlighted.
 // Shared by flow diagrams and cycles.
-// A `color` draws the border and icon in that hue (colour coding); the label keeps the text colours.
+// A `color` draws the border and icon in that hue (colour coding) and keeps it when highlighted; then only the
+// label lights up in the accent, so colour always means the same thing.
 export const NodeBox: React.FC<{ box: Box; label: string; icon?: string; color?: Hue; iconSize: number; fontSize: number; focus: number; readable: number }> = (
   { box, label, icon, color, iconSize, fontSize, focus, readable },
 ) => {
-  const labelColor = interpolateColors(readable, [0, 1], [theme.textDim, theme.text]);
   const ink = color ? theme.palette[color].ink : undefined;
+  const resting = interpolateColors(readable, [0, 1], [theme.textDim, theme.text]);
+  const labelColor = ink ? interpolateColors(focus, [0, 1], [resting, theme.accent]) : resting;
   return (
     <div
       style={{
@@ -34,7 +36,7 @@ export const NodeBox: React.FC<{ box: Box; label: string; icon?: string; color?:
         gap: ICON_GAP,
         padding: `0 ${LABEL_PADDING}px`,
         borderRadius: 20,
-        border: `${BORDER}px solid ${interpolateColors(focus, [0, 1], [ink ?? theme.line, theme.accent])}`,
+        border: `${BORDER}px solid ${ink ?? interpolateColors(focus, [0, 1], [theme.line, theme.accent])}`,
         backgroundColor: theme.surface,
         color: labelColor,
         fontFamily: theme.font,
@@ -45,7 +47,7 @@ export const NodeBox: React.FC<{ box: Box; label: string; icon?: string; color?:
         overflowWrap: "anywhere", // last resort if a word is longer than the box at the minimum size
       }}
     >
-      {icon && iconSize ? <Icon name={icon} size={iconSize} color={interpolateColors(focus, [0, 1], [ink ?? labelColor, theme.accent])} /> : null}
+      {icon && iconSize ? <Icon name={icon} size={iconSize} color={ink ?? interpolateColors(focus, [0, 1], [labelColor, theme.accent])} /> : null}
       <div>{label}</div>
     </div>
   );

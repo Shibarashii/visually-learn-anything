@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { iconBody } from "../renderer/src/icons.ts";
 import { SAFE_AREA } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, sceneFrames, totalFrames, type Scene } from "../renderer/src/storyboard.ts";
+import { FPS, Storyboard, sceneFrames, totalFrames, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
@@ -32,6 +32,22 @@ const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
   }
 };
 
+// A label's pill (Illustration.tsx: 40px semibold, 16px side padding): about 25px per character, 60px tall.
+const LABEL = { charWidth: 25, padding: 32, height: 60 };
+// Whether the point is inside a closed shape, and whether a box centred there fits inside it.
+const inside = (shape: Shape, x: number, y: number) => {
+  switch (shape.shape) {
+    case "rect": return x >= shape.x && x <= shape.x + shape.width && y >= shape.y && y <= shape.y + shape.height;
+    case "circle": return (x - shape.cx) ** 2 + (y - shape.cy) ** 2 <= shape.r ** 2;
+    case "ellipse": return ((x - shape.cx) / shape.rx) ** 2 + ((y - shape.cy) / shape.ry) ** 2 <= 1;
+    default: return false;
+  }
+};
+const boxFits = (shape: Shape, [x, y]: [number, number], label: string) => {
+  const [w, h] = [label.length * LABEL.charWidth + LABEL.padding, LABEL.height];
+  return [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([dx, dy]) => inside(shape, x + (dx * w) / 2, y + (dy * h) / 2));
+};
+
 // Drawn parts: labels need a place on the canvas, and moves must name a drawn part (rotating needs a pivot).
 const checkIllustration = (scene: Scene, fail: (rule: string, message: string) => void) => {
   const where = `scene "${scene.id}"`;
@@ -46,6 +62,11 @@ const checkIllustration = (scene: Scene, fail: (rule: string, message: string) =
       const [x, y] = part.labelAt;
       if (x < 0 || y < 0 || x > SAFE_AREA.width || y > SAFE_AREA.height) {
         fail("illustration", `${at}: labelAt [${x}, ${y}] is off the ${SAFE_AREA.width}×${SAFE_AREA.height} canvas`);
+      }
+      // A label sitting in its own part's shape must fit, or its backing covers the outline.
+      const holder = part.shapes.find((shape) => inside(shape, x, y));
+      if (part.label && holder && !boxFits(holder, part.labelAt, part.label)) {
+        fail("illustration", `${at}: label "${part.label}" doesn't fit inside its shape (about ${part.label.length * LABEL.charWidth + LABEL.padding}×${LABEL.height}px); make the shape bigger, shorten the label, or place it outside`);
       }
     }
   }

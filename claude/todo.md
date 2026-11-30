@@ -256,7 +256,7 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
   - Files: `renderer/src/storyboard.ts`, `renderer/src/motion.ts`, `renderer/src/primitives/{Illustration,Prompt}.tsx`, `scripts/validate.ts`, `examples/**/*.json`, `test/*.test.ts`
   - Size: M · Depends on: T11a
 
-- [ ] **T11c: Teach the skill the new visuals, then rerun TCP**
+- [x] **T11c: Teach the skill the new visuals, then rerun TCP** (done 2026-11-30: the skill teaches icon shapes, `show`, shown answers, colour by side, drawn analogies and key terms, and opening each beat with its change. The TCP rerun met all five checks. Fixes from the review: a coloured thing keeps its colour when highlighted and only its label turns accent, and the validator fails labels too big for their shape. SKILL.md was trimmed to about 1,700 words by dropping what the code now enforces.)
   - Description: Update `SKILL.md`, `lesson-template.md` and `rubric.md`: recognisable things (icons, simple shapes, contents shown), colour coding kept consistent across scenes, `show` for anything the narration introduces later, prompt answers placed as short labels, and before/after shown in one drawing instead of two text panels.
   - Acceptance: a fresh "how does TCP's three-way handshake work" run (none/gist) has no blank boxes standing in for things, no text-only comparison, colour-coded messages, no message label before its beat, and a visible answer to the prompt. It passes validation and the smoke test.
   - Verify: the run's stills and video, reviewed by you.

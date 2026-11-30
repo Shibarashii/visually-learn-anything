@@ -6,13 +6,12 @@ Every rule comes from the sources in the project spec (`claude/SPEC.md`, "Design
 
 - [ ] **Accuracy:** every factual beat says only what its cited source says. Re-read the source when unsure.
 - [ ] **Coherence:** no seductive details (interesting but irrelevant facts), no decorative graphics, no background music.
-- [ ] **Graphics show the content:** each demonstration uses the graphic that fits (see the table in SKILL.md step 4). Physical things, spatial layouts (networks, maps, routes) and changes in them are drawn and moved, not boxed.
-- [ ] **Icons are concrete:** each icon names a thing with a recognisable look, and labels for abstractions have no icon.
-- [ ] **Drawings are simple:** line drawings with only the parts the narration needs, labelled on the part.
+- [ ] **Graphics show the content:** each demonstration uses the graphic that fits (the table in SKILL.md step 4). Physical things and spatial layouts are drawn and moved, not boxed; things look like what they are, and messages show their contents.
+- [ ] **Colour codes:** each hue marks one side, the same in every scene; nothing is coloured for looks.
 - [ ] **Signaling:** the hook or activation previews what's coming; narration uses pointer words; each beat highlights the one thing it's talking about.
 - [ ] **Personalization:** conversational, second person ("your question…"), not formal or textbook-like.
-- [ ] **Temporal contiguity:** each highlight, token or move happens in the beat whose narration describes it.
-- [ ] **Stills:** every label is readable and inside its box, and nothing overlaps.
+- [ ] **Temporal contiguity:** each highlight, token, move or `show` happens on the beat whose first words describe it, and answers appear on the beat that gives them. Scene-setting sits in its own beat before.
+- [ ] **Stills:** everything is readable and nothing overlaps.
 
 ## The principles
 
@@ -41,6 +40,8 @@ Mayer, R. E. (2023). Research-based principles for designing multimedia instruct
 - **Lesson structure:** Merrill (2002), *First principles of instruction*: problem-centred hook, activation, demonstration, application, integration.
 - **Objectives:** revised Bloom (Anderson & Krathwohl 2001), a verb plus knowledge.
 - **Graphics:** Clark & Lyons (2011), *Graphics for Learning*: representational, organizational, relational and transformational graphics, never decorative.
+- **Colour:** colour coding linked information and improved retention and transfer (Ozcelik et al. 2009); colour for mood alone has small effects (Brom et al. 2018; Wong & Adesope 2021). Colour is never the only cue (WCAG 2.2 SC 1.4.1).
+- **Cueing and feedback:** visual cues improve retention and transfer (Schneider et al. 2018; Alpizar et al. 2020), and shown feedback carries the learning from a question (Wisniewski et al. 2020; Yang et al. 2021).
 - **Drawings:**
   - Simple drawings beat detailed ones (Butcher 2006).
   - Animation beats static pictures most when it shows the change itself: d = 0.40 (Höffler & Leutner 2007).

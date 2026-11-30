@@ -64,7 +64,8 @@ export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) 
             <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
               {part.shapes.map((shape, i) => {
                 const base = paint(shape.stroke ?? "text");
-                const stroke = base === "none" ? base : interpolateColors(focus(part.id), [0, 1], [base, theme.accent]);
+                // A coloured part keeps its colour (colour coding); only uncoloured strokes light up in the accent.
+                const stroke = base === "none" || part.color ? base : interpolateColors(focus(part.id), [0, 1], [base, theme.accent]);
                 return <ShapeEl key={i} shape={shape} stroke={stroke} paint={paint} />;
               })}
             </g>

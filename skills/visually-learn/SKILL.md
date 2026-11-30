@@ -69,6 +69,7 @@ Write `vla-out/<slug>/storyboard.json`.
 - Plain text, conversational, second person ("your question…"). One idea per beat.
 - About 150 words a minute. A beat is usually 1–2 sentences.
 - Use pointer words ("first", "then", "so") to signal steps.
+- **The change starts with the beat.** A beat's `move`, `show`, highlight and token all start the moment the beat starts. So a beat that changes the picture opens with the words that describe the change ("First, the client sends a SYN…"). Put scene-setting ("Say your browser wants a page…") in a beat of its own before it, with no move.
 
 **On-screen text:**
 - It comes only from `label`, `title`, `term`, `gloss`, `question`, `answer` and recap `points` fields.
@@ -82,22 +83,24 @@ Write `vla-out/<slug>/storyboard.json`.
 
 | The concept is… | Use |
 |---|---|
-| Steps with no real layout (a process, a pipeline of software stages) | `flow-diagram`, 3–4 nodes. Highlight each node as the narration reaches it; a token travels the arrow. With 5 or more, the arrows get too short to see the token, so split the steps across two scenes |
+| A physical thing, or a change in one (a valve opens, a piston moves) | `illustration`: draw it and `move` the part the narration describes |
+| A layout in space: a network, a route, two machines talking | `illustration`: draw the layout as it is and `move` what travels, one hop per beat |
+| Steps with no real layout (a pipeline of software stages) | `flow-diagram`, 3–4 nodes; split 5 or more across two scenes |
 | A loop that repeats | `cycle`, 3–6 nodes |
 | Layers built on each other | `stack`, 2–6 layers |
-| Two options or states side by side | `compare` |
-| Numbers to compare, from a source | `chart` (`bar`, or `line` for a sequence). Keep `unit` short (`%`, `ms`, `billion`), and say what the numbers measure in the narration |
-| A physical thing, or a change in one (a valve opens, a piston moves) | `illustration`: draw it, and `move` the part the narration describes |
-| Anything with a layout in space: a network, a map, a route, things at different places | `illustration`: draw the layout as it is (several linked routers with more than one path, not a row of boxes), and `move` the thing that travels, one hop per beat |
+| Numbers from a source | `chart` (`bar`, or `line` for a sequence), short `unit` |
 | Code the learner will read or type | `code`, 12 lines at most |
+| Two everyday options, for an analogy (activation only) | `compare` |
 
-- **Prefer a drawing.** Before choosing `flow-diagram`, ask whether the topic has a shape, a place or a physical part. If it does, draw it. A video whose only graphics are boxes and arrows is a sign you skipped this.
-- **Icons:** add `icon` (a Lucide name, see lucide.dev/icons) only when a label names a concrete thing with a recognisable look, such as a database, a document, a person or a browser. Skip icons for abstractions. The validator rejects unknown names.
-- **Illustrations:** simple line drawings, never detailed or realistic.
-  - The canvas is 1600×880. Shapes use SVG attribute names; colours are `none`, `surface`, `fill`, `line` or `text`.
-  - Group shapes into `parts` named after what the narration mentions. Label 3–6 parts with `label` and `labelAt`.
-  - `move` offsets a part (`x`, `y`, or `rotate` around its `pivot`) from the start of a beat. The move holds until another beat moves that part again.
-- **Prompts and quizzes:** a prompt's question beat sets `pauseSeconds` (4–6) for thinking time. A quiz has an ask beat (with `pauseSeconds`) and an answer beat per item.
+- **Prefer a drawing.** If the topic has a shape, a place or a physical part, draw it. A video of only boxes and arrows means you skipped this.
+- **Draw the analogy** when it maps step by step onto the mechanism (two phones trading "Hello?", "Hello!", one per beat), and **draw the key term** when it names a thing (a message drawn with its fields labelled). `term-card` is for abstract ideas.
+- **Illustrations** are simple line drawings on a 1600×880 canvas. Group shapes into `parts` named after what the narration mentions, and label 3–6 of them.
+  - Draw computers, servers, people and documents as icon shapes (any Lucide name), not labelled rectangles. Messages show their contents in the label (`"SYN, seq 100"`).
+  - Labels travel with their part, so a moving message is unlabelled; put its label on the lane it travels along.
+  - `show` parts on the beat that introduces them, including the answer to a question (a labelled part such as `"ack 101"`).
+- **Colour means "which side".** `color` marks what belongs together (the client and its messages one hue, the server another), the same in every scene, 2–4 hues a lesson. Leave shared or abstract things uncoloured.
+- **Icons** (`icon` on a node, layer or panel) only for concrete things with a recognisable look.
+- **Prompts** have a question beat with `pauseSeconds` (4–6), then an answer beat; `answer` is a short phrase shown on that beat. A quiz has an ask beat and an answer beat per item.
 
 ## 5. Validate and self-review (before any money is spent)
 
@@ -115,9 +118,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vl
 The first command gives one still per scene. The second gives one per beat of a scene; use it for every illustration, to check each move.
 
 Check the stills, then the judged items in `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/rubric.md`:
-- Every label is readable and inside its box.
-- Nothing overlaps, and each highlight lands on what the narration says.
-- Drawings are recognisable.
+- Nothing overlaps, and each highlight, move and `show` lands on what the narration says.
+- Nothing appears before the beat that describes it.
 - Every claim matches the source it cites.
 
 Fix and repeat. After any change to the storyboard, validate and render its stills again before moving on: never narrate a version you haven't looked at. Say briefly what you fixed.

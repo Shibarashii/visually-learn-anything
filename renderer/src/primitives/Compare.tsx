@@ -15,7 +15,10 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
       style={{ flexDirection: "row", padding: "100px 160px", gap: 64, ...enter(frame) }}
     >
       {scene.panels.map((panel) => {
-        const labelColor = interpolateColors(readable(panel.id), [0, 1], [theme.textDim, theme.text]);
+        const ink = panel.color ? theme.palette[panel.color].ink : undefined;
+        // A coloured panel keeps its colour when highlighted; only its label lights up (colour coding).
+        const resting = interpolateColors(readable(panel.id), [0, 1], [theme.textDim, theme.text]);
+        const labelColor = ink ? interpolateColors(focus(panel.id), [0, 1], [resting, theme.accent]) : resting;
         return (
         <div
           key={panel.id}
@@ -28,7 +31,7 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
             justifyContent: "center",
             padding: 56,
             borderRadius: 28,
-            border: `6px solid ${interpolateColors(focus(panel.id), [0, 1], [panel.color ? theme.palette[panel.color].ink : theme.line, theme.accent])}`,
+            border: `6px solid ${interpolateColors(focus(panel.id), [0, 1], [ink ?? theme.line, ink ?? theme.accent])}`,
             backgroundColor: theme.surface,
             color: labelColor,
             fontFamily: theme.font,
@@ -38,7 +41,7 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
             textAlign: "center",
           }}
         >
-          {panel.icon ? <Icon name={panel.icon} size={144} color={interpolateColors(focus(panel.id), [0, 1], [panel.color ? theme.palette[panel.color].ink : labelColor, theme.accent])} /> : null}
+          {panel.icon ? <Icon name={panel.icon} size={144} color={interpolateColors(focus(panel.id), [0, 1], [ink ?? labelColor, ink ?? theme.accent])} /> : null}
           <div>{panel.label}</div>
         </div>
         );

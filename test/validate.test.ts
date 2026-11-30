@@ -414,3 +414,18 @@ test("illustration: show must name a drawn part, in an illustration scene", () =
   scene(outside, "mechanism").beats[0].show = ["db"];
   assert.match(errorsFor(outside, "illustration").join("\n"), /only illustration scenes have parts to show/);
 });
+
+test("illustration: a label placed inside its part's shape must fit inside it", () => {
+  const tooShort = withPump();
+  // The run's LISTEN tag: 60px tall, label 8px below centre, so the label's backing covered the bottom border.
+  scene(tooShort, "mechanism").parts.push({ id: "listen", label: "LISTEN", labelAt: [1420, 353], shapes: [{ shape: "rect", x: 1250, y: 315, width: 340, height: 60, rx: 30 }] });
+  assert.match(errorsFor(tooShort, "illustration").join("\n"), /part "listen": label "LISTEN" doesn't fit inside its shape/);
+
+  const tooNarrow = withPump();
+  scene(tooNarrow, "mechanism").parts.push({ id: "seq", label: "Sequence number", labelAt: [525, 530], shapes: [{ shape: "rect", x: 330, y: 400, width: 390, height: 260 }] });
+  assert.match(errorsFor(tooNarrow, "illustration").join("\n"), /part "seq": label "Sequence number" doesn't fit/);
+
+  const roomy = withPump();
+  scene(roomy, "mechanism").parts.push({ id: "listen", label: "LISTEN", labelAt: [1420, 345], shapes: [{ shape: "rect", x: 1250, y: 300, width: 340, height: 90, rx: 45 }] });
+  assert.deepEqual(errorsFor(roomy, "illustration"), [], "a label with room inside its shape passes; labels outside their shapes aren't checked");
+});
