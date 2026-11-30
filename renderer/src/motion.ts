@@ -1,5 +1,5 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
-import { FPS, beatAt, beatFrames, type Beat } from "./storyboard.ts";
+import { FPS, beatAt, beatFrames, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -67,4 +67,18 @@ export const pauseLeft = (beat: Beat, startFrame: number, frame: number) => {
   const end = startFrame + beatFrames(beat);
   const pause = (beat.pauseSeconds ?? 0) * FPS;
   return pause > 0 ? interpolate(frame, [end - pause, end], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
+};
+
+// The parts a scene draws, and where each starts. An illustration starts from its own drawn positions. A scene
+// with a `drawing` brings back its `from` scene's parts as that scene ended (build the picture up and keep it),
+// then adds its own parts. Its beats move parts on from there.
+export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base: Record<string, Pose> } => {
+  if (scene.primitive === "illustration") return { parts: scene.parts, base: {} };
+  const drawing = "drawing" in scene ? scene.drawing : undefined;
+  const from = scenes.find((s) => s.id === drawing?.from);
+  const reused = from?.primitive === "illustration" ? from : undefined;
+  return {
+    parts: [...(reused?.parts ?? []), ...(drawing?.parts ?? [])],
+    base: reused ? posesAt(reused.beats, reused.beats.length - 1) : {},
+  };
 };

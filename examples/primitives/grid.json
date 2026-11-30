@@ -19,6 +19,76 @@
   "video": {
     "scenes": [
       {
+        "id": "hook",
+        "role": "hook",
+        "primitive": "title",
+        "title": "Where is the edge?",
+        "drawing": {
+          "parts": [
+            {
+              "id": "photo",
+              "label": "Image",
+              "labelAt": [
+                800,
+                760
+              ],
+              "shapes": [
+                {
+                  "shape": "grid",
+                  "x": 550,
+                  "y": 190,
+                  "cell": 100,
+                  "values": [
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      9,
+                      9
+                    ]
+                  ],
+                  "shade": true
+                }
+              ]
+            }
+          ]
+        },
+        "beats": [
+          {
+            "narration": "Here's a tiny picture, dark on the right. How does a network find where light meets dark?",
+            "highlight": "photo"
+          }
+        ]
+      },
+      {
         "id": "convolve",
         "role": "demonstration",
         "primitive": "illustration",
@@ -323,6 +393,180 @@
             "sources": [
               "cs231n"
             ]
+          }
+        ]
+      },
+      {
+        "id": "predict",
+        "role": "application",
+        "primitive": "prompt",
+        "question": "Move the edge one column left. Where does the map light up?",
+        "answer": "One column further left",
+        "drawing": {
+          "from": "convolve",
+          "parts": [
+            {
+              "id": "shifted-image",
+              "shapes": [
+                {
+                  "shape": "grid",
+                  "x": 60,
+                  "y": 190,
+                  "cell": 100,
+                  "values": [
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      9
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      9
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      9
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      9
+                    ],
+                    [
+                      0,
+                      0,
+                      9,
+                      9,
+                      9
+                    ]
+                  ],
+                  "shade": true
+                }
+              ]
+            },
+            {
+              "id": "window-again",
+              "color": "orange",
+              "shapes": [
+                {
+                  "shape": "rect",
+                  "x": 260,
+                  "y": 390,
+                  "width": 300,
+                  "height": 300,
+                  "stroke": "line",
+                  "strokeWidth": 10
+                }
+              ]
+            },
+            {
+              "id": "shifted",
+              "color": "violet",
+              "shapes": [
+                {
+                  "shape": "grid",
+                  "x": 1180,
+                  "y": 240,
+                  "cell": 120,
+                  "values": [
+                    [
+                      27,
+                      27,
+                      0
+                    ],
+                    [
+                      27,
+                      27,
+                      0
+                    ],
+                    [
+                      27,
+                      27,
+                      0
+                    ]
+                  ],
+                  "shade": [
+                    0,
+                    27
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "beats": [
+          {
+            "narration": "Pause and predict. If the edge moved one column to the left, where would the map light up?",
+            "pauseSeconds": 5
+          },
+          {
+            "narration": "One column further left. The same filter finds the edge wherever it is.",
+            "show": [
+              "shifted-image",
+              "window-again",
+              "shifted"
+            ],
+            "highlight": "shifted",
+            "sources": [
+              "cs231n"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "recap",
+        "role": "integration",
+        "primitive": "recap",
+        "points": [
+          "Pixels are numbers",
+          "Slide, multiply, add",
+          "The map marks the edge"
+        ],
+        "drawing": {
+          "from": "convolve"
+        },
+        "beats": [
+          {
+            "narration": "So: pixels are numbers, the filter slides, multiplies and adds, and the map marks where the edge is.",
+            "highlight": "map",
+            "sources": [
+              "cs231n"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "quiz",
+        "role": "integration",
+        "primitive": "quiz",
+        "items": [
+          {
+            "question": "What does each map cell hold?",
+            "answer": "One patch's multiply-and-add sum"
+          }
+        ],
+        "drawing": {
+          "from": "convolve"
+        },
+        "beats": [
+          {
+            "narration": "Quick check. What does each cell of the map hold?",
+            "pauseSeconds": 3,
+            "highlight": "map"
+          },
+          {
+            "narration": "The sum from one patch: multiply, then add.",
+            "highlight": "second"
           }
         ]
       }

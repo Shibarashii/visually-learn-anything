@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, partTransform, partOpacity, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, drawingOf, partTransform, partOpacity, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -383,4 +383,16 @@ test("grid: negative numbers use a real minus sign, and empty cells stay empty",
   const [neg, empty] = layoutGrid({ x: 0, y: 0, cell: 50, values: [[-1, null]] });
   assert.equal(neg.text, "−1");
   assert.equal(empty.empty, true);
+});
+
+test("drawingOf brings back an earlier drawing as it ended, plus the scene's own parts", () => {
+  const rect = { shape: "rect", x: 0, y: 0, width: 10, height: 10 } as const;
+  const drawn = { id: "d", role: "demonstration", primitive: "illustration", parts: [{ id: "a", shapes: [rect] }, { id: "b", shapes: [rect] }],
+    beats: [{ narration: "x", move: { a: { x: 100 } } }, { narration: "y", move: { a: { y: 50 }, b: { x: 5 } } }] } as const;
+  const prompt = { id: "p", role: "application", primitive: "prompt", question: "q", answer: "a",
+    drawing: { from: "d", parts: [{ id: "c", shapes: [rect] }] }, beats: [{ narration: "z" }] } as const;
+  const { parts, base } = drawingOf([drawn, prompt] as any, prompt as any);
+  assert.deepEqual(parts.map((p) => p.id), ["a", "b", "c"]);
+  assert.deepEqual(base, { a: { x: 100, y: 50, rotate: 0 }, b: { x: 5, y: 0, rotate: 0 } });
+  assert.deepEqual(drawingOf([drawn] as any, drawn as any).base, {}, "an illustration starts from its own drawn positions");
 });

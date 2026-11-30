@@ -278,7 +278,7 @@ Goal (agreed 2026-11-30): one CNN video that clearly feels like great teaching, 
   - Files: `renderer/src/storyboard.ts`, `renderer/src/primitives/Illustration.tsx`, `scripts/validate.ts`, tests, `examples/primitives/`
   - Size: M · Depends on: nothing
 
-- [ ] **T12b: Hook, prompt, recap and quiz can show the drawing**
+- [x] **T12b: Hook, prompt, recap and quiz can show the drawing** (done 2026-11-30: an optional `drawing` with `from` (reuse an earlier illustration as it ended) and/or `parts`. Text moves to a top band, the drawing scales to 71% below it. `Illustration.tsx` now exports a reusable `Canvas`; `drawingOf` in `motion.ts` resolves reused parts and their end poses for both the renderer and the validator. `examples/primitives/grid.json` has a hook with its own image, and a prompt, recap and quiz that reuse the convolution; the prompt's answer shifts the image and the map. Notes for T12d: a scene's own parts draw over reused ones, so an overlay can hide a reused part (re-draw it); and highlighting a coloured part with no label shows nothing, since coloured parts keep their hue, so highlight labelled or uncoloured parts.)
   - Description: Let these scenes keep the running example on screen instead of a text screen. Likely shape: an optional `drawing` (illustration parts) on title, prompt, recap and quiz scenes, with the text placed beside or over it, or an illustration scene allowed in those roles. This is a schema change, so it needs your OK on the shape first.
   - Acceptance: a prompt can show its question over the drawing and its answer as a part on the drawing; a recap can replay the drawing with its points as labels; the validator's rules for prompts and quizzes still hold.
   - Verify: tests, tsc, stills.

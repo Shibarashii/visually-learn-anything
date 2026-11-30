@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { iconBody } from "../renderer/src/icons.ts";
 import { MIN_GRID_FONT, SAFE_AREA, gridFontSize } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, sceneFrames, totalFrames, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { FPS, Storyboard, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { drawingOf } from "../renderer/src/motion.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
@@ -19,6 +20,8 @@ const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
 const GRAPHIC_PRIMITIVES = ["flow-diagram", "code", "illustration", "cycle", "stack", "chart"];
 
 // Every icon a scene asks for, with where it was asked for.
+const partIcons = (at: string, parts: Part[]) =>
+  parts.flatMap((p) => p.shapes.flatMap((s) => (s.shape === "icon" ? [{ icon: s.name, where: `${at} part "${p.id}"` }] : [])));
 const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
   const at = `scene "${scene.id}"`;
   switch (scene.primitive) {
@@ -27,8 +30,8 @@ const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
     case "stack": return scene.layers.flatMap((l) => (l.icon ? [{ icon: l.icon, where: `${at} layer "${l.id}"` }] : []));
     case "compare": return scene.panels.flatMap((p) => (p.icon ? [{ icon: p.icon, where: `${at} panel "${p.id}"` }] : []));
     case "term-card": return scene.icon ? [{ icon: scene.icon, where: at }] : [];
-    case "illustration": return scene.parts.flatMap((p) => p.shapes.flatMap((s) => (s.shape === "icon" ? [{ icon: s.name, where: `${at} part "${p.id}"` }] : [])));
-    default: return [];
+    case "illustration": return partIcons(at, scene.parts);
+    default: return "drawing" in scene ? partIcons(at, scene.drawing?.parts ?? []) : [];
   }
 };
 
@@ -50,14 +53,24 @@ const boxFits = (shape: Shape, [x, y]: [number, number], label: string) => {
 };
 
 // Drawn parts: labels need a place on the canvas, and moves must name a drawn part (rotating needs a pivot).
-const checkIllustration = (scene: Scene, fail: (rule: string, message: string) => void) => {
+const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void) => {
   const where = `scene "${scene.id}"`;
-  const parts = scene.primitive === "illustration" ? scene.parts : [];
+  const drawing = "drawing" in scene ? scene.drawing : undefined;
+  if (drawing?.from !== undefined) {
+    const from = scenes.findIndex((s) => s.id === drawing.from);
+    if (from < 0 || from >= scenes.indexOf(scene) || scenes[from].primitive !== "illustration") {
+      fail("illustration", `${where}: drawing.from "${drawing.from}" must name an earlier illustration scene`);
+    }
+  }
+  const parts = drawingOf(scenes, scene).parts;
+  // Reused parts were checked in their own scene; only this scene's parts get the label and grid checks.
+  const own = new Set(scene.primitive === "illustration" ? scene.parts : (drawing?.parts ?? []));
   const seen = new Set<string>();
   for (const part of parts) {
     const at = `${where} part "${part.id}"`;
     if (seen.has(part.id)) fail("illustration", `${where}: part "${part.id}" is drawn twice; part ids must be unique`);
     seen.add(part.id);
+    if (!own.has(part)) continue;
     for (const shape of part.shapes) {
       if (shape.shape !== "grid") continue;
       const longest = shape.values.flat().map((v) => (v === null ? "" : String(v))).reduce((a, b) => (b.length > a.length ? b : a), "");
@@ -81,12 +94,12 @@ const checkIllustration = (scene: Scene, fail: (rule: string, message: string) =
   for (const [i, beat] of scene.beats.entries()) {
     const at = `${where} beat ${i + 1}`;
     for (const id of beat.show ?? []) {
-      if (scene.primitive !== "illustration") fail("illustration", `${at} shows "${id}", but only illustration scenes have parts to show`);
+      if (parts.length === 0) fail("illustration", `${at} shows "${id}", but only illustration scenes have parts to show (or give this scene a drawing)`);
       else if (!parts.some((p) => p.id === id)) fail("illustration", `${at} shows "${id}", which is not a drawn part`);
     }
     if (!beat.move) continue;
-    if (scene.primitive !== "illustration") {
-      fail("illustration", `${at} has a move, but only illustration scenes have parts to move`);
+    if (parts.length === 0) {
+      fail("illustration", `${at} has a move, but only illustration scenes have parts to move (or give this scene a drawing)`);
       continue;
     }
     for (const [id, move] of Object.entries(beat.move)) {
@@ -103,17 +116,20 @@ const mustCite = (scene: Scene) =>
 
 const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
+// Labels on a scene's own drawing parts (reused parts were counted in their own scene).
+const drawnLabels = (scene: Scene) => ("drawing" in scene ? (scene.drawing?.parts ?? []).flatMap((p) => (p.label ? [p.label] : [])) : []);
+
 // Every on-screen text element, each checked on its own (a diagram may show many short labels).
 const onScreenText = (scene: Scene): string[] => {
   switch (scene.primitive) {
-    case "title": return [scene.title];
+    case "title": return [scene.title, ...drawnLabels(scene)];
     case "term-card": return [scene.term, scene.gloss];
     case "flow-diagram": return scene.nodes.map((n) => n.label);
     case "compare": return scene.panels.map((p) => p.label);
     case "code": return []; // code is shown verbatim, not prose
-    case "prompt": return [scene.question, scene.answer];
-    case "quiz": return scene.items.flatMap((item) => [item.question, item.answer]);
-    case "recap": return scene.points;
+    case "prompt": return [scene.question, scene.answer, ...drawnLabels(scene)];
+    case "quiz": return [...scene.items.flatMap((item) => [item.question, item.answer]), ...drawnLabels(scene)];
+    case "recap": return [...scene.points, ...drawnLabels(scene)];
     case "illustration": return scene.parts.flatMap((p) => (p.label ? [p.label] : []));
     case "cycle": return scene.nodes.map((n) => n.label);
     case "stack": return scene.layers.map((l) => l.label);
@@ -121,7 +137,7 @@ const onScreenText = (scene: Scene): string[] => {
   }
 };
 
-const highlightTargets = (scene: Scene): string[] => {
+const highlightTargets = (scenes: Scene[], scene: Scene): string[] => {
   switch (scene.primitive) {
     case "flow-diagram":
     case "cycle": return scene.nodes.map((n) => n.id);
@@ -129,8 +145,7 @@ const highlightTargets = (scene: Scene): string[] => {
     case "chart": return scene.points.map((p) => p.id);
     case "compare": return scene.panels.map((p) => p.id);
     case "code": return scene.code.split("\n").map((_, i) => String(i + 1));
-    case "illustration": return scene.parts.map((p) => p.id);
-    default: return [];
+    default: return drawingOf(scenes, scene).parts.map((p) => p.id);
   }
 };
 
@@ -173,7 +188,7 @@ export const validate = (input: unknown): string[] => {
     for (const { icon, where: iconAt } of iconsIn(scene)) {
       if (!iconBody(icon)) fail("icons", `"${icon}" in ${iconAt} is not a Lucide icon name (see lucide.dev/icons)`);
     }
-    checkIllustration(scene, fail);
+    checkIllustration(scenes, scene, fail);
     if (scene.primitive === "quiz" && scene.beats.length !== 2 * scene.items.length) {
       fail("quiz", `${where} has ${scene.beats.length} beats for ${scene.items.length} items; give each item an ask beat and an answer beat`);
     }
@@ -185,7 +200,7 @@ export const validate = (input: unknown): string[] => {
       }
     }
 
-    const targets = highlightTargets(scene);
+    const targets = highlightTargets(scenes, scene);
     if (scene.primitive === "flow-diagram") {
       for (const end of scene.edges.flat()) {
         if (!targets.includes(end)) fail("references", `${where}: edge points at "${end}", which is not a node`);

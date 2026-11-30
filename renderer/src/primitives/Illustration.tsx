@@ -2,7 +2,7 @@ import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { SAFE_AREA, layoutGrid, shadeColors } from "../layout.ts";
 import { HOME, enter, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { iconBody } from "../icons.ts";
-import { beatAt, type Hue, type Paint, type Scene, type Shape } from "../storyboard.ts";
+import { beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 type IllustrationScene = Extract<Scene, { primitive: "illustration" }>;
@@ -61,16 +61,17 @@ const ShapeEl: React.FC<{ shape: Shape; stroke: string; paint: (p: Paint) => str
 // turn accent (signaling); labels sit on their parts and travel with them (spatial contiguity).
 // A beat's `move` slides or turns parts from the boundary frame, as the narration describes it
 // (representational animation, Höffler & Leutner 2007).
-export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) => {
+// `base` is where reused parts start: an earlier scene's drawing as it ended (drawingOf in motion.ts).
+export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose> }> = ({ parts, beats, base = {} }) => {
   const frame = useCurrentFrame();
-  const { focus, readable, since } = useHighlight(scene.beats);
-  const { index } = beatAt(scene.beats, frame);
-  const [before, after] = [posesAt(scene.beats, index - 1), posesAt(scene.beats, index)];
+  const { focus, readable, since } = useHighlight(beats);
+  const { index } = beatAt(beats, frame);
+  const [before, after] = [posesAt(beats, index - 1), posesAt(beats, index)];
   const t = settle(since);
-  const opacity = partOpacity(scene.beats, index, since);
+  const opacity = partOpacity(beats, index, since);
   const poseOf = (id: string): Pose => {
-    const [a, b] = [before[id] ?? HOME, after[id] ?? HOME];
-    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, rotate: a.rotate + (b.rotate - a.rotate) * t };
+    const [a, b, o] = [before[id] ?? HOME, after[id] ?? HOME, base[id] ?? HOME];
+    return { x: o.x + a.x + (b.x - a.x) * t, y: o.y + a.y + (b.y - a.y) * t, rotate: o.rotate + a.rotate + (b.rotate - a.rotate) * t };
   };
 
   return (
@@ -81,7 +82,7 @@ export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) 
         height={SAFE_AREA.height}
         viewBox={`0 0 ${SAFE_AREA.width} ${SAFE_AREA.height}`}
       >
-        {scene.parts.map((part) => {
+        {parts.map((part) => {
           const paint = paintFor(part.color);
           return (
             <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
@@ -95,7 +96,7 @@ export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) 
           );
         })}
       </svg>
-      {scene.parts.map((part) => {
+      {parts.map((part) => {
         if (!part.label || !part.labelAt) return null;
         const pose = poseOf(part.id);
         const color = interpolateColors(focus(part.id), [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]), theme.accent]);
@@ -125,3 +126,5 @@ export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) 
     </AbsoluteFill>
   );
 };
+
+export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) => <Canvas parts={scene.parts} beats={scene.beats} />;

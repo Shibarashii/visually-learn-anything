@@ -470,3 +470,58 @@ test("grid: a label placed inside the grid must fit, like any closed shape", () 
   scene(board, "mechanism").parts[0].label = "A very long label inside";
   assert.match(errorsFor(board, "illustration")[0], /doesn't fit/);
 });
+
+// Hook, prompt, recap and quiz scenes can keep the picture on screen (T12b).
+const withDrawing = () => {
+  const board = withGrid();
+  scene(board, "predict").drawing = {
+    from: "mechanism",
+    parts: [{ id: "answer", label: "One column left", labelAt: [700, 800], shapes: [{ shape: "rect", x: 450, y: 760, width: 500, height: 80 }] }],
+  };
+  scene(board, "predict").beats[1].show = ["answer"];
+  scene(board, "predict").beats[1].highlight = "answer";
+  scene(board, "recap").drawing = { from: "mechanism" };
+  scene(board, "recap").beats[0].highlight = "image";
+  return board;
+};
+
+test("drawing: a prompt and recap that reuse an earlier drawing, with an answer part, pass", () => {
+  assert.deepEqual(validate(withDrawing()), []);
+});
+
+test("drawing: from must name an earlier illustration scene", () => {
+  for (const from of ["quiz", "key-terms", "nowhere"]) {
+    const board = withDrawing();
+    scene(board, "predict").drawing.from = from;
+    assert.match(errorsFor(board, "illustration").join("\n"), new RegExp(`scene "predict".*"${from}".*earlier illustration`), from);
+  }
+});
+
+test("drawing: a hook can draw its own parts, since nothing has been drawn yet", () => {
+  const board = withDrawing();
+  scene(board, "hook").drawing = { parts: [{ id: "cat", shapes: [{ shape: "icon", name: "cat", x: 700, y: 300, size: 200 }] }] };
+  scene(board, "hook").beats[0].highlight = "cat";
+  assert.deepEqual(validate(board), []);
+});
+
+test("drawing: shows and highlights must name a drawing part, and new parts can't reuse an id", () => {
+  const board = withDrawing();
+  scene(board, "predict").beats[1].show = ["ghost"];
+  scene(board, "predict").drawing.parts[0].id = "image";
+  scene(board, "predict").beats[1].highlight = "image";
+  const errors = errorsFor(board, "illustration").join("\n");
+  assert.match(errors, /"ghost", which is not a drawn part/);
+  assert.match(errors, /part "image" is drawn twice/);
+});
+
+test("drawing: needs a from or parts", () => {
+  const board = withDrawing();
+  scene(board, "recap").drawing = {};
+  assert.match(errorsFor(board, "schema").join("\n"), /drawing/);
+});
+
+test("drawing: labels on a scene's own drawing parts count as on-screen text", () => {
+  const board = withDrawing();
+  scene(board, "predict").drawing.parts[0].label = "one two three four five six seven eight nine ten eleven twelve thirteen";
+  assert.equal(errorsFor(board, "on-screen-words").length, 1);
+});

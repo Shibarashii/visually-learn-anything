@@ -2,6 +2,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { enter, pauseLeft } from "../motion.ts";
 import { beatAt, type Beat, type Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
+import { WithDrawing } from "./WithDrawing.tsx";
 
 type PromptScene = Extract<Scene, { primitive: "prompt" }>;
 
@@ -24,12 +25,36 @@ export const PauseCue: React.FC<{ beat: Beat; startFrame: number }> = ({ beat, s
   );
 };
 
+// The question, then the pause cue or the answer, compact enough for the band above a drawing.
+export const BandAsk: React.FC<{ question: string; answer: string | undefined; beat: Beat; startFrame: number }> = ({ question, answer, beat, startFrame }) => {
+  const frame = useCurrentFrame();
+  return (
+    <>
+      <div style={{ color: theme.text, fontSize: 64, fontWeight: 700, lineHeight: 1.1, ...(answer ? {} : enter(frame - startFrame + 1)) }}>{question}</div>
+      <div style={{ height: 80, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {answer ? (
+          <div style={{ color: theme.accent, fontSize: 56, fontWeight: 600, ...enter(frame - startFrame + 1) }}>{answer}</div>
+        ) : (
+          <div style={{ transform: "scale(0.55)" }}><PauseCue beat={beat} startFrame={startFrame} /></div>
+        )}
+      </div>
+    </>
+  );
+};
+
 // Pause and predict (generative activity): the question stays up while the learner thinks, then the
 // last beat shows the answer as the narration gives it (feedback), as in the quiz.
-export const Prompt: React.FC<{ scene: PromptScene }> = ({ scene }) => {
+export const Prompt: React.FC<{ scenes: Scene[]; scene: PromptScene }> = ({ scenes, scene }) => {
   const frame = useCurrentFrame();
   const { index, startFrame } = beatAt(scene.beats, frame);
   const revealed = scene.beats.length > 1 && index === scene.beats.length - 1;
+  if (scene.drawing) {
+    return (
+      <WithDrawing scenes={scenes} scene={scene}>
+        <BandAsk question={scene.question} answer={revealed ? scene.answer : undefined} beat={scene.beats[index]} startFrame={startFrame} />
+      </WithDrawing>
+    );
+  }
   return (
     <AbsoluteFill
       style={{

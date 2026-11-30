@@ -15,14 +15,14 @@ import { TermCard } from "./primitives/TermCard.tsx";
 import { Title } from "./primitives/Title.tsx";
 import { theme } from "./theme.ts";
 
-const Primitive: React.FC<{ scene: Scene }> = ({ scene }) => {
+const Primitive: React.FC<{ scenes: Scene[]; scene: Scene }> = ({ scenes, scene }) => {
   switch (scene.primitive) {
-    case "title": return <Title title={scene.title} />;
+    case "title": return <Title scenes={scenes} scene={scene} />;
     case "term-card": return <TermCard scene={scene} />;
     case "flow-diagram": return <FlowDiagram scene={scene} />;
-    case "prompt": return <Prompt scene={scene} />;
-    case "quiz": return <Quiz scene={scene} />;
-    case "recap": return <Recap scene={scene} />;
+    case "prompt": return <Prompt scenes={scenes} scene={scene} />;
+    case "quiz": return <Quiz scenes={scenes} scene={scene} />;
+    case "recap": return <Recap scenes={scenes} scene={scene} />;
     case "compare": return <Compare scene={scene} />;
     case "code": return <Code scene={scene} />;
     case "illustration": return <Illustration scene={scene} />;
@@ -37,7 +37,7 @@ export const Lesson: React.FC<Storyboard> = ({ video }) => (
     <Series>
       {video.scenes.map((scene) => (
         <Series.Sequence key={scene.id} name={scene.id} durationInFrames={sceneFrames(scene)}>
-          <Primitive scene={scene} />
+          <Primitive scenes={video.scenes} scene={scene} />
           <Series>
             {scene.beats.map((beat, i) => (
               <Series.Sequence key={i} name={`${scene.id}-${i + 1}`} durationInFrames={beatFrames(beat)}>
