@@ -29,7 +29,7 @@ The hard limits are 6:00 overall and 60 s per scene. Estimate 150 words of narra
 |---|---|---|---|
 | 1 | `hook` | `title` | The problem this thing solves, as a question the learner wants answered. Preview what's coming |
 | 2 | `activation` | `compare` or `title` | Connect to something the learner already knows: an everyday analogy |
-| 3 | `key-terms` | `term-card` | One new term the mechanism depends on (pre-training). **Skip for experts** |
+| 3 | `key-terms` | `illustration` or `term-card` | One new term the mechanism depends on (pre-training). If the term names a thing with parts or a shape (a packet, a cell, a pin), draw it and label its parts, and `move` parts if the term is about a change (data split into packets). Use `term-card` only for abstract terms. **Skip for experts** |
 | 4 | `demonstration` | a graphic: `flow-diagram`, `cycle`, `stack`, `illustration`, `chart`, `compare`, `code` | The mechanism, step by step, one highlight per beat. Split a long mechanism into 2 demonstration scenes rather than one over 60 s |
 | 5 | `application` | `prompt` | "Pause and predict": a question the learner can now reason about, with `pauseSeconds`, then a beat that answers it |
 | 6 | `integration` | `recap` | 2–4 short points, in the order taught |

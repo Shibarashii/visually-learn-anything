@@ -39,7 +39,7 @@ These set `lesson.learner` and shape everything after:
 - **Gist:** 2–3 minutes, Understand objectives only.
 - **Use:** 4–6 minutes, Understand and Apply objectives, with a worked example in the demonstration.
 - **Expert:** no key-terms scene, since pre-training doesn't help experts (the validator enforces this). Use denser narration and go deeper.
-- **None or some:** a key-terms scene before the mechanism.
+- **None or some:** a key-terms scene before the mechanism. Draw the term when it has parts or a shape; a text card only labels it.
 
 ## 2. Research
 
@@ -82,14 +82,16 @@ Write `vla-out/<slug>/storyboard.json`.
 
 | The concept is… | Use |
 |---|---|
-| Steps or data moving through parts | `flow-diagram`, 3–4 nodes. Highlight each node as the narration reaches it; a token travels the arrow. With 5 or more, the arrows get too short to see the token, so split the steps across two scenes |
+| Steps with no real layout (a process, a pipeline of software stages) | `flow-diagram`, 3–4 nodes. Highlight each node as the narration reaches it; a token travels the arrow. With 5 or more, the arrows get too short to see the token, so split the steps across two scenes |
 | A loop that repeats | `cycle`, 3–6 nodes |
 | Layers built on each other | `stack`, 2–6 layers |
 | Two options or states side by side | `compare` |
 | Numbers to compare, from a source | `chart` (`bar`, or `line` for a sequence). Keep `unit` short (`%`, `ms`, `billion`), and say what the numbers measure in the narration |
 | A physical thing, or a change in one (a valve opens, a piston moves) | `illustration`: draw it, and `move` the part the narration describes |
+| Anything with a layout in space: a network, a map, a route, things at different places | `illustration`: draw the layout as it is (several linked routers with more than one path, not a row of boxes), and `move` the thing that travels, one hop per beat |
 | Code the learner will read or type | `code`, 12 lines at most |
 
+- **Prefer a drawing.** Before choosing `flow-diagram`, ask whether the topic has a shape, a place or a physical part. If it does, draw it. A video whose only graphics are boxes and arrows is a sign you skipped this.
 - **Icons:** add `icon` (a Lucide name, see lucide.dev/icons) only when a label names a concrete thing with a recognisable look, such as a database, a document, a person or a browser. Skip icons for abstractions. The validator rejects unknown names.
 - **Illustrations:** simple line drawings, never detailed or realistic.
   - The canvas is 1600×880. Shapes use SVG attribute names; colours are `none`, `surface`, `fill`, `line` or `text`.

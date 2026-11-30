@@ -33,7 +33,7 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
 
 **The foundation: the multimedia principle** (d = 1.35 across 13 comparisons; Mayer 2023, pp. 143–144). People learn more deeply from words and graphics than from words alone, and the strongest examples are narrated animations of how something works. The 13 principles below are about *how* to combine words and graphics. Rules (added 2026-11-29, enforced from T7b):
 - Every `demonstration` scene uses a graphic primitive (`flow-diagram`, `compare`, `code`, `illustration`, `cycle`, `stack` or `chart`), never just a title. Checked by the validator.
-- When the concept is a physical thing, or a change in one (a valve opening, a piston pushing air), draw it as an `illustration` rather than boxing it. Draw it simply (Butcher 2006), and move the part the narration describes (Höffler & Leutner 2007). Checked by Claude's self-review of `scripts/stills.ts` output. *(Added 2026-11-29, enforced from T7c.)*
+- When the concept is a physical thing, or a change in one (a valve opening, a piston pushing air), draw it as an `illustration` rather than boxing it. The same holds for anything with a spatial layout: a network, a map, a route, things at different places. Draw the layout (routers linked on several paths, not a row of boxes) and move the thing that travels (a packet hopping between routers). Draw it simply (Butcher 2006), and move the part the narration describes (Höffler & Leutner 2007). Flow diagrams are for steps with no real layout. Checked by Claude's self-review of `scripts/stills.ts` output. *(Added 2026-11-29, enforced from T7c; widened to spatial layouts 2026-11-30 after a run boxed the internet into a row.)*
 - Graphics show the content: what a thing looks like (icons), how parts relate (diagrams), or how something changes (motion along a diagram). They never decorate (coherence). Checked by Claude's self-review.
 
 | Principle (d) | Rule in this product | Enforced by |
@@ -82,7 +82,7 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
 **Default scene structure, following Merrill:**
 1. Hook: the problem this system solves (problem-centred).
 2. Activation: connect to something the learner already knows.
-3. Key terms: pre-training. Skipped for experts.
+3. Key terms: pre-training. Skipped for experts. A term that names a thing with a structure (a packet with a header and payload, a pin stack) is drawn as an `illustration` with its parts labelled, by the drawing rule above; `term-card` is for abstract terms.
 4. Mechanism: demonstration, step by step.
 5. Pause and predict: application.
 6. Recap and recall questions: integration.

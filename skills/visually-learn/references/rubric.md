@@ -6,7 +6,7 @@ Every rule comes from the sources in the project spec (`claude/SPEC.md`, "Design
 
 - [ ] **Accuracy:** every factual beat says only what its cited source says. Re-read the source when unsure.
 - [ ] **Coherence:** no seductive details (interesting but irrelevant facts), no decorative graphics, no background music.
-- [ ] **Graphics show the content:** each demonstration uses the graphic that fits (see the table in SKILL.md step 4). Physical things and changes in them are drawn and moved, not boxed.
+- [ ] **Graphics show the content:** each demonstration uses the graphic that fits (see the table in SKILL.md step 4). Physical things, spatial layouts (networks, maps, routes) and changes in them are drawn and moved, not boxed.
 - [ ] **Icons are concrete:** each icon names a thing with a recognisable look, and labels for abstractions have no icon.
 - [ ] **Drawings are simple:** line drawings with only the parts the narration needs, labelled on the part.
 - [ ] **Signaling:** the hook or activation previews what's coming; narration uses pointer words; each beat highlights the one thing it's talking about.
