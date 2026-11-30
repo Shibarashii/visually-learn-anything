@@ -1,0 +1,257 @@
+{
+  "lesson": {
+    "topic": "Colour coding and icons in drawings",
+    "learner": {
+      "prior": "none",
+      "goal": "gist"
+    },
+    "objectives": [
+      "Preview colour-coded parts, icons inside drawings and coloured diagram boxes"
+    ],
+    "sources": [
+      {
+        "id": "rfc9293",
+        "title": "RFC 9293: Transmission Control Protocol",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293"
+      }
+    ]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "handshake",
+        "role": "demonstration",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "client",
+            "color": "teal",
+            "label": "Client",
+            "labelAt": [
+              150,
+              640
+            ],
+            "shapes": [
+              {
+                "shape": "icon",
+                "name": "laptop",
+                "x": 50,
+                "y": 340,
+                "size": 200
+              }
+            ]
+          },
+          {
+            "id": "server",
+            "color": "violet",
+            "label": "Server",
+            "labelAt": [
+              1450,
+              640
+            ],
+            "shapes": [
+              {
+                "shape": "icon",
+                "name": "server",
+                "x": 1350,
+                "y": 340,
+                "size": 200
+              }
+            ]
+          },
+          {
+            "id": "syn-lane",
+            "color": "teal",
+            "label": "SYN, seq 100",
+            "labelAt": [
+              800,
+              355
+            ],
+            "shapes": [
+              {
+                "shape": "line",
+                "x1": 300,
+                "y1": 400,
+                "x2": 1300,
+                "y2": 400,
+                "stroke": "line"
+              }
+            ]
+          },
+          {
+            "id": "synack-lane",
+            "color": "violet",
+            "label": "SYN-ACK, ack 101",
+            "labelAt": [
+              800,
+              495
+            ],
+            "shapes": [
+              {
+                "shape": "line",
+                "x1": 300,
+                "y1": 540,
+                "x2": 1300,
+                "y2": 540,
+                "stroke": "line"
+              }
+            ]
+          },
+          {
+            "id": "ack-lane",
+            "color": "teal",
+            "label": "ACK, ack 301",
+            "labelAt": [
+              800,
+              635
+            ],
+            "shapes": [
+              {
+                "shape": "line",
+                "x1": 300,
+                "y1": 680,
+                "x2": 1300,
+                "y2": 680,
+                "stroke": "line"
+              }
+            ]
+          },
+          {
+            "id": "syn",
+            "color": "teal",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 310,
+                "y": 380,
+                "width": 110,
+                "height": 40,
+                "rx": 8,
+                "fill": "fill",
+                "stroke": "text"
+              }
+            ]
+          },
+          {
+            "id": "synack",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 1180,
+                "y": 520,
+                "width": 110,
+                "height": 40,
+                "rx": 8,
+                "fill": "fill",
+                "stroke": "text"
+              }
+            ]
+          },
+          {
+            "id": "ack",
+            "color": "teal",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 310,
+                "y": 660,
+                "width": 110,
+                "height": 40,
+                "rx": 8,
+                "fill": "fill",
+                "stroke": "text"
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "Your laptop is the client, and it wants to talk to a server.",
+            "highlight": "client",
+            "sources": [
+              "rfc9293"
+            ]
+          },
+          {
+            "narration": "First, the client sends a SYN, starting its count at one hundred.",
+            "highlight": "syn-lane",
+            "move": {
+              "syn": {
+                "x": 870
+              }
+            },
+            "sources": [
+              "rfc9293"
+            ]
+          },
+          {
+            "narration": "The server answers with a SYN-ACK, expecting one hundred and one next.",
+            "highlight": "synack-lane",
+            "move": {
+              "synack": {
+                "x": -870
+              }
+            },
+            "sources": [
+              "rfc9293"
+            ]
+          },
+          {
+            "narration": "Finally, the client's ACK completes the handshake.",
+            "highlight": "ack-lane",
+            "move": {
+              "ack": {
+                "x": 870
+              }
+            },
+            "sources": [
+              "rfc9293"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "layers",
+        "role": "demonstration",
+        "primitive": "stack",
+        "layers": [
+          {
+            "id": "app",
+            "label": "Application",
+            "icon": "globe",
+            "color": "orange"
+          },
+          {
+            "id": "transport",
+            "label": "Transport (TCP)",
+            "icon": "arrow-left-right",
+            "color": "teal"
+          },
+          {
+            "id": "internet",
+            "label": "Internet (IP)",
+            "icon": "network",
+            "color": "violet"
+          }
+        ],
+        "beats": [
+          {
+            "narration": "TCP sits in the transport layer.",
+            "highlight": "transport",
+            "sources": [
+              "rfc9293"
+            ]
+          },
+          {
+            "narration": "Below it, IP carries each segment.",
+            "highlight": "internet",
+            "sources": [
+              "rfc9293"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

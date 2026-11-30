@@ -1,16 +1,28 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { SAFE_AREA } from "../layout.ts";
 import { HOME, enter, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
-import { beatAt, type Paint, type Scene, type Shape } from "../storyboard.ts";
+import { iconBody } from "../icons.ts";
+import { beatAt, type Hue, type Paint, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 type IllustrationScene = Extract<Scene, { primitive: "illustration" }>;
 
-const PAINT: Record<Paint, string> = { none: "none", surface: theme.surface, fill: theme.fill, line: theme.line, text: theme.text };
+// Theme colours by name. A coloured part draws its lines and text in its hue's ink and fills in its tint,
+// so the whole part reads as one colour-coded thing (Ozcelik et al. 2009).
+const paintFor = (hue: Hue | undefined) => (paint: Paint): string => {
+  const c = hue ? theme.palette[hue] : undefined;
+  return { none: "none", surface: theme.surface, fill: c?.tint ?? theme.fill, line: c?.ink ?? theme.line, text: c?.ink ?? theme.text }[paint];
+};
 
 // One element per shape, built only from the schema's fields (never markup from the storyboard).
-const ShapeEl: React.FC<{ shape: Shape; stroke: string }> = ({ shape, stroke }) => {
-  const style = { fill: PAINT[shape.fill ?? "none"], stroke, strokeWidth: shape.strokeWidth ?? 4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+// An icon's SVG body comes from the pinned Lucide package, never from the storyboard.
+const ShapeEl: React.FC<{ shape: Shape; stroke: string; paint: (p: Paint) => string }> = ({ shape, stroke, paint }) => {
+  if (shape.shape === "icon") {
+    // Lucide draws at stroke-width 2 on a 24-unit grid; rescale so the outline keeps one width at any size (6px default: thinner shrinks Lucide's dots to specks).
+    const body = iconBody(shape.name)?.replaceAll('stroke-width="2"', `stroke-width="${((shape.strokeWidth ?? 6) * 24) / shape.size}"`);
+    return body ? <svg x={shape.x} y={shape.y} width={shape.size} height={shape.size} viewBox="0 0 24 24" style={{ color: stroke }} dangerouslySetInnerHTML={{ __html: body }} /> : null;
+  }
+  const style = { fill: paint(shape.fill ?? "none"), stroke, strokeWidth: shape.strokeWidth ?? 4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (shape.shape) {
     case "rect": return <rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} rx={shape.rx} {...style} />;
     case "circle": return <circle cx={shape.cx} cy={shape.cy} r={shape.r} {...style} />;
@@ -45,20 +57,23 @@ export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) 
         height={SAFE_AREA.height}
         viewBox={`0 0 ${SAFE_AREA.width} ${SAFE_AREA.height}`}
       >
-        {scene.parts.map((part) => (
-          <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)}>
-            {part.shapes.map((shape, i) => {
-              const base = PAINT[shape.stroke ?? "text"];
-              const stroke = base === "none" ? base : interpolateColors(focus(part.id), [0, 1], [base, theme.accent]);
-              return <ShapeEl key={i} shape={shape} stroke={stroke} />;
-            })}
-          </g>
-        ))}
+        {scene.parts.map((part) => {
+          const paint = paintFor(part.color);
+          return (
+            <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)}>
+              {part.shapes.map((shape, i) => {
+                const base = paint(shape.stroke ?? "text");
+                const stroke = base === "none" ? base : interpolateColors(focus(part.id), [0, 1], [base, theme.accent]);
+                return <ShapeEl key={i} shape={shape} stroke={stroke} paint={paint} />;
+              })}
+            </g>
+          );
+        })}
       </svg>
       {scene.parts.map((part) => {
         if (!part.label || !part.labelAt) return null;
         const pose = poseOf(part.id);
-        const color = interpolateColors(focus(part.id), [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, theme.text]), theme.accent]);
+        const color = interpolateColors(focus(part.id), [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]), theme.accent]);
         return (
           <div
             key={part.id}

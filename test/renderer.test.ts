@@ -329,3 +329,15 @@ test("the pause bar drains over the pause, and a beat without a pause shows it e
   assert.equal(pauseLeft(paused, 100, 220), 0);
   assert.equal(pauseLeft({ narration: "no pause here" }, 100, 110), 0);
 });
+
+test("every palette hue keeps text contrast on the page and stroke contrast on its own tint", () => {
+  for (const [name, { ink, tint }] of Object.entries(theme.palette)) {
+    for (const bg of [theme.background, theme.surface]) {
+      assert.ok(contrast(ink, bg) >= 4.5, `${name} ${ink} on ${bg} is ${contrast(ink, bg).toFixed(2)}:1`);
+    }
+    assert.ok(contrast(ink, tint) >= 3, `${name} ${ink} on its tint ${tint} is ${contrast(ink, tint).toFixed(2)}:1`);
+    for (const fg of [theme.line, theme.accent]) {
+      assert.ok(contrast(fg, tint) >= 3, `${fg} on ${name}'s tint ${tint} is ${contrast(fg, tint).toFixed(2)}:1`);
+    }
+  }
+});

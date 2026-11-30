@@ -350,3 +350,23 @@ test("schema: a chart needs 2 to 8 points", () => {
     assert.match(errorsFor(board, "schema")[0], /points/, `${count} points`);
   }
 });
+
+test("colour: parts, nodes, layers and panels may take a palette hue, and icons may sit inside drawings", () => {
+  const board = withPump();
+  const pump = scene(board, "mechanism");
+  pump.parts[1].color = "orange";
+  pump.parts.push({ id: "server", color: "teal", shapes: [{ shape: "icon", name: "server", x: 1200, y: 300, size: 160 }] });
+  assert.deepEqual(validate(board), []);
+});
+
+test("colour: a hue outside the palette fails the schema", () => {
+  const board = validStoryboard();
+  scene(board, "mechanism").nodes[1].color = "pink";
+  assert.match(errorsFor(board, "schema").join("\n"), /color/);
+});
+
+test("icons: an icon drawn inside an illustration is checked, naming the scene and part", () => {
+  const board = withPump();
+  scene(board, "mechanism").parts[0].shapes.push({ shape: "icon", name: "servr", x: 0, y: 0, size: 100 });
+  assert.match(errorsFor(board, "icons").join("\n"), /"servr".*scene "mechanism" part "cylinder"/);
+});

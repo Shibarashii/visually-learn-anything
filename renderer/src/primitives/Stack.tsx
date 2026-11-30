@@ -35,7 +35,7 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
               gap: ICON_GAP,
               padding: `0 ${LABEL_PADDING}px`,
               borderRadius: 20,
-              border: `4px solid ${interpolateColors(focus(layer.id), [0, 1], [theme.line, theme.accent])}`,
+              border: `4px solid ${interpolateColors(focus(layer.id), [0, 1], [layer.color ? theme.palette[layer.color].ink : theme.line, theme.accent])}`,
               backgroundColor: theme.surface,
               color: labelColor,
               fontFamily: theme.font,
@@ -45,7 +45,7 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
               textAlign: "center",
             }}
           >
-            {layer.icon && iconSize ? <Icon name={layer.icon} size={iconSize} color={interpolateColors(focus(layer.id), [0, 1], [labelColor, theme.accent])} /> : null}
+            {layer.icon && iconSize ? <Icon name={layer.icon} size={iconSize} color={interpolateColors(focus(layer.id), [0, 1], [layer.color ? theme.palette[layer.color].ink : labelColor, theme.accent])} /> : null}
             <div>{layer.label}</div>
           </div>
         );

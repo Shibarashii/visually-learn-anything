@@ -28,7 +28,7 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
             justifyContent: "center",
             padding: 56,
             borderRadius: 28,
-            border: `6px solid ${interpolateColors(focus(panel.id), [0, 1], [theme.line, theme.accent])}`,
+            border: `6px solid ${interpolateColors(focus(panel.id), [0, 1], [panel.color ? theme.palette[panel.color].ink : theme.line, theme.accent])}`,
             backgroundColor: theme.surface,
             color: labelColor,
             fontFamily: theme.font,
@@ -38,7 +38,7 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
             textAlign: "center",
           }}
         >
-          {panel.icon ? <Icon name={panel.icon} size={144} color={interpolateColors(focus(panel.id), [0, 1], [labelColor, theme.accent])} /> : null}
+          {panel.icon ? <Icon name={panel.icon} size={144} color={interpolateColors(focus(panel.id), [0, 1], [panel.color ? theme.palette[panel.color].ink : labelColor, theme.accent])} /> : null}
           <div>{panel.label}</div>
         </div>
         );

@@ -37,7 +37,7 @@ export const Cycle: React.FC<{ scene: CycleScene }> = ({ scene }) => {
         {token ? <circle cx={token.x} cy={token.y} r={TOKEN_RADIUS} fill={theme.accent} opacity={1 - settle(since - SETTLE_FRAMES)} /> : null}
       </svg>
       {scene.nodes.map((node) => (
-        <NodeBox key={node.id} box={layout.boxes[node.id]} label={node.label} icon={node.icon} iconSize={layout.iconSize} fontSize={layout.fontSize} focus={focus(node.id)} readable={readable(node.id)} />
+        <NodeBox key={node.id} box={layout.boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={layout.iconSize} fontSize={layout.fontSize} focus={focus(node.id)} readable={readable(node.id)} />
       ))}
     </AbsoluteFill>
   );

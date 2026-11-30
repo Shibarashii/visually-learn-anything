@@ -26,6 +26,7 @@ const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
     case "stack": return scene.layers.flatMap((l) => (l.icon ? [{ icon: l.icon, where: `${at} layer "${l.id}"` }] : []));
     case "compare": return scene.panels.flatMap((p) => (p.icon ? [{ icon: p.icon, where: `${at} panel "${p.id}"` }] : []));
     case "term-card": return scene.icon ? [{ icon: scene.icon, where: at }] : [];
+    case "illustration": return scene.parts.flatMap((p) => p.shapes.flatMap((s) => (s.shape === "icon" ? [{ icon: s.name, where: `${at} part "${p.id}"` }] : [])));
     default: return [];
   }
 };
