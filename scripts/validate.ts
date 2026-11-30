@@ -5,8 +5,8 @@
 import { readFileSync } from "node:fs";
 import { iconBody } from "../renderer/src/icons.ts";
 import { MIN_GRID_FONT, SAFE_AREA, gridFontSize } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { drawingOf } from "../renderer/src/motion.ts";
+import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { SETTLE_FRAMES, drawingOf } from "../renderer/src/motion.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
@@ -92,20 +92,28 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
     }
   }
   for (const [i, beat] of scene.beats.entries()) {
-    const at = `${where} beat ${i + 1}`;
-    for (const id of beat.show ?? []) {
-      if (parts.length === 0) fail("illustration", `${at} shows "${id}", but only illustration scenes have parts to show (or give this scene a drawing)`);
-      else if (!parts.some((p) => p.id === id)) fail("illustration", `${at} shows "${id}", which is not a drawn part`);
+    const steps = beat.steps ?? [];
+    // Each step settles before the next starts, or the motion blurs into a jump.
+    if (steps.length && beatSeconds(beat) / (steps.length + 1) < SETTLE_FRAMES / FPS) {
+      fail("illustration", `${where} beat ${i + 1} has ${steps.length} steps, under ${SETTLE_FRAMES / FPS} s each; give it longer narration or split it across beats`);
     }
-    if (!beat.move) continue;
-    if (parts.length === 0) {
-      fail("illustration", `${at} has a move, but only illustration scenes have parts to move (or give this scene a drawing)`);
-      continue;
-    }
-    for (const [id, move] of Object.entries(beat.move)) {
-      const part = parts.find((p) => p.id === id);
-      if (!part) fail("illustration", `${at} moves "${id}", which is not a drawn part`);
-      else if (move.rotate !== undefined && !part.pivot) fail("illustration", `${at} rotates part "${id}", which needs a pivot to turn around`);
+    // The beat's own shows and moves, then each step's, must name drawn parts.
+    for (const [j, change] of [beat, ...steps].entries()) {
+      const at = `${where} beat ${i + 1}` + (j ? ` step ${j}` : "");
+      for (const id of change.show ?? []) {
+        if (parts.length === 0) fail("illustration", `${at} shows "${id}", but only illustration scenes have parts to show (or give this scene a drawing)`);
+        else if (!parts.some((p) => p.id === id)) fail("illustration", `${at} shows "${id}", which is not a drawn part`);
+      }
+      if (!change.move) continue;
+      if (parts.length === 0) {
+        fail("illustration", `${at} has a move, but only illustration scenes have parts to move (or give this scene a drawing)`);
+        continue;
+      }
+      for (const [id, move] of Object.entries(change.move)) {
+        const part = parts.find((p) => p.id === id);
+        if (!part) fail("illustration", `${at} moves "${id}", which is not a drawn part`);
+        else if (move.rotate !== undefined && !part.pivot) fail("illustration", `${at} rotates part "${id}", which needs a pivot to turn around`);
+      }
     }
   }
 };

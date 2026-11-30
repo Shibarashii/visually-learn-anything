@@ -299,12 +299,13 @@ Goal (agreed 2026-11-30): one CNN video that clearly feels like great teaching, 
     - The magnifier analogy doesn't come across without narration.
     - The filter's rows aren't lined up with the pixels; the recap mentions "layers" when only one was shown.
 
-- [ ] **T12d: Turn what worked into the skill**
-  - Description: Write the first pattern file, `skills/visually-learn/references/patterns/grid-arithmetic.md` (when to use it, when not to, the beat recipe, a short model scene drawn from T12c). Add the "one example, told well" guidance to SKILL.md and the rubric, with a short table pointing to pattern files. Add the mute-test step: a subagent sees only the stills and must explain the mechanism.
+- [x] **T12d: Turn what worked into the skill**
+  - Description: Write the first pattern file, `skills/visually-learn/references/patterns/grid-arithmetic.md` (when to use it, when not to, the beat recipe, a short model scene drawn from T12c). Add the "one example, told well" guidance to SKILL.md and the rubric, with a short table pointing to pattern files. Add the mute-test step: a subagent sees only the stills and must explain the mechanism. Add a beat's `steps` (approved 2026-11-30; SPEC → Conventions) so a mechanism can run one step at a time within one beat, and fold the T12c flaws into the guidance.
   - Acceptance: SKILL.md stays under about 1,900 words; the pattern file is loaded only when needed.
   - Verify: a fresh headless CNN run, compared with the T12c video and with the first CNN run.
   - Files: `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/`
   - Size: M · Depends on: T12c
+  - Done 2026-11-30: beat `steps` (schema, renderer, validator, tests), `references/patterns/grid-arithmetic.md`, a "Tell it on one example" block and a mute-test step in SKILL.md (1,906 words), and five rubric items. The CNN example now strides cell by cell. A fresh Opus CNN run (3:43) carried one "T" from hook to quiz, strided with `steps`, worked the first negative and zero, kept the picture on every text scene, and ran and acted on its own mute test. Weak spots: a box-diagram "layers" scene, and over the gist length.
 
 - [ ] **T12e: Transfer test on a differently shaped topic**
   - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning.

@@ -525,3 +525,19 @@ test("drawing: labels on a scene's own drawing parts count as on-screen text", (
   scene(board, "predict").drawing.parts[0].label = "one two three four five six seven eight nine ten eleven twelve thirteen";
   assert.equal(errorsFor(board, "on-screen-words").length, 1);
 });
+
+test("steps: a beat can stride a part step by step, and the validator checks each step", () => {
+  const board = withPump();
+  const beat = scene(board, "mechanism").beats[0];
+  beat.narration = "Pull the handle and the piston rises, a little at a time, until it reaches the top of the cylinder.";
+  beat.steps = [{ move: { piston: { y: -100 } } }, { move: { piston: { y: -200 } }, show: ["air"] }];
+  assert.deepEqual(validate(board), []);
+  beat.steps[1].move = { handle: { y: -200 } };
+  assert.match(errorsFor(board, "illustration").join("\n"), /scene "mechanism" beat 1 step 2.*"handle"/);
+});
+
+test("steps: each step needs time to settle before the next", () => {
+  const board = withPump();
+  scene(board, "mechanism").beats[0].steps = Array.from({ length: 8 }, (_, i) => ({ move: { piston: { y: -25 * i } } }));
+  assert.match(errorsFor(board, "illustration").join("\n"), /scene "mechanism" beat 1 has 8 steps.*longer narration/);
+});

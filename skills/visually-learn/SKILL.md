@@ -65,6 +65,18 @@ Write `vla-out/<slug>/storyboard.json`.
 - **Smaller examples of each primitive** are in `${CLAUDE_PLUGIN_ROOT}/examples/primitives/`.
 - **The examples show the JSON format only.** Never reuse their scenes, ids, analogies or wording, even when the topic matches. Design the lesson from your own plan and your own sources.
 
+**Tell it on one example:**
+- Carry one small, concrete instance (one image, one request) from hook to quiz. Each new idea happens to it.
+- Real values first, then name the idea.
+- Work the first step slowly and in full. Then let the rest run in one beat's `steps`, one step at a time; never jump to the end. Show the working once for each new kind of result (the first negative, the first zero).
+- Never leave the picture: hook, prompts, recap and quiz get a `drawing` (`from` an earlier illustration), not a text screen.
+- A label that stays on screen must stay true as the picture changes. A result from a step you never show gets named as such ("learned weights").
+- A part laid over a reused part hides it, so draw the hidden part again on top. A highlight only shows on a labelled or uncoloured part.
+
+| The mechanism… | Read first |
+|---|---|
+| Transforms a grid of numbers cell by cell (convolution, pooling, matrix multiply) | `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/patterns/grid-arithmetic.md` |
+
 **Narration:**
 - Plain text, conversational, second person ("your question…"). One idea per beat.
 - About 150 words a minute. A beat is usually 1–2 sentences.
@@ -121,6 +133,8 @@ Check the stills, then the judged items in `${CLAUDE_PLUGIN_ROOT}/skills/visuall
 - Nothing overlaps, and each highlight, move and `show` lands on what the narration says.
 - Nothing appears before the beat that describes it.
 - Every claim matches the source it cites.
+
+**The mute test.** Once the stills look right, give a fresh subagent (Agent tool) only the per-beat still paths, in order: no storyboard, narration or topic. It must explain the mechanism from the pictures alone and name any confusing frame. Fix what it misses in the drawing, not the narration.
 
 Fix and repeat. After any change to the storyboard, validate and render its stills again before moving on: never narrate a version you haven't looked at. Say briefly what you fixed.
 

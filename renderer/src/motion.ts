@@ -1,5 +1,5 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
-import { FPS, beatAt, beatFrames, type Beat, type Part, type Scene } from "./storyboard.ts";
+import { FPS, beatAt, beatFrames, beatSeconds, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -69,6 +69,22 @@ export const pauseLeft = (beat: Beat, startFrame: number, frame: number) => {
   return pause > 0 ? interpolate(frame, [end - pause, end], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
 };
 
+// A beat's `steps` as beats of their own, for moving and showing parts: the beat's start, then one per step, splitting
+// its narration evenly (the pause goes to the last). Frame counts add up to the beat's own, so audio stays in sync.
+// Durations sit half a frame under a whole frame, so beatFrames' rounding up gives back exactly that frame count.
+export const expandSteps = (beats: Beat[]): Beat[] =>
+  beats.flatMap(({ steps, ...beat }) => {
+    if (!steps) return [beat];
+    const total = beatFrames(beat);
+    const each = Math.floor(Math.min(total, Math.ceil(beatSeconds(beat) * FPS)) / (steps.length + 1));
+    const frames = [...steps.map(() => each), total - each * steps.length];
+    const seconds = (f: number) => ({ durationInSeconds: (f - 0.5) / FPS, pauseSeconds: undefined });
+    return [
+      { ...beat, ...seconds(frames[0]) },
+      ...steps.map((step, i) => ({ narration: beat.narration, highlight: beat.highlight, ...step, ...seconds(frames[i + 1]) })),
+    ];
+  });
+
 // The parts a scene draws, and where each starts. An illustration starts from its own drawn positions. A scene
 // with a `drawing` brings back its `from` scene's parts as that scene ended (build the picture up and keep it),
 // then adds its own parts. Its beats move parts on from there.
@@ -79,6 +95,6 @@ export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base:
   const reused = from?.primitive === "illustration" ? from : undefined;
   return {
     parts: [...(reused?.parts ?? []), ...(drawing?.parts ?? [])],
-    base: reused ? posesAt(reused.beats, reused.beats.length - 1) : {},
+    base: reused ? posesAt(expandSteps(reused.beats), expandSteps(reused.beats).length - 1) : {},
   };
 };

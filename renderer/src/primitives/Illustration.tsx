@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { SAFE_AREA, layoutGrid, shadeColors } from "../layout.ts";
-import { HOME, enter, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { HOME, enter, expandSteps, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { iconBody } from "../icons.ts";
 import { beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
@@ -62,7 +62,8 @@ const ShapeEl: React.FC<{ shape: Shape; stroke: string; paint: (p: Paint) => str
 // A beat's `move` slides or turns parts from the boundary frame, as the narration describes it
 // (representational animation, Höffler & Leutner 2007).
 // `base` is where reused parts start: an earlier scene's drawing as it ended (drawingOf in motion.ts).
-export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose> }> = ({ parts, beats, base = {} }) => {
+export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose> }> = ({ parts, beats: written, base = {} }) => {
+  const beats = expandSteps(written);
   const frame = useCurrentFrame();
   const { focus, readable, since } = useHighlight(beats);
   const { index } = beatAt(beats, frame);

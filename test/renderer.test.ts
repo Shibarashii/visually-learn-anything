@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, drawingOf, partTransform, partOpacity, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -395,4 +395,24 @@ test("drawingOf brings back an earlier drawing as it ended, plus the scene's own
   assert.deepEqual(parts.map((p) => p.id), ["a", "b", "c"]);
   assert.deepEqual(base, { a: { x: 100, y: 50, rotate: 0 }, b: { x: 5, y: 0, rotate: 0 } });
   assert.deepEqual(drawingOf([drawn] as any, drawn as any).base, {}, "an illustration starts from its own drawn positions");
+});
+
+test("expandSteps spreads a beat's steps evenly across its narration and keeps the total length", () => {
+  const beat: Beat = { narration: "x", durationInSeconds: 3, pauseSeconds: 1, highlight: "w", move: { w: { x: 0 } },
+    steps: [{ move: { w: { x: 90 } }, show: ["m1"] }, { move: { w: { x: 180 } } }] };
+  const virtual = expandSteps([{ narration: "before", durationInSeconds: 1 }, beat]);
+  assert.equal(virtual.length, 4, "the beat's own start, then one per step");
+  assert.deepEqual(virtual.map(beatFrames), [30, 30, 30, 30 + 30]);
+  assert.deepEqual(virtual.map((b) => b.highlight), [undefined, "w", "w", "w"]);
+  assert.deepEqual(virtual[2].show, ["m1"]);
+  assert.deepEqual(posesAt(virtual, 3).w, { x: 180, y: 0, rotate: 0 });
+  assert.equal(virtual.reduce((f, b) => f + beatFrames(b), 0), 30 + beatFrames(beat));
+});
+
+test("drawingOf brings back a drawing as its last step left it", () => {
+  const rect = { shape: "rect", x: 0, y: 0, width: 10, height: 10 } as const;
+  const drawn = { id: "d", role: "demonstration", primitive: "illustration", parts: [{ id: "a", shapes: [rect] }],
+    beats: [{ narration: "x", steps: [{ move: { a: { x: 90 } } }, { move: { a: { x: 180 } } }] }] } as const;
+  const recap = { id: "r", role: "integration", primitive: "recap", points: ["p"], drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
+  assert.deepEqual(drawingOf([drawn, recap] as any, recap as any).base, { a: { x: 180, y: 0, rotate: 0 } });
 });

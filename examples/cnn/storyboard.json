@@ -491,37 +491,268 @@
             ]
           },
           {
-            "id": "m-rest",
+            "id": "m0-3",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1470,
+                "y": 140,
+                "cell": 90,
+                "values": [
+                  [
+                    -27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m1-0",
             "color": "violet",
             "shapes": [
               {
                 "shape": "grid",
                 "x": 1200,
-                "y": 140,
+                "y": 230,
                 "cell": 90,
                 "values": [
                   [
-                    null,
-                    null,
-                    null,
-                    -27
-                  ],
+                    27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m1-1",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1290,
+                "y": 230,
+                "cell": 90,
+                "values": [
                   [
-                    27,
-                    27,
-                    -27,
-                    -27
-                  ],
+                    27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m1-2",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1380,
+                "y": 230,
+                "cell": 90,
+                "values": [
                   [
-                    27,
-                    27,
-                    -27,
                     -27
-                  ],
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m1-3",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1470,
+                "y": 230,
+                "cell": 90,
+                "values": [
                   [
-                    27,
-                    27,
-                    -27,
+                    -27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m2-0",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1200,
+                "y": 320,
+                "cell": 90,
+                "values": [
+                  [
+                    27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m2-1",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1290,
+                "y": 320,
+                "cell": 90,
+                "values": [
+                  [
+                    27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m2-2",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1380,
+                "y": 320,
+                "cell": 90,
+                "values": [
+                  [
+                    -27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m2-3",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1470,
+                "y": 320,
+                "cell": 90,
+                "values": [
+                  [
+                    -27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m3-0",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1200,
+                "y": 410,
+                "cell": 90,
+                "values": [
+                  [
+                    27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m3-1",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1290,
+                "y": 410,
+                "cell": 90,
+                "values": [
+                  [
+                    27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m3-2",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1380,
+                "y": 410,
+                "cell": 90,
+                "values": [
+                  [
+                    -27
+                  ]
+                ],
+                "shade": [
+                  -27,
+                  27
+                ]
+              }
+            ]
+          },
+          {
+            "id": "m3-3",
+            "color": "violet",
+            "shapes": [
+              {
+                "shape": "grid",
+                "x": 1470,
+                "y": 410,
+                "cell": 90,
+                "values": [
+                  [
                     -27
                   ]
                 ],
@@ -607,17 +838,153 @@
           {
             "narration": "Keep sliding, across and down. The map marks both edges of the one: positive on the left, negative on the right.",
             "highlight": "map",
-            "move": {
-              "window": {
-                "x": 270,
-                "y": 270
-              }
-            },
-            "show": [
-              "m-rest"
-            ],
             "sources": [
               "cs231n"
+            ],
+            "steps": [
+              {
+                "move": {
+                  "window": {
+                    "x": 270,
+                    "y": 0
+                  }
+                },
+                "show": [
+                  "m0-3"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 0,
+                    "y": 90
+                  }
+                },
+                "show": [
+                  "m1-0"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 90,
+                    "y": 90
+                  }
+                },
+                "show": [
+                  "m1-1"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 180,
+                    "y": 90
+                  }
+                },
+                "show": [
+                  "m1-2"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 270,
+                    "y": 90
+                  }
+                },
+                "show": [
+                  "m1-3"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 0,
+                    "y": 180
+                  }
+                },
+                "show": [
+                  "m2-0"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 90,
+                    "y": 180
+                  }
+                },
+                "show": [
+                  "m2-1"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 180,
+                    "y": 180
+                  }
+                },
+                "show": [
+                  "m2-2"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 270,
+                    "y": 180
+                  }
+                },
+                "show": [
+                  "m2-3"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 0,
+                    "y": 270
+                  }
+                },
+                "show": [
+                  "m3-0"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 90,
+                    "y": 270
+                  }
+                },
+                "show": [
+                  "m3-1"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 180,
+                    "y": 270
+                  }
+                },
+                "show": [
+                  "m3-2"
+                ]
+              },
+              {
+                "move": {
+                  "window": {
+                    "x": 270,
+                    "y": 270
+                  }
+                },
+                "show": [
+                  "m3-3"
+                ]
+              }
             ]
           }
         ]

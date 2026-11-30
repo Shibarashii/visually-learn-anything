@@ -6,6 +6,7 @@ const id = z.string().min(1);
 const text = z.string().min(1);
 
 // `audio` and `durationInSeconds` are filled in by scripts/tts.ts; storyboards are written without them.
+const Move = z.record(id, z.object({ x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional() }));
 export const Beat = z.object({
   narration: text,
   // One thing lit up at a time (signaling): a diagram node id, a compare panel id, or a code line number.
@@ -16,9 +17,12 @@ export const Beat = z.object({
   // Silence held after the narration: think time for prompts and before a quiz answer (generative activity).
   pauseSeconds: z.number().positive().optional(),
   // Illustration scenes only: offsets parts from where they're drawn; each holds until moved again.
-  move: z.record(id, z.object({ x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional() })).optional(),
+  move: Move.optional(),
   // Illustration scenes only: parts that appear on this beat, hidden before it (signaling, temporal contiguity).
   show: z.array(id).optional(),
+  // Illustration parts only: more changes spread evenly across the narration, one after another, for a mechanism
+  // that runs many times (a window striding across a grid). The beat's own move and show land first.
+  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional() })).min(1).optional(),
 });
 
 // Merrill (2002): problem-centred hook → activation → demonstration → application → integration,

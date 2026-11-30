@@ -12,6 +12,11 @@ Every rule comes from the sources in the project spec (`claude/SPEC.md`, "Design
 - [ ] **Personalization:** conversational, second person ("your question…"), not formal or textbook-like.
 - [ ] **Temporal contiguity:** each highlight, token, move or `show` happens on the beat whose first words describe it, and answers appear on the beat that gives them. Scene-setting sits in its own beat before.
 - [ ] **Stills:** everything is readable and nothing overlaps.
+- [ ] **One running example:** one concrete instance runs from hook to quiz, real values before the name of the idea (worked examples, Barbieri et al. 2023; concreteness fading, Fyfe et al. 2014).
+- [ ] **Worked once, then run:** the first step is shown in full; the rest run one step at a time, never jumping to the end; each new kind of result has its working shown once.
+- [ ] **Never leave the picture:** hook, prompts, recap and quiz show the running example's drawing, built up and kept (Fiorella & Mayer 2016). No presenter (Beege et al. 2023).
+- [ ] **Labels stay true:** nothing left on screen contradicts the picture after it changes.
+- [ ] **Mute test:** a fresh subagent shown only the stills explains the mechanism.
 
 ## The principles
 
