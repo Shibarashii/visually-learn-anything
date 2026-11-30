@@ -36,6 +36,12 @@ T1 skeleton render (schema-min + title primitive + Lesson)
                                T9 plugin + SKILL.md + references + sources.md
                                               │
                                T10 end-to-end runs (novice vs expert) + review
+                                              │
+                               T11a palette + icons in drawings
+                                              │
+                               T11b appearing parts + shown answers + no text-only demos
+                                              │
+                               T11c SKILL.md for the new visuals + TCP rerun
 ```
 
 T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
@@ -45,7 +51,8 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 1. **Pipeline (T1–T3):** a narrated video with captions from a hand-written storyboard. *Checkpoint A.*
 2. **Quality gates and visuals (T4–T7b):** the rubric validator and all 8 primitives. *Checkpoint B.* After it, T7b adds pictures (icons and a moving token), following the multimedia principle. T7c adds drawn illustrations with moving parts, and T7d adds cycle, stack and chart diagrams.
 3. **Golden example (T8):** the RAG video, reviewed by a person against the rubric. *Checkpoint C.* This is the real quality bar: if it fails, fix the primitives before going near prompting.
-4. **Claude in the loop (T9–T10):** the `/visually-learn` skill, end to end. *Checkpoint D* maps to the spec's success criteria.
+4. **Claude in the loop (T9–T10):** the `/visually-learn` skill, end to end.
+5. **Visuals that show (T11a–c):** added 2026-11-30, after the end-to-end runs came out grey, boxy and text-heavy. Colour coding, icons inside drawings, parts that appear when described, and shown answers (SPEC → "Visuals that show"). *Checkpoint D* maps to the spec's success criteria.
 
 ## Risks and Mitigations
 

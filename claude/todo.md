@@ -228,6 +228,41 @@ Evidence (both abstracts read; full texts not yet, so both go into the spec mark
   - Size: M · Depends on: T9
   - Progress (2026-11-29): both RAG runs passed the smoke test. Novice/gist: 2:24 with a key-terms scene. Expert/use: 4:23, no key-terms scene, an Apply objective and a cited chart. The first novice run copied the golden example, so SKILL.md now says the examples show the format only. Also tuned: flow diagrams use 3–4 nodes, chart units stay short, and `Chart.tsx` bottom-anchors value labels so long units don't wrap onto the bars. A third run (pin tumbler lock, none/gist) drew a recognisable 13-part illustration that validated at 2:43, then stopped at TTS: the ElevenLabs account ran out of credit. That run exposed three fixes, now made: `smoke.ts` reports a missing `video.mp4` instead of crashing; the skill stops after a TTS failure instead of writing captions from estimated timings; and it re-renders stills after every storyboard change. Still open: the cold-viewer recall test, and narrating the lock video once credit is topped up.
 
+- [ ] **T11a: Colour palette and icons inside drawings** (added 2026-11-30 after the internet and TCP runs: everything was grey boxes, and the client and server were blank rectangles. SPEC → "Visuals that show".)
+  - Description:
+    - **Palette:** 4–5 named hues in `theme.ts`, each with a dark shade (strokes, text) and a light tint (fills). The accent stays reserved for the highlight.
+    - **`color`** (optional) on an illustration part, a flow-diagram node, a cycle node, a stack layer and a compare panel. A highlighted thing still switches to the accent.
+    - **Icon shapes:** `{ "kind": "icon", "name", "x", "y", "size" }` inside an illustration part, drawn from the Lucide data already installed, in the part's colour.
+    - Redraw the client/server example in `examples/primitives/` with icons and colours.
+  - Acceptance:
+    - Contrast tests: every hue's dark shade keeps ≥ 4.5:1 for text and ≥ 3:1 for strokes on the background, the surface and its own tint.
+    - An unknown hue or icon name fails validation.
+    - Stills of the updated examples show coloured parts and recognisable icons.
+  - Verify: `node --test`; `npx tsc --noEmit`; stills.
+  - Files: `renderer/src/theme.ts`, `renderer/src/storyboard.ts`, `renderer/src/primitives/*.tsx`, `scripts/validate.ts`, `examples/primitives/*.json`, `test/*.test.ts`
+  - Size: M · Depends on: T10 (runs)
+
+- [ ] **T11b: Parts that appear, shown answers, no text-only demonstrations**
+  - Description:
+    - **`show`** on a beat: the named parts appear on that beat, and are hidden before it. They fade in with the existing settle spring.
+    - **`answer`** on a `prompt` scene, shown on its last beat as a short label.
+    - The multimedia rule no longer accepts `compare` for a `demonstration` scene.
+  - Acceptance:
+    - A part in `show` is invisible in a still of an earlier beat and visible from its beat on (`posesAt`-style unit test, plus stills).
+    - `show` naming an unknown part, or used outside an illustration, fails validation.
+    - A prompt without `answer`, or with more than 12 words, fails. A demonstration using `compare` fails.
+    - The RAG golden example and the primitive examples still validate, after updating them.
+  - Verify: `node --test`; `npx tsc --noEmit`; stills.
+  - Files: `renderer/src/storyboard.ts`, `renderer/src/motion.ts`, `renderer/src/primitives/{Illustration,Prompt}.tsx`, `scripts/validate.ts`, `examples/**/*.json`, `test/*.test.ts`
+  - Size: M · Depends on: T11a
+
+- [ ] **T11c: Teach the skill the new visuals, then rerun TCP**
+  - Description: Update `SKILL.md`, `lesson-template.md` and `rubric.md`: recognisable things (icons, simple shapes, contents shown), colour coding kept consistent across scenes, `show` for anything the narration introduces later, prompt answers placed as short labels, and before/after shown in one drawing instead of two text panels.
+  - Acceptance: a fresh "how does TCP's three-way handshake work" run (none/gist) has no blank boxes standing in for things, no text-only comparison, colour-coded messages, no message label before its beat, and a visible answer to the prompt. It passes validation and the smoke test.
+  - Verify: the run's stills and video, reviewed by you.
+  - Files: `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/*.md`
+  - Size: S · Depends on: T11b
+
 ### Checkpoint D (MVP done)
 - [ ] All SPEC.md success criteria are met.
 - [ ] The README covers setup, the API key, and first-run cost.
