@@ -2,7 +2,7 @@
 
 A Claude Code plugin that turns "how does X work?" into a short narrated explainer video (MP4 with closed captions and a sources list). The structure follows evidence-based instructional design, and the facts come from cited sources. Open source.
 
-**Status:** MVP done (Checkpoint D). Now in Phase 6, "one example, told well": next is T13c (teach the skill the kit of drawn things; T13a–b done), then T12e and Checkpoint E. Work through [claude/todo.md](claude/todo.md) in order; read only the current task's entry, since done entries are long.
+**Status:** MVP done (Checkpoint D). Now in Phase 6, "one example, told well": next is T12e, the DNS transfer run (the kit of drawn things, T13a–c, is done), then Checkpoint E. Work through [claude/todo.md](claude/todo.md) in order; read only the current task's entry, since done entries are long.
 
 ## Where files go
 
@@ -31,6 +31,7 @@ node scripts/sources.ts <dir>/storyboard.json  # writes <dir>/sources.md
 node scripts/stills.ts <storyboard.json> <out-dir> [scene-id]  # review stills
 npx remotion render Lesson <dir>/video.mp4 --props=<dir>/storyboard.json --public-dir=<dir>
 node scripts/smoke.ts <dir>                    # checks a finished render
+node scripts/kit.ts                            # after editing renderer/src/kit.ts; rewrites references/kit.md
 npx remotion studio          # preview primitives
 npx tsc --noEmit                               # type check (node only strips types)
 claude --plugin-dir .                          # load plugin locally

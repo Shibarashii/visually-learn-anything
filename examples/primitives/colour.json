@@ -28,16 +28,16 @@
             "color": "teal",
             "label": "Client",
             "labelAt": [
-              150,
-              640
+              160,
+              443
             ],
             "shapes": [
               {
-                "shape": "icon",
+                "shape": "thing",
                 "name": "laptop",
-                "x": 50,
-                "y": 340,
-                "size": 200
+                "x": 10,
+                "y": 360,
+                "size": 300
               }
             ]
           },
@@ -46,34 +46,29 @@
             "color": "violet",
             "label": "Server",
             "labelAt": [
-              1450,
-              640
+              1460,
+              529
             ],
             "shapes": [
               {
-                "shape": "icon",
+                "shape": "thing",
                 "name": "server",
-                "x": 1350,
-                "y": 340,
-                "size": 200
+                "x": 1330,
+                "y": 280,
+                "size": 260
               }
             ]
           },
           {
             "id": "syn-lane",
             "color": "teal",
-            "label": "SYN, seq 100",
-            "labelAt": [
-              800,
-              355
-            ],
             "shapes": [
               {
                 "shape": "line",
                 "x1": 300,
-                "y1": 400,
-                "x2": 1300,
-                "y2": 400,
+                "y1": 300,
+                "x2": 1310,
+                "y2": 300,
                 "stroke": "line"
               }
             ]
@@ -81,18 +76,13 @@
           {
             "id": "synack-lane",
             "color": "violet",
-            "label": "SYN-ACK, ack 101",
-            "labelAt": [
-              800,
-              495
-            ],
             "shapes": [
               {
                 "shape": "line",
                 "x1": 300,
-                "y1": 540,
-                "x2": 1300,
-                "y2": 540,
+                "y1": 480,
+                "x2": 1310,
+                "y2": 480,
                 "stroke": "line"
               }
             ]
@@ -100,18 +90,13 @@
           {
             "id": "ack-lane",
             "color": "teal",
-            "label": "ACK, ack 301",
-            "labelAt": [
-              800,
-              635
-            ],
             "shapes": [
               {
                 "shape": "line",
                 "x1": 300,
-                "y1": 680,
-                "x2": 1300,
-                "y2": 680,
+                "y1": 660,
+                "x2": 1310,
+                "y2": 660,
                 "stroke": "line"
               }
             ]
@@ -119,48 +104,54 @@
           {
             "id": "syn",
             "color": "teal",
+            "label": "SYN, seq 100",
+            "labelAt": [
+              395,
+              217
+            ],
             "shapes": [
               {
-                "shape": "rect",
-                "x": 310,
-                "y": 380,
-                "width": 110,
-                "height": 40,
-                "rx": 8,
-                "fill": "fill",
-                "stroke": "text"
+                "shape": "thing",
+                "name": "envelope",
+                "x": 340,
+                "y": 262,
+                "size": 110
               }
             ]
           },
           {
             "id": "synack",
             "color": "violet",
+            "label": "SYN-ACK, ack 101",
+            "labelAt": [
+              1095,
+              397
+            ],
             "shapes": [
               {
-                "shape": "rect",
-                "x": 1180,
-                "y": 520,
-                "width": 110,
-                "height": 40,
-                "rx": 8,
-                "fill": "fill",
-                "stroke": "text"
+                "shape": "thing",
+                "name": "envelope",
+                "x": 1040,
+                "y": 442,
+                "size": 110
               }
             ]
           },
           {
             "id": "ack",
             "color": "teal",
+            "label": "ACK, ack 301",
+            "labelAt": [
+              395,
+              577
+            ],
             "shapes": [
               {
-                "shape": "rect",
-                "x": 310,
-                "y": 660,
-                "width": 110,
-                "height": 40,
-                "rx": 8,
-                "fill": "fill",
-                "stroke": "text"
+                "shape": "thing",
+                "name": "envelope",
+                "x": 340,
+                "y": 622,
+                "size": 110
               }
             ]
           }
@@ -175,10 +166,10 @@
           },
           {
             "narration": "First, the client sends a SYN, starting its count at one hundred.",
-            "highlight": "syn-lane",
+            "highlight": "syn",
             "move": {
               "syn": {
-                "x": 870
+                "x": 700
               }
             },
             "sources": [
@@ -191,10 +182,10 @@
           },
           {
             "narration": "The server answers with a SYN-ACK, expecting one hundred and one next.",
-            "highlight": "synack-lane",
+            "highlight": "synack",
             "move": {
               "synack": {
-                "x": -870
+                "x": -560
               }
             },
             "sources": [
@@ -207,10 +198,10 @@
           },
           {
             "narration": "Finally, the client's ACK completes the handshake.",
-            "highlight": "ack-lane",
+            "highlight": "ack",
             "move": {
               "ack": {
-                "x": 870
+                "x": 700
               }
             },
             "sources": [

@@ -201,6 +201,7 @@ VisuallyLearnAnything/
   scripts/sources.ts            → sources.md
   scripts/stills.ts             → review stills for Claude's self-review (runs Remotion from the plugin root)
   scripts/smoke.ts              → checks a finished run: audio, video length, captions, sources
+  scripts/kit.ts                → writes references/kit.md, the kit catalogue the skill reads (T13c)
   test/*.test.ts                → node:test
   examples/rag/storyboard.json  → golden example
   claude/                       → Claude-generated planning: SPEC.md, plan.md, todo.md, adr/

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { CATALOGUE, catalogue } from "../scripts/kit.ts";
 import { kit, type KitShape } from "../renderer/src/kit.ts";
 import { Shape } from "../renderer/src/storyboard.ts";
 
@@ -36,3 +38,7 @@ for (const [name, thing] of kit) {
     assert.ok(thing.about.length > 0);
   });
 }
+
+test("kit: references/kit.md matches the kit (run `node scripts/kit.ts` after changing it)", () => {
+  assert.equal(readFileSync(CATALOGUE, "utf8"), catalogue());
+});

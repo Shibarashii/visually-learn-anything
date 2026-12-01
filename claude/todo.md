@@ -327,12 +327,13 @@ Goal: common things (laptop, server, router…) are drawn once, reviewed, and pl
   - Size: M · Depends on: T13a
   - Progress 2026-12-01: ten things drawn (laptop, phone, browser, router, database, document, envelope, person, lock, key) beside the server; all pass the box test. `examples/primitives/kit.json` has the contact sheet, plain and coloured, and a laptop → envelope → server scene. The mute test on that scene recognised every object at once and explained the request and reply. Its confusions were about how the scene was written, not the drawings: a beat with no highlight (fixed), and the request staying parked beside the server because a part can't be hidden after it's shown (a part could slide behind the server, but its label is drawn above every shape). You approved all eleven on 2026-12-01.
 
-- [ ] **T13c: Teach the skill the kit**
+- [x] **T13c: Teach the skill the kit**
   - Description: Generate `skills/visually-learn/references/kit.md` from `kit.ts` (name, `about`, box and `labelBox`), so the catalogue can't drift, and check it in a test. In SKILL.md: use a kit thing when one fits, draw freehand only what the kit lacks, and never add to the kit during a run. Redo one past example scene (the TCP handshake or RAG library) with kit things.
   - Acceptance: SKILL.md stays under about 1,950 words; `kit.md` is loaded only when drawing; the redone scene's stills read better than the freehand version.
   - Verify: stills of the redone scene, side by side with the old ones.
   - Files: `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/kit.md`, a small generator script or test
   - Size: S · Depends on: T13b
+  - Done 2026-12-01: `scripts/kit.ts` writes `references/kit.md` (name, box, label box, the smallest `size` whose label box fits a label's height, and what it is); `test/kit.test.ts` fails if it drifts. SKILL.md now sends common things to the kit, Lucide icons for other concrete things, and freehand only for the topic's own mechanism; a message is an `envelope` labelled with its contents (1,949 words). The TCP handshake in `examples/primitives/colour.json` is redone with a laptop, a server and envelopes. Side by side with the old stills, the old Lucide server read as two empty boxes, and now every object is recognisable. A long label on an envelope arriving at the laptop ran over it, so the catalogue now says to place a small envelope with its label above it for longer contents.
 
 - [ ] **T12e: Transfer test on a differently shaped topic**
   - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning.

@@ -122,7 +122,7 @@ const things: Thing[] = [
   {
     name: "envelope",
     box: [260, 180],
-    about: "A message. Its label (the message's contents) sits below the flap and travels with it.",
+    about: "A message. A short label (its contents) fits below the flap; for longer contents, place it small (about 110) with the label just above it. Either way the label travels with it.",
     labelBox: [30, 105, 200, 65],
     shapes: [
       { shape: "rect", x: 3, y: 3, width: 254, height: 174, rx: 10, fill: "surface" },
