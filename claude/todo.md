@@ -398,12 +398,24 @@ Goal: layout, text and visual bugs are caught and fixed before narration and bef
   - Size: M · Depends on: T15d
   - Done 2026-12-01: `critic.md` holds the brief and the JSON format (Code2Video's, plus a `flags` list of rulings); SKILL.md step 5 runs validate → stills → lint → critic → storyboard edit, at most 2 rounds, open issues in `review.md`; step 7 lints the final timings; the report lists open issues. Hand run on the LLM frames: 3 FAIL, 4 INTENTIONAL, 11 PASS of 18 flags, plus 13 issues. Found the empty number boxes, the phone suggestions outside the phone and the "learn learn" picture after the pick; placed the attention arcs outside the model but didn't call them faint.
 
-- [ ] **T15f: Prove it on the two runs**
+- [x] **T15f: Prove it on the two runs**
   - Description: Run the loop on copies of the DNS and LLM storyboards with no hand-tuning.
   - Acceptance: every bug listed above is either fixed in the storyboard within 2 rounds or listed in `review.md`; renderer-only findings become kit tasks here in todo.md; you look at the after-frames.
   - Verify: before and after frames side by side, reviewed by you.
   - Files: none (a run); fixes go back into T15c–e's files
   - Size: S · Depends on: T15a, T15e
+  - Done 2026-12-01 on copies of both storyboards, two rounds each, fixes in `storyboard.json` only. **LLM:** the phone callout now holds the text and the suggestions, and "learn" lands inside it; tokens sit in one centred row, with distinct example numbers under every token; "learn" no longer lands on the "learn 4.5%" bar label; attention arcs are drawn in ink; the knobs turn a little, as narrated; the training data is violet, not green; the hook is centred; the quiz question gets a neutral highlight. **DNS:** the question appears when it's asked and reaches the concierge; the answer starts clear of his head; lookup-8 and recap-2 are split so each highlight lands on what the narration names. Flags went from 3 FAIL to 0 (LLM) and from 4 FAIL to 3 (DNS); the 3 left are the parked-envelope remnants, which need T17. Each run's `review.md` lists what's left. One brief fix: the critic read a `-start` frame as where a move began, so `critic.md` now says to look at the previous beat's `-end`. Renderer findings: T17, T18.
+
+- [ ] **T17: Hide a part that was shown** (found by T15f; schema change, ask first)
+  - Description: a part, once shown, stays to the end of its scene and of every scene drawn `from` it, so used messages pile up (DNS: two replies and the query, through predict, recap and quiz, where the parked query gives an answer away) and stale words stay (LLM: "make" and "do" after the tap; the appended "learn" next to bars that still offer "learn"). Add a `hide` list beside `show` on beats and steps, fading out like `show` fades in.
+  - Acceptance: the DNS lookup clears r1, r2 and the query once they're used; the lint's `remnant` rule stops flagging a part hidden before the scene ends.
+  - Files: `renderer/src/storyboard.ts`, `renderer/src/motion.ts`, `renderer/src/primitives/Illustration.tsx`, `scripts/lint.ts`, SKILL.md
+  - Size: M
+
+- [ ] **T18: Recap reveals its points beat by beat** (found by T15f)
+  - Description: all recap points show from the first beat, before the narration reaches them (DNS and LLM both), which puts more than 12 words on screen at once. Reveal point k on beat k, holding the last one when there are more beats than points.
+  - Files: `renderer/src/primitives/Recap.tsx`, a renderer test
+  - Size: S
 
 - **T12e: Transfer test on DNS** — dropped 2026-12-01 at your call. The headless DNS run it started (`vla-out/how-does-a-dns-lookup-work/`, gitignored) stays as test material for T15d and T15f.
 

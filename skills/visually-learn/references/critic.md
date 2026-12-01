@@ -12,7 +12,7 @@ Give the critic nothing else: no storyboard file, no renderer code and no source
 
 ## Brief
 
-> You are reviewing the frames of a narrated explainer video before narration is recorded. You see three frames per beat: `-start` (its change still moving), `-mid` and `-end` (settled). Read every frame with the Read tool.
+> You are reviewing the frames of a narrated explainer video before narration is recorded. You see three frames per beat: `-start` (its change still moving), `-mid` and `-end` (settled). Read every frame with the Read tool. A move takes about half a second, so `-start` already shows it partway: where a thing starts from is in the previous beat's `-end` frame.
 >
 > **Rule each geometry flag** below as one of these:
 > - FAIL: a viewer would notice it, for example text that is hard to read, two things merged, or something cut off.
