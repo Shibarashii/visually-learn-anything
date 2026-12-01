@@ -2,7 +2,7 @@
 
 A Claude Code plugin that turns "how does X work?" into a short narrated explainer video (MP4 with closed captions and a sources list). The structure follows evidence-based instructional design, and the facts come from cited sources. Open source.
 
-**Status:** MVP done (Checkpoint D). Now in Phase 6, "one example, told well": next is T13b–c (a kit of drawn things, added before T12e; T13a done), then T12e and Checkpoint E. Work through [claude/todo.md](claude/todo.md) in order; read only the current task's entry, since done entries are long.
+**Status:** MVP done (Checkpoint D). Now in Phase 6, "one example, told well": next is T13c (teach the skill the kit of drawn things; T13a–b done), then T12e and Checkpoint E. Work through [claude/todo.md](claude/todo.md) in order; read only the current task's entry, since done entries are long.
 
 ## Where files go
 

@@ -1,37 +1,573 @@
 {
   "lesson": {
-    "topic": "Kit things placed by name",
-    "learner": { "prior": "none", "goal": "gist" },
-    "objectives": ["Preview kit things: plain, coloured, labelled, shown, moved and highlighted"],
-    "sources": [{ "id": "rfc1034", "title": "RFC 1034: Domain Names, Concepts and Facilities", "url": "https://www.rfc-editor.org/rfc/rfc1034" }]
+    "topic": "The kit of drawn things",
+    "learner": {
+      "prior": "none",
+      "goal": "gist"
+    },
+    "objectives": [
+      "Review every kit thing, plain and coloured, and a scene built only from kit things"
+    ],
+    "sources": [
+      {
+        "id": "rfc9110",
+        "title": "RFC 9110: HTTP Semantics",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110"
+      }
+    ]
   },
   "video": {
     "scenes": [
       {
-        "id": "servers",
+        "id": "sheet",
         "role": "demonstration",
         "primitive": "illustration",
         "parts": [
-          { "id": "server", "label": "Server", "labelAt": [400, 506], "shapes": [{ "shape": "thing", "name": "server", "x": 240, "y": 200, "size": 320 }] },
-          { "id": "resolver", "color": "teal", "label": "Resolver", "labelAt": [1200, 506], "shapes": [{ "shape": "thing", "name": "server", "x": 1040, "y": 200, "size": 320 }] },
-          { "id": "small", "color": "violet", "shapes": [{ "shape": "thing", "name": "server", "x": 740, "y": 560, "size": 120 }] }
+          {
+            "id": "server",
+            "label": "Server",
+            "labelAt": [
+              133,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "server",
+                "x": 41,
+                "y": 85,
+                "size": 184
+              }
+            ]
+          },
+          {
+            "id": "laptop",
+            "label": "Laptop",
+            "labelAt": [
+              400,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "laptop",
+                "x": 300,
+                "y": 136,
+                "size": 200
+              }
+            ]
+          },
+          {
+            "id": "phone",
+            "label": "Phone",
+            "labelAt": [
+              667,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "phone",
+                "x": 605,
+                "y": 85,
+                "size": 124
+              }
+            ]
+          },
+          {
+            "id": "browser",
+            "label": "Browser",
+            "labelAt": [
+              933,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "browser",
+                "x": 833,
+                "y": 128,
+                "size": 200
+              }
+            ]
+          },
+          {
+            "id": "router",
+            "label": "Router",
+            "labelAt": [
+              1200,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "router",
+                "x": 1100,
+                "y": 133,
+                "size": 200
+              }
+            ]
+          },
+          {
+            "id": "database",
+            "label": "Database",
+            "labelAt": [
+              1467,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "database",
+                "x": 1369,
+                "y": 85,
+                "size": 195
+              }
+            ]
+          },
+          {
+            "id": "document",
+            "label": "Document",
+            "labelAt": [
+              133,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "document",
+                "x": 45,
+                "y": 525,
+                "size": 177
+              }
+            ]
+          },
+          {
+            "id": "envelope",
+            "label": "Envelope",
+            "labelAt": [
+              400,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "envelope",
+                "x": 300,
+                "y": 571,
+                "size": 200
+              }
+            ]
+          },
+          {
+            "id": "person",
+            "label": "Person",
+            "labelAt": [
+              667,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "person",
+                "x": 578,
+                "y": 525,
+                "size": 177
+              }
+            ]
+          },
+          {
+            "id": "lock",
+            "label": "Lock",
+            "labelAt": [
+              933,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "lock",
+                "x": 838,
+                "y": 525,
+                "size": 192
+              }
+            ]
+          },
+          {
+            "id": "key",
+            "label": "Key",
+            "labelAt": [
+              1200,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "key",
+                "x": 1100,
+                "y": 597,
+                "size": 200
+              }
+            ]
+          }
         ],
         "beats": [
-          { "narration": "A server, drawn once and placed by name.", "highlight": "server", "sources": ["rfc1034"] },
-          { "narration": "The same drawing, coloured teal and labelled, appears here.", "show": ["resolver"], "highlight": "resolver", "sources": ["rfc1034"] },
-          { "narration": "A small one keeps its line width, and the resolver slides left.", "show": ["small"], "move": { "resolver": { "x": -80 } }, "sources": ["rfc1034"] }
+          {
+            "narration": "Every thing in the kit, drawn plain.",
+            "sources": [
+              "rfc9110"
+            ]
+          },
+          {
+            "narration": "A highlighted thing lights up as one.",
+            "highlight": "laptop",
+            "sources": [
+              "rfc9110"
+            ]
+          }
         ]
       },
       {
-        "id": "predict",
-        "role": "application",
-        "primitive": "prompt",
-        "question": "Which server answers first?",
-        "answer": "The resolver",
-        "drawing": { "from": "servers" },
+        "id": "coloured",
+        "role": "demonstration",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "server",
+            "label": "Server",
+            "labelAt": [
+              133,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "server",
+                "x": 41,
+                "y": 85,
+                "size": 184
+              }
+            ],
+            "color": "orange"
+          },
+          {
+            "id": "laptop",
+            "label": "Laptop",
+            "labelAt": [
+              400,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "laptop",
+                "x": 300,
+                "y": 136,
+                "size": 200
+              }
+            ],
+            "color": "green"
+          },
+          {
+            "id": "phone",
+            "label": "Phone",
+            "labelAt": [
+              667,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "phone",
+                "x": 605,
+                "y": 85,
+                "size": 124
+              }
+            ],
+            "color": "violet"
+          },
+          {
+            "id": "browser",
+            "label": "Browser",
+            "labelAt": [
+              933,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "browser",
+                "x": 833,
+                "y": 128,
+                "size": 200
+              }
+            ],
+            "color": "teal"
+          },
+          {
+            "id": "router",
+            "label": "Router",
+            "labelAt": [
+              1200,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "router",
+                "x": 1100,
+                "y": 133,
+                "size": 200
+              }
+            ],
+            "color": "rose"
+          },
+          {
+            "id": "database",
+            "label": "Database",
+            "labelAt": [
+              1467,
+              380
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "database",
+                "x": 1369,
+                "y": 85,
+                "size": 195
+              }
+            ],
+            "color": "orange"
+          },
+          {
+            "id": "document",
+            "label": "Document",
+            "labelAt": [
+              133,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "document",
+                "x": 45,
+                "y": 525,
+                "size": 177
+              }
+            ],
+            "color": "green"
+          },
+          {
+            "id": "envelope",
+            "label": "Envelope",
+            "labelAt": [
+              400,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "envelope",
+                "x": 300,
+                "y": 571,
+                "size": 200
+              }
+            ],
+            "color": "violet"
+          },
+          {
+            "id": "person",
+            "label": "Person",
+            "labelAt": [
+              667,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "person",
+                "x": 578,
+                "y": 525,
+                "size": 177
+              }
+            ],
+            "color": "teal"
+          },
+          {
+            "id": "lock",
+            "label": "Lock",
+            "labelAt": [
+              933,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "lock",
+                "x": 838,
+                "y": 525,
+                "size": 192
+              }
+            ],
+            "color": "rose"
+          },
+          {
+            "id": "key",
+            "label": "Key",
+            "labelAt": [
+              1200,
+              820
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "key",
+                "x": 1100,
+                "y": 597,
+                "size": 200
+              }
+            ],
+            "color": "orange"
+          }
+        ],
         "beats": [
-          { "narration": "Which server do you think answers first?", "pauseSeconds": 2 },
-          { "narration": "The resolver does.", "highlight": "resolver" }
+          {
+            "narration": "The same things, each in a palette colour.",
+            "sources": [
+              "rfc9110"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "message",
+        "role": "demonstration",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "laptop",
+            "label": "You",
+            "labelAt": [
+              220,
+              418
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "laptop",
+                "x": 60,
+                "y": 330,
+                "size": 320
+              }
+            ]
+          },
+          {
+            "id": "server",
+            "label": "Server",
+            "labelAt": [
+              1380,
+              506
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "server",
+                "x": 1220,
+                "y": 200,
+                "size": 320
+              }
+            ]
+          },
+          {
+            "id": "request",
+            "color": "orange",
+            "label": "GET /",
+            "labelAt": [
+              540,
+              338
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "envelope",
+                "x": 410,
+                "y": 200,
+                "size": 260
+              }
+            ]
+          },
+          {
+            "id": "reply",
+            "color": "teal",
+            "label": "200 OK",
+            "labelAt": [
+              1020,
+              578
+            ],
+            "shapes": [
+              {
+                "shape": "thing",
+                "name": "envelope",
+                "x": 890,
+                "y": 440,
+                "size": 260
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "Your laptop wants a web page from a server.",
+            "highlight": "laptop",
+            "sources": [
+              "rfc9110"
+            ]
+          },
+          {
+            "narration": "So it writes a request asking for the page.",
+            "show": [
+              "request"
+            ],
+            "highlight": "request",
+            "sources": [
+              "rfc9110"
+            ]
+          },
+          {
+            "narration": "The request travels across to the server.",
+            "move": {
+              "request": {
+                "x": 480
+              }
+            },
+            "sources": [
+              "rfc9110"
+            ],
+            "highlight": "request"
+          },
+          {
+            "narration": "The server finds the page and writes a reply.",
+            "show": [
+              "reply"
+            ],
+            "highlight": "reply",
+            "sources": [
+              "rfc9110"
+            ]
+          },
+          {
+            "narration": "The reply travels back, and your browser shows the page.",
+            "move": {
+              "reply": {
+                "x": -480
+              }
+            },
+            "highlight": "laptop",
+            "sources": [
+              "rfc9110"
+            ]
+          }
         ]
       }
     ]

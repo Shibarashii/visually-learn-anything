@@ -319,12 +319,13 @@ Goal: common things (laptop, server, router…) are drawn once, reviewed, and pl
   - Size: S · Depends on: T12d
   - Done 2026-12-01: `renderer/src/kit.ts` with one `server` (a rack with a blank name plate as its `labelBox`). A thing is drawn by recursing into the same shape renderer, scaled, with each stroke divided by the scale so it lands at its kit width (6px default). Highlighting now goes through one `ink` function per part, so a thing's inner strokes light up like any shape's. The validator's `inside` treats a thing as its label box, so the existing label-fit check covers it; unknown names fail under a new `kit` rule that lists the kit's names. `test/kit.test.ts` parses every entry and checks every point stays in its box; kit paths are limited to absolute M, L, C, Q, Z so that check is exact. Stills of `examples/primitives/kit.json` show plain, teal and a small violet server (lines stay 6px), the highlight, `show`, a move, and the prompt reusing the drawing via `from`. 134 tests pass, 4 of them new.
 
-- [ ] **T13b: Draw the seed kit, reviewed with you**
+- [x] **T13b: Draw the seed kit, reviewed with you**
   - Description: Draw about a dozen things the past runs and the DNS run need: laptop, phone, browser window, server, router, database, document, envelope, person, lock, key. One style: front-on, flat lines, theme paints, no text, room in `labelBox` for a short label. Put them all on a contact sheet in `examples/primitives/kit.json`, coloured and plain.
   - Acceptance: you approve each thing from the stills; each is recognisable at 160px wide.
   - Verify: stills of the contact sheet; the mute test on a laptop-to-server scene built only from kit things.
   - Files: `renderer/src/kit.ts`, `examples/primitives/kit.json`
   - Size: M · Depends on: T13a
+  - Progress 2026-12-01: ten things drawn (laptop, phone, browser, router, database, document, envelope, person, lock, key) beside the server; all pass the box test. `examples/primitives/kit.json` has the contact sheet, plain and coloured, and a laptop → envelope → server scene. The mute test on that scene recognised every object at once and explained the request and reply. Its confusions were about how the scene was written, not the drawings: a beat with no highlight (fixed), and the request staying parked beside the server because a part can't be hidden after it's shown (a part could slide behind the server, but its label is drawn above every shape). You approved all eleven on 2026-12-01.
 
 - [ ] **T13c: Teach the skill the kit**
   - Description: Generate `skills/visually-learn/references/kit.md` from `kit.ts` (name, `about`, box and `labelBox`), so the catalogue can't drift, and check it in a test. In SKILL.md: use a kit thing when one fits, draw freehand only what the kit lacks, and never add to the kit during a run. Redo one past example scene (the TCP handshake or RAG library) with kit things.
