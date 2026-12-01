@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { lintFrames, remnants } from "../scripts/lint.ts";
+
+// Geometry as renderer/src/geometry.tsx writes it: boxes in video pixels (the safe area is x 160–1760, y 100–980).
+const box = (kind: string, id: string, x: number, y: number, width: number, height: number, opacity = 1) => ({ kind, id, x, y, width, height, opacity });
+const frame = (name: string, ...boxes: (ReturnType<typeof box> & { broken?: boolean })[]) => ({ name, boxes });
+const rules = (flags: { rule: string }[]) => flags.map((f) => f.rule);
+
+test("two labels that overlap are flagged, with both ids", () => {
+  const flags = lintFrames([frame("s-1-end", box("label", "a", 400, 400, 200, 60), box("label", "b", 500, 420, 200, 60))]);
+  assert.deepEqual(rules(flags), ["label-overlap"]);
+  assert.deepEqual(flags[0].ids, ["a", "b"]);
+  assert.equal(flags[0].at, "s-1-end");
+});
+
+test("labels that only touch are not flagged", () => {
+  assert.deepEqual(lintFrames([frame("s-1-end", box("label", "a", 400, 400, 200, 60), box("label", "b", 598, 400, 200, 60))]), []);
+});
+
+test("a label straddling another part's edge is flagged", () => {
+  const flags = lintFrames([frame("s-1-end", box("part", "phone", 400, 300, 300, 500), box("label", "hint", 600, 350, 200, 60))]);
+  assert.deepEqual(rules(flags), ["label-on-part"]);
+  assert.deepEqual(flags[0].ids, ["hint", "phone"]);
+});
+
+test("a label inside another part (a container), or on its own part, is not flagged", () => {
+  const flags = lintFrames([frame("s-1-end",
+    box("part", "phone", 400, 300, 300, 500), box("label", "hint", 450, 350, 200, 60),
+    box("part", "server", 1000, 300, 300, 400), box("label", "server", 1050, 400, 200, 60))]);
+  assert.deepEqual(flags, []);
+});
+
+test("a halo that reaches into a neighbouring part or label is flagged", () => {
+  const flags = lintFrames([frame("s-2-end",
+    box("part", "a", 400, 400, 200, 100), box("halo", "a", 380, 380, 240, 140),
+    box("part", "b", 610, 400, 200, 100), box("label", "c", 300, 500, 120, 60))]);
+  assert.deepEqual(rules(flags), ["halo-crowds", "halo-crowds"]);
+  assert.deepEqual(flags.map((f) => f.ids), [["a", "b"], ["a", "c"]]);
+});
+
+test("a halo inside its container, or a fading one, is not flagged", () => {
+  const flags = lintFrames([frame("s-2-end",
+    box("part", "box", 300, 300, 800, 400), box("halo", "token", 380, 380, 240, 140), box("part", "token", 400, 400, 200, 100),
+    box("halo", "old", 900, 400, 240, 140, 0.2))]);
+  assert.deepEqual(flags, []);
+});
+
+test("a part or label outside the safe area is flagged; a halo may reach past it", () => {
+  const flags = lintFrames([frame("s-1-end",
+    box("part", "far", 1700, 400, 200, 100), box("label", "low", 600, 960, 200, 60), box("halo", "edge", 140, 400, 100, 100))]);
+  assert.deepEqual(rules(flags), ["off-canvas", "off-canvas"]);
+  assert.deepEqual(flags.map((f) => f.ids), [["far"], ["low"]]);
+});
+
+test("a label centred on its own part but wider than it is flagged", () => {
+  const flags = lintFrames([frame("t-1-end", box("part", "node", 400, 400, 200, 100), box("label", "node", 350, 420, 300, 60))]);
+  assert.deepEqual(rules(flags), ["text-overflow"]);
+});
+
+test("the same problem is reported once per scene, at its first frame, with a count", () => {
+  const clash = [box("label", "a", 400, 400, 200, 60), box("label", "b", 500, 420, 200, 60)];
+  const flags = lintFrames([frame("s-1-start", ...clash), frame("s-1-end", ...clash), frame("s-2-step1-end", ...clash), frame("layer-2-1-end", ...clash)]);
+  assert.deepEqual(flags.map((f) => f.at), ["s-1-start", "layer-2-1-end"]);
+  assert.match(flags[0].message, /and 2 more frames/);
+});
+
+test("a part moved and then left unmentioned for the rest of its scene is a remnant", () => {
+  const beat = (extra = {}) => ({ narration: "words here", ...extra });
+  const board = {
+    lesson: { topic: "t", learner: { prior: "none", goal: "gist" }, objectives: ["o"], sources: [] },
+    video: { scenes: [{
+      id: "lookup", role: "demonstration", primitive: "illustration",
+      parts: [{ id: "query", shapes: [] }, { id: "reply", shapes: [] }, { id: "root", shapes: [] }],
+      beats: [
+        beat({ move: { query: { x: 100 } }, highlight: "query" }),
+        beat({ highlight: "root" }),
+        beat({ move: { reply: { x: -100 } }, highlight: "reply" }),
+        beat({ highlight: "root" }),
+      ],
+    }] },
+  } as any;
+  const flags = remnants(board);
+  assert.deepEqual(rules(flags), ["remnant"]);
+  assert.deepEqual(flags[0].ids, ["query"]);
+  assert.equal(flags[0].at, "lookup-1");
+});
+
+test("a label crossing a connector line is flagged; a glow touching one is not", () => {
+  const flags = lintFrames([frame("t-1-end",
+    box("stroke", "edge", 500, 300, 20, 300), box("label", "a", 450, 400, 200, 60),
+    box("halo", "b", 480, 560, 200, 100), box("part", "b", 500, 580, 160, 60))]);
+  assert.deepEqual(rules(flags), ["label-on-part"]);
+  assert.deepEqual(flags[0].ids, ["a", "edge"]);
+});
+
+test("a label with a word split across two lines is flagged", () => {
+  const flags = lintFrames([frame("f-1-end",
+    { ...box("label", "embed", 400, 400, 200, 120), broken: true }, { ...box("label", "ok", 800, 400, 200, 120), broken: false })]);
+  assert.deepEqual(rules(flags), ["word-break"]);
+  assert.deepEqual(flags[0].ids, ["embed"]);
+});
+
+test("a part laid on a container may glow past the container's edge", () => {
+  const flags = lintFrames([frame("c-1-end",
+    box("part", "column", 1280, 350, 100, 300), box("part", "best", 1287, 457, 86, 86), box("halo", "best", 1269, 439, 122, 122))]);
+  assert.deepEqual(flags, []);
+});

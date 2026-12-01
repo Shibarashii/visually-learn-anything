@@ -121,12 +121,14 @@ Validation and stills let layout bugs through: the DNS run had crowded labels, s
 
 1. **Sampled silent frames.** One `npx remotion render --frames=…` pass renders each beat's first frame, middle frame and settled last frame as PNG (replaces one CLI call per still). Motion bugs show here that a single settled still hides.
 2. **Measured geometry.** While rendering those frames, the composition measures what it actually drew (each part's box, its label pill, its halo, the text's real width) and writes it out with Remotion's `<Artifact>`. Measured, not estimated: real font widths, real transforms, real halo reach.
-3. **Geometry lint (`scripts/lint.ts`).** Pure functions over that geometry, each a flag with beat, part ids, frame and boxes:
-   - a label overlapping another label, or a part it doesn't belong to;
-   - a halo covering another visible part;
-   - anything outside the safe area; text wider than its box;
-   - remnant content: a part that moved to a place and stays there, unmentioned, for the rest of the scene (OmniManim's term).
-   Thresholds start strict and are tuned on the DNS and LLM storyboards.
+3. **Geometry lint (`scripts/lint.ts`).** Pure functions over that geometry (one box per drawn shape, so a part's connector lines don't stretch it), each flag naming the rule, the first frame it shows in, and the ids:
+   - `label-overlap`: two labels overlap;
+   - `label-on-part`: a label runs across the edge of another part, or across a connector line (a label inside a container is fine);
+   - `halo-crowds`: a highlight glow reaches into a neighbouring part or label (a part laid on a container may glow past its edge);
+   - `off-canvas`: a part or label leaves the safe area;
+   - `text-overflow`: a label centred on its own part is bigger than it; `word-break`: a word is split across two lines;
+   - `remnant`: a part moved somewhere and then left there, unnamed, for 2 or more beats to the end of its scene (OmniManim's term).
+   A problem that lasts is reported once per scene. Tuned on the DNS, LLM, RAG, CNN and hello runs (T15d).
 4. **Critic.** A fresh subagent gets every beat's sampled frames, that beat's narration, highlight and on-screen text, and the lint flags. It rules each flag FAIL, PASS or INTENTIONAL (a message meant to cover a server), and adds what geometry can't measure: empty or faint marks, small drawings on an empty canvas, unreadable text, and a picture or highlight that contradicts the narration or the beat before. Output is JSON in Code2Video's shape: `{ "has_issues", "issues": [{ "beat", "part", "problem", "fix" }] }`. The mute test stays as it is: it checks a different thing (the pictures alone teach).
 5. **Fix.** Claude edits only `storyboard.json`, validates, and renders the frames again. **At most 2 rounds.** Whatever is still open ships as `review.md` next to the video and is listed in the report, never hidden.
 6. **After narration.** Real durations move beat boundaries, so `lint.ts` runs again on the final timings next to `smoke.ts`; no critic pass.

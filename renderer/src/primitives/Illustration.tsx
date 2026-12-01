@@ -75,6 +75,16 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
   }
 };
 
+// Review geometry tags (renderer/src/geometry.tsx), one per shape so a part's connector lines don't stretch its box.
+// Open lines and unfilled paths (curves, whose box is far bigger than their ink) are `stroke`s: a label mustn't cross one, but a glow may touch the node it connects. The pad is how far
+// ink reaches past the shape's box (half the stroke, plus the halo's growth); a line's halo isn't judged.
+const geo = (shape: Shape, id: string, grow?: number) => {
+  const open = shape.shape === "line" || shape.shape === "polyline" || (shape.shape === "path" && (shape.fill ?? "none") === "none");
+  if (grow !== undefined && open) return {};
+  const stroke = shape.shape === "thing" ? 6 : shape.shape === "icon" ? 0 : (shape.strokeWidth ?? (shape.shape === "grid" ? 3 : 4));
+  return { "data-geo": grow !== undefined ? "halo" : open ? "stroke" : "part", "data-geo-id": id, "data-geo-pad": (stroke + (grow ?? 0)) / 2 };
+};
+
 // A simple line drawing (Butcher 2006) on the 1600×880 safe area. The highlighted part keeps its colour, a soft
 // halo grows behind it and its label becomes an accent pill (signaling). While something is highlighted, every
 // other coloured part returns to neutral grey, so a part shows its colour only when it matters, and always the
@@ -109,8 +119,10 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           if (lit <= 0) return null;
           const halo = (p: Paint) => (p === "none" ? p : theme.halo);
           return (
-            <g key={`halo-${part.id}`} data-geo="halo" data-geo-id={part.id} data-geo-pad={(HALO * lit) / 2} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * lit}>
-              {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={halo} paint={halo} grow={HALO * lit} />)}
+            <g key={`halo-${part.id}`} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * lit}>
+              {part.shapes.map((shape, i) => (
+                <g key={i} {...geo(shape, part.id, HALO * lit)}><ShapeEl shape={shape} ink={halo} paint={halo} grow={HALO * lit} /></g>
+              ))}
             </g>
           );
         })}
@@ -118,8 +130,8 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           const [hue, grey] = [paintFor(part.color), paintFor(undefined)];
           const paint = (p: Paint) => (p === "none" ? p : interpolateColors(readable(part.id), [0, 1], [grey(p), hue(p)]));
           return (
-            <g key={part.id} data-geo="part" data-geo-id={part.id} data-geo-pad={2} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
-              {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={paint} paint={paint} />)}
+            <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
+              {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}><ShapeEl shape={shape} ink={paint} paint={paint} /></g>)}
             </g>
           );
         })}
