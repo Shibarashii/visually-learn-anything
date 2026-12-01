@@ -347,12 +347,58 @@ Goal: every video looks like one calm, friendly family. SPEC → Look → "Brand
   - Size: M · Depends on: T13c
   - Done 2026-12-01: `theme.ts` now holds Material grey and tonal values (hue names unchanged, so no schema change) plus a `halo` token. In illustrations the highlighted part keeps its colour, a halo (the part redrawn thick in `halo`, behind it) grows with the highlight, and its label becomes a white-on-accent pill; every other coloured part turns to the uncoloured look while something is highlighted. Kit bodies have rounder corners. Two new tests: pill text and strokes on the halo keep contrast, and no hue sits within 35° of the accent. The halo first used blue 100, which left grey lines at 2.8:1, so it's a lighter `#e1ebfd`. Stills of the TCP handshake show one pill, one halo and the rest in grey. Inter stays: Google Sans Flex is a new dependency awaiting approval. Later the same day: Google Sans Flex replaces Inter (approved; Inter removed), and flow and cycle nodes, stack layers and compare panels take the same halo, per-line pill and grey-out through one `boxLook` helper, with arrows drawn above the boxes.
 
+### Render review (added 2026-12-01, before T12e)
+
+Goal: layout, text and visual bugs are caught and fixed before narration and before you see the video. SPEC → "Render review", ADR 0006. Decided with you 2026-12-01: the loop runs on its own for at most 2 rounds, sees sampled frames of the silent render, and edits only the storyboard. The headless DNS and LLM runs (`vla-out/how-does-a-dns-lookup-work/`, `vla-out/how-llms-work/` in the main checkout, gitignored) are the test material.
+
+- [ ] **T15a: Halos sit under every part**
+  - Description: A highlighted part's halo is drawn inside its own group (`Illustration.tsx`, the `lit > 0` line), so it paints over every part drawn before it. Draw all halos in one layer beneath all parts; do the same in `boxLook` users if they share the bug.
+  - Acceptance: a highlighted part's halo never covers another part's lines or label; one beat still shows one halo; existing stills otherwise unchanged.
+  - Verify: stills of `examples/primitives/colour.json` and the DNS storyboard's crowded beat, before and after; `node --test`.
+  - Files: `renderer/src/primitives/Illustration.tsx` (and box primitives if affected)
+  - Size: S · Depends on: none
+
+- [ ] **T15b: Sampled frames in one render**
+  - Description: `stills.ts` renders each beat's first, middle and settled last frame with one `npx remotion render Lesson <dir> --frames=… --image-format=png` call, named `<scene>-<beat>-<start|mid|end>.png`. Keep the per-scene option for quick looks.
+  - Acceptance: one bundle per call (not one per still); `shotsFor` tests cover the three frames per beat, steps included; a full lesson's frames render in well under the old per-still time.
+  - Verify: `node --test`; time `stills.ts` on the RAG example before and after.
+  - Files: `scripts/stills.ts`, `test/`
+  - Size: S · Depends on: none
+
+- [ ] **T15c: The render reports its geometry**
+  - Description: For each sampled frame, the composition measures what it drew (part boxes, label pills, halos, text vs. its box) in canvas coordinates and writes it with Remotion's `<Artifact>` (only when asked, so normal renders are unchanged). `stills.ts` moves the files from the plugin's `out/Lesson/` into the run folder. First check that `<Artifact>` works with `--frames` and measuring after layout (e.g. `delayRender` until fonts and layout settle); if it doesn't, stop and ask before switching to `@remotion/renderer` directly.
+  - Acceptance: a geometry JSON per sampled frame whose boxes match the PNG (spot-check three parts by pixel); no storyboard schema change; final renders write no artifacts.
+  - Verify: stills and geometry for the TCP handshake; compare a label box against the pixels.
+  - Files: `renderer/src/primitives/Illustration.tsx` (and other primitives with labels), `renderer/src/Lesson.tsx`, `scripts/stills.ts`
+  - Size: M · Depends on: T15b
+
+- [ ] **T15d: `lint.ts` geometry rules**
+  - Description: Pure functions over the geometry: label overlaps label or a foreign part; halo covers another visible part; outside the safe area; text wider than its box; remnant (a part moved to a spot and left, unmentioned, for the rest of the scene). Each flag names scene, beat, frame, part ids and boxes. Thresholds tuned on the DNS and LLM runs.
+  - Acceptance: one failing fixture per rule (hand-written geometry); flags the DNS run's crowded labels and parked envelopes and the LLM run's phone suggestions outside the phone; passes the RAG and CNN examples or every flag there is a real bug.
+  - Verify: `node --test`; `node scripts/lint.ts` on the DNS and LLM frames.
+  - Files: `scripts/lint.ts`, `test/lint.test.ts`
+  - Size: M · Depends on: T15c
+
+- [ ] **T15e: The critic and the loop in the skill**
+  - Description: `references/critic.md` briefs a fresh subagent: inputs (each beat's sampled frames, narration, highlight, on-screen text, lint flags), what to judge (FAIL / PASS / INTENTIONAL per flag; empty or faint marks, small drawings on an empty canvas, unreadable text, picture or highlight contradicting the narration or the beat before), and the JSON it returns (`has_issues`, `issues: [{ beat, part, problem, fix }]`). SKILL.md step 5 becomes: validate → frames → lint → critic → edit storyboard only → repeat, at most 2 rounds, then the mute test; open issues go in `review.md` and the report. Step 7 runs `lint.ts` on the final timings with `smoke.ts`. Update the rubric's "Stills" item to point at the loop.
+  - Acceptance: SKILL.md stays near its current length (move detail into `critic.md`); the critic gets no renderer access and the skill says fixes touch only `storyboard.json`.
+  - Verify: run the loop by hand on the LLM storyboard; the critic finds the empty number boxes, faint arcs and the "predict" after "learn" highlight.
+  - Files: `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/critic.md`, `skills/visually-learn/references/rubric.md`
+  - Size: M · Depends on: T15d
+
+- [ ] **T15f: Prove it on the two runs**
+  - Description: Run the loop on copies of the DNS and LLM storyboards with no hand-tuning.
+  - Acceptance: every bug listed above is either fixed in the storyboard within 2 rounds or listed in `review.md`; renderer-only findings become kit tasks here in todo.md; you look at the after-frames.
+  - Verify: before and after frames side by side, reviewed by you.
+  - Files: none (a run); fixes go back into T15c–e's files
+  - Size: S · Depends on: T15a, T15e
+
 - [ ] **T12e: Transfer test on a differently shaped topic**
-  - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning.
-  - Acceptance: it uses one running example from hook to quiz, has no text-only hook, prompt, recap or quiz screen, doesn't draw grids or reuse CNN scenes, places kit things instead of redrawing them, and passes the mute test, validation and the smoke test.
+  - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning, now with the review loop.
+  - Acceptance: it uses one running example from hook to quiz, has no text-only hook, prompt, recap or quiz screen, doesn't draw grids or reuse CNN scenes, places kit things instead of redrawing them, and passes the review loop, the mute test, validation and the smoke test.
   - Verify: the run's stills and video, reviewed by you.
   - Files: none (a run); fixes go back into T12d's files
-  - Size: S · Depends on: T12d, T13c, T14
+  - Size: S · Depends on: T12d, T13c, T14, T15f
 
 ### Checkpoint E (one example, told well)
 - [ ] You say the T12c CNN video feels like great teaching.

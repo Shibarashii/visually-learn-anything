@@ -39,7 +39,10 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
 | ◻ Barbieri, C. A., Miller-Cotto, D., Clerjuste, S. N., & Chawla, K. (2023). A meta-analysis of the worked examples effect on mathematics performance. *Educational Psychology Review, 35*. doi:10.1007/s10648-023-09745-1. Abstract read | Studying worked examples beats solving unaided, g = 0.48, most with correct examples. So the mechanism is first worked once, in full, on real values, before it runs fast |
 | ◻ Fiorella, L., & Mayer, R. E. (2016). Effects of observing the instructor draw diagrams on learning from multimedia messages. *Journal of Educational Psychology, 108*, 528–546. Read via abstract and summaries | Watching a diagram being drawn beat seeing it already drawn on transfer (hand-only, d = 0.35), credited to signaling, segmenting and temporal contiguity. So the picture is **built up** as it's explained and kept, not swapped for a new one |
 | ◻ Beege, M., Schroeder, N. L., Heidig, S., Rey, G. D., & Schneider, S. (2023). The instructor presence effect and its moderators in instructional video: A series of meta-analyses. *Educational Research Review, 41*, 100564. Abstract read | 35 studies, N = 6339: a visible instructor gave a small retention gain, no transfer gain, more motivation and social presence, and **less time looking at the relevant visuals**. So we don't miss a presenter for learning; we keep the eyes on the content, and let the voice and second-person script carry the social side |
-| ✅ Code2Video (Show Lab; arXiv 2510.01174, NeurIPS 2025). HTML read 2026-12-01 | An agent pipeline (planner, coder, critic) for Manim lesson videos. In its ablation, removing the external icon and logo library cost 10.9 aesthetics points and 30 quiz points out of about 80. The authors say icons and logos are hard to draw from scratch. In a small human study (4–6 people per group), aesthetics and quiz scores were strongly correlated (r = 0.97), and viewers were sensitive to even brief overlaps. So recognisable, ready-made things are worth a library, not a fresh drawing every run. The sample is small and the domain is maths and science, so we treat this as a design input, not a learning effect size |
+| ✅ Code2Video (Show Lab; arXiv 2510.01174, NeurIPS 2025). HTML read 2026-12-01 | An agent pipeline (planner, coder, critic) for Manim lesson videos. In its ablation, removing the external icon and logo library cost 10.9 aesthetics points and 30 quiz points out of about 80. The authors say icons and logos are hard to draw from scratch. In a small human study (4–6 people per group), aesthetics and quiz scores were strongly correlated (r = 0.97), and viewers were sensitive to even brief overlaps. So recognisable, ready-made things are worth a library, not a fresh drawing every run. The sample is small and the domain is maths and science, so we treat this as a design input, not a learning effect size. **Its critic** (§4.3, read again 2026-12-01): a vision model (Gemini 2.5 Pro) watches each rendered section and returns JSON, `has_issues` plus a list of `{problem, solution}`, for overlaps, lecture lines hidden by animation and large unused areas. Removing the critic cost 6.5 aesthetics and 21.3 quiz points; removing its 6×6 anchor grid cost 9.8 and 26.8 (Table 4, one run, no variance). The same human study notes that video models often miss brief occlusions. So we use a model critic, with its output format, but don't trust it alone to find overlaps |
+| ✅ OmniManim: Li et al., *See Before You Code* (arXiv 2605.15585 v2). Abstract and §1–3.2 read 2026-12-01 | Code that runs doesn't mean a frame that looks right. Its render failures are viewport overflow, element overlap, **remnant content** (things left on screen after they matter) and scale mismatch. At deployment (§3.2), cheap geometric checks flag overlap, relation and boundary violations by threshold; a vision model looks only at the flagged keyframes (start, middle, end) and rules FAIL, PASS or INTENTIONAL; a FAIL gets one local repair limited to placement, transform or lifecycle. We copy this flag-then-confirm shape. A design input, not a learning effect |
+| ✅ TheoremExplainAgent (arXiv 2502.19400, ACL 2025). §1–4.3 read 2026-12-01 | Most generated explainer videos had minor layout faults: misaligned text, overlapping shapes, inconsistent sizes. Its GPT-4o keyframe judge of "element layout" agreed only moderately with people (Spearman 0.42, α 0.31; Table 4). So overlap is measured from geometry, and the model judges what geometry can't |
+| ✅ Remotion 4.0.547 docs (remotion.dev/docs: renderer/render-frames, render-still, bundle, cli/still), read 2026-12-01 | `npx remotion render … --frames=0,30,90 --image-format=png` renders chosen frames in one pass (v4.0.502+). The `<Artifact>` component lets a composition write a file during a CLI render (the CLI writes it under `out/<composition>/` in the folder it runs in). So the render can sample frames and report its own geometry without a new dependency |
 | ◻ Sweller, Ayres & Kalyuga (2011). *Cognitive Load Theory* | The theory behind the extraneous / essential / generative split. Mayer's chapter cites it as the parallel framework |
 
 ### Mayer's 13 principles → how we apply them
@@ -104,10 +107,31 @@ Every rule in the rubric below traces back to one of these. ✅ = checked agains
  2. RESEARCH        WebSearch/WebFetch → 3–6 authoritative sources (official docs, papers, primary authors)
  3. LESSON PLAN     1–3 objectives (revised-Bloom verbs) + Merrill skeleton + target length
  4. STORYBOARD      Claude writes storyboard.json (schema below); every factual beat cites ≥1 source id
- 5. VALIDATE        scripts/validate.ts (schema + mechanical rubric); Claude self-reviews judge items; fix → repeat
+ 5. VALIDATE        scripts/validate.ts (schema + mechanical rubric); fix → repeat
+ 5b. REVIEW LOOP    sampled silent frames + measured geometry → scripts/lint.ts flags → critic subagent confirms and judges
+                    → Claude edits storyboard.json only → validate → re-render; at most 2 rounds (see "Render review" below)
  6. NARRATE         scripts/tts.ts → one WAV per beat; writes its exact length into the storyboard (beat length = audio length → temporal contiguity)
- 7. RENDER          Remotion renders Lesson composition → video.mp4; video.srt + sources.md emitted alongside
+ 7. RENDER          Remotion renders Lesson composition → video.mp4; video.srt + sources.md emitted alongside;
+                    scripts/lint.ts on the final timings + scripts/smoke.ts
 ```
+
+### Render review (decided 2026-12-01, ADR 0006)
+
+Validation and stills let layout bugs through: the DNS run had crowded labels, small things on an empty canvas and envelopes left parked where they arrived; the LLM run had empty "number" boxes, faint arcs, phone suggestions outside the phone, and a prompt that highlighted "predict" right after the model chose "learn"; highlighted halos cover neighbouring parts. The review loop catches these before narration costs money and before the user sees the video. Its shape is OmniManim's deployment gate (flag by geometry, confirm by model, bounded repair); the critic's output format is Code2Video's.
+
+1. **Sampled silent frames.** One `npx remotion render --frames=…` pass renders each beat's first frame, middle frame and settled last frame as PNG (replaces one CLI call per still). Motion bugs show here that a single settled still hides.
+2. **Measured geometry.** While rendering those frames, the composition measures what it actually drew (each part's box, its label pill, its halo, the text's real width) and writes it out with Remotion's `<Artifact>`. Measured, not estimated: real font widths, real transforms, real halo reach.
+3. **Geometry lint (`scripts/lint.ts`).** Pure functions over that geometry, each a flag with beat, part ids, frame and boxes:
+   - a label overlapping another label, or a part it doesn't belong to;
+   - a halo covering another visible part;
+   - anything outside the safe area; text wider than its box;
+   - remnant content: a part that moved to a place and stays there, unmentioned, for the rest of the scene (OmniManim's term).
+   Thresholds start strict and are tuned on the DNS and LLM storyboards.
+4. **Critic.** A fresh subagent gets every beat's sampled frames, that beat's narration, highlight and on-screen text, and the lint flags. It rules each flag FAIL, PASS or INTENTIONAL (a message meant to cover a server), and adds what geometry can't measure: empty or faint marks, small drawings on an empty canvas, unreadable text, and a picture or highlight that contradicts the narration or the beat before. Output is JSON in Code2Video's shape: `{ "has_issues", "issues": [{ "beat", "part", "problem", "fix" }] }`. The mute test stays as it is: it checks a different thing (the pictures alone teach).
+5. **Fix.** Claude edits only `storyboard.json`, validates, and renders the frames again. **At most 2 rounds.** Whatever is still open ships as `review.md` next to the video and is listed in the report, never hidden.
+6. **After narration.** Real durations move beat boundaries, so `lint.ts` runs again on the final timings next to `smoke.ts`; no critic pass.
+
+**Never during a run:** edit the renderer, the kit or the theme. A bug that only the renderer can fix (halo reach, pill size) is a finding for a kit task. **Not used:** Code2Video's anchor grid (a placement aid for the writer; the planned `sequence` primitive, where the renderer owns layout, answers placement), and screenshot-diff tools (Playwright, BackstopJS), which need a known-good baseline a new video doesn't have.
 
 **Depth to length mapping:**
 - **Gist:** 2–3 min, Understand objectives only.
@@ -219,7 +243,9 @@ VisuallyLearnAnything/
   scripts/tts.ts                → per-beat narration
   scripts/captions.ts           → video.srt
   scripts/sources.ts            → sources.md
-  scripts/stills.ts             → review stills for Claude's self-review (runs Remotion from the plugin root)
+  scripts/stills.ts             → sampled frames (start, middle, end of each beat) and their measured geometry (runs Remotion from the plugin root)
+  scripts/lint.ts               → geometry lint over those frames: overlaps, halos, off-canvas, overflow, remnants (ADR 0006)
+  skills/visually-learn/references/critic.md → the critic subagent's brief and JSON output format
   scripts/smoke.ts              → checks a finished run: audio, video length, captions, sources
   scripts/kit.ts                → writes references/kit.md, the kit catalogue the skill reads (T13c)
   test/*.test.ts                → node:test
@@ -282,13 +308,14 @@ Conventions:
 - **Unit tests (`node --test`):** the validator rejects each rubric violation, with one fixture per rule. Examples: a 7-minute total, 20 on-screen words, a factual beat with no source, a missing recall quiz, an expert profile that still has a key-terms scene.
 - **Render smoke test:** `examples/rag/storyboard.json` renders to an MP4. `ffprobe` confirms the duration matches the sum of the beat audio (±0.5 s) and the `.srt` file parses.
 - **Human review, the real bar:** watch the RAG example against `rubric.md` and score each principle pass/fail. Then a cold viewer answers the video's own recall questions: ≥ 2 of 3 correct.
+- **Geometry lint:** one failing fixture per `lint.ts` rule (hand-written geometry, no render), plus the DNS and LLM storyboards' known bugs as regression cases.
 - **Out of scope:** browser or e2e tests (there's no UI), and coverage targets.
 
 ## Boundaries
 
 - **Always:**
   - Cite a source for every factual beat.
-  - Run `validate.ts` before TTS (TTS costs money).
+  - Run `validate.ts` and the review loop before TTS (TTS costs money).
   - Keep the rubric and the validator in sync with this spec.
   - Pin dependency versions.
 - **Ask first:**
