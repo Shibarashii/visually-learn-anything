@@ -52,7 +52,7 @@ T1 skeleton render (schema-min + title primitive + Lesson)
                                               │
                                T13a thing shape ── T13b seed kit ── T13c skill + kit.md
                                               │
-                               T12e DNS transfer run (no hand-tuning)
+                               T15a–f render review loop (ADR 0006)
 ```
 
 T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
@@ -64,7 +64,7 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 3. **Golden example (T8):** the RAG video, reviewed by a person against the rubric. *Checkpoint C.* This is the real quality bar: if it fails, fix the primitives before going near prompting.
 4. **Claude in the loop (T9–T10):** the `/visually-learn` skill, end to end.
 5. **Visuals that show (T11a–c):** added 2026-11-30, after the end-to-end runs came out grey, boxy and text-heavy. Colour coding, icons inside drawings, parts that appear when described, and shown answers (SPEC → "Visuals that show"). *Checkpoint D* maps to the spec's success criteria.
-6. **One example, told well (T12a–e):** added 2026-11-30, after the CNN run came out correct but abstract. Prove great teaching on one topic first (CNNs), then turn what worked into skill guidance and test that it transfers to a different topic (SPEC → "One example, told well"). *Checkpoint E.* Before T12e, T13a–c add a kit of reusable drawn things (added 2026-12-01; SPEC → "A house library of things"), so the transfer run tests the kit too.
+6. **One example, told well (T12a–e):** added 2026-11-30, after the CNN run came out correct but abstract. Prove great teaching on one topic first (CNNs), then turn what worked into skill guidance and test that it transfers to a different topic (SPEC → "One example, told well"). *Checkpoint E.* T13a–c add a kit of reusable drawn things (added 2026-12-01; SPEC → "A house library of things"). T15a–f add a render review loop that catches layout, text and visual bugs before narration (added 2026-12-01; SPEC → "Render review", ADR 0006). The T12e DNS transfer run was dropped on 2026-12-01.
 
 ## Risks and Mitigations
 
@@ -76,7 +76,7 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 | Claude's freehand illustrations are crude or wrong | High | Simple line drawings only (Butcher 2006). `stills.ts` lets Claude look at every drawing and redraw it before narration. If drawings stay poor at Checkpoint C, fall back to cycle/stack/flow for that topic. |
 | Claude writes storyboards that pass the validator but teach badly | High | Judged rubric items in SKILL.md, the human review at Checkpoint C, and the cold-viewer recall test in T10. |
 | Factual errors despite sources | High | Every factual beat cites a source. SKILL.md requires checking each claim against its fetched source before writing the beat. |
-| T12 overfits: the skill copies the CNN storyboard or draws grids for everything | High | The pattern file says when *not* to use it. T12e runs a differently shaped topic with no hand-tuning, and checks that it doesn't reuse CNN scenes. |
+| T12 overfits: the skill copies the CNN storyboard or draws grids for everything | High | The pattern file says when *not* to use it. The T12e transfer run was dropped; the headless DNS run (no CNN scenes, no grids) is the evidence so far. |
 | Hand-tuning the CNN video costs a lot of ElevenLabs credit | Med | Iterate on stills only. Narrate once, when you approve the stills. |
 | The kit is too narrow, so runs still draw most things freehand | Med | Seed it from what past runs and the DNS run actually drew. Promote good freehand drawings into it after review. |
 | Kit things look clip-art generic and pull attention (coherence) | Med | One plain line style in theme paints, reviewed by you on a contact sheet before the skill uses them. |

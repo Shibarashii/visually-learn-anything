@@ -347,7 +347,7 @@ Goal: every video looks like one calm, friendly family. SPEC → Look → "Brand
   - Size: M · Depends on: T13c
   - Done 2026-12-01: `theme.ts` now holds Material grey and tonal values (hue names unchanged, so no schema change) plus a `halo` token. In illustrations the highlighted part keeps its colour, a halo (the part redrawn thick in `halo`, behind it) grows with the highlight, and its label becomes a white-on-accent pill; every other coloured part turns to the uncoloured look while something is highlighted. Kit bodies have rounder corners. Two new tests: pill text and strokes on the halo keep contrast, and no hue sits within 35° of the accent. The halo first used blue 100, which left grey lines at 2.8:1, so it's a lighter `#e1ebfd`. Stills of the TCP handshake show one pill, one halo and the rest in grey. Inter stays: Google Sans Flex is a new dependency awaiting approval. Later the same day: Google Sans Flex replaces Inter (approved; Inter removed), and flow and cycle nodes, stack layers and compare panels take the same halo, per-line pill and grey-out through one `boxLook` helper, with arrows drawn above the boxes.
 
-### Render review (added 2026-12-01, before T12e)
+### Render review (added 2026-12-01)
 
 Goal: layout, text and visual bugs are caught and fixed before narration and before you see the video. SPEC → "Render review", ADR 0006. Decided with you 2026-12-01: the loop runs on its own for at most 2 rounds, sees sampled frames of the silent render, and edits only the storyboard. The headless DNS and LLM runs (`vla-out/how-does-a-dns-lookup-work/`, `vla-out/how-llms-work/` in the main checkout, gitignored) are the test material.
 
@@ -393,14 +393,7 @@ Goal: layout, text and visual bugs are caught and fixed before narration and bef
   - Files: none (a run); fixes go back into T15c–e's files
   - Size: S · Depends on: T15a, T15e
 
-- [ ] **T12e: Transfer test on a differently shaped topic**
-  - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning, now with the review loop.
-  - Acceptance: it uses one running example from hook to quiz, has no text-only hook, prompt, recap or quiz screen, doesn't draw grids or reuse CNN scenes, places kit things instead of redrawing them, and passes the review loop, the mute test, validation and the smoke test.
-  - Verify: the run's stills and video, reviewed by you.
-  - Files: none (a run); fixes go back into T12d's files
-  - Size: S · Depends on: T12d, T13c, T14, T15f
-  - Progress 2026-12-01: a headless run (prompt gave only the topic, none/gist, and "stop before narration"; `tts.ts` blocked) took 14 minutes and validates at 7 scenes, 3:06, 2,429 narration characters. One example from hook to quiz (www.example.com → 192.0.2.44); hook, prompt, recap and quiz all keep a drawing (the last three reuse the lookup); the analogy is drawn (a hotel concierge, from AWS's page); every machine, message and person is a kit `thing`, and the only freehand drawing is the name tree. No grids and no CNN scenes. Its mute test passed after five fixes it made itself. Weak spots: the lookup scene is hand-placed and cramped, with things small on a mostly empty canvas; the query envelope stays parked at the last server, and the replies pile up beside the resolver (a shown part can't be hidden); and it's 6 s over a 3-minute gist. Waiting on narration (your approval of the spend) and your review of the video.
+- **T12e: Transfer test on DNS** — dropped 2026-12-01 at your call. The headless DNS run it started (`vla-out/how-does-a-dns-lookup-work/`, gitignored) stays as test material for T15d and T15f.
 
 ### Checkpoint E (one example, told well)
 - [ ] You say the T12c CNN video feels like great teaching.
-- [ ] The T12e transfer run tells its story better than the earlier runs did.
