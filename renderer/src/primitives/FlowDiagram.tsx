@@ -1,5 +1,5 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
-import { ICON_GAP, LABEL_PADDING, LINE_HEIGHT, arrowBetween, arrowHead, layoutFlow, tokenEdge, tokenPosition, type Box } from "../layout.ts";
+import { BOX_BORDER, ICON_GAP, LABEL_PADDING, LINE_HEIGHT, PILL_PADDING, arrowBetween, arrowHead, layoutFlow, tokenEdge, tokenPosition, type Box } from "../layout.ts";
 import { SETTLE_FRAMES, enter, settle, useHighlight } from "../motion.ts";
 import type { Hue, Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
@@ -7,7 +7,6 @@ import { Icon } from "./Icon.tsx";
 
 type FlowScene = Extract<Scene, { primitive: "flow-diagram" }>;
 
-const BORDER = 4;
 export const TOKEN_RADIUS = 14;
 
 // The Material Calm highlight for a labelled box, shared by nodes, layers and panels (SPEC: Brand identity), so
@@ -27,7 +26,7 @@ export const boxLook = (color: Hue | undefined, focus: number, readable: number)
       color: interpolateColors(focus, [0, 1], [label, theme.surface]),
       backgroundColor: interpolateColors(focus, [0, 1], [`${theme.accent}00`, theme.accent]),
       borderRadius: 999,
-      padding: "0 14px",
+      padding: `0 ${PILL_PADDING}px`,
       boxDecorationBreak: "clone" as const,
       WebkitBoxDecorationBreak: "clone" as const,
     },
@@ -58,7 +57,7 @@ export const NodeBox: React.FC<{ id: string; box: Box; label: string; icon?: str
         gap: ICON_GAP,
         padding: `0 ${LABEL_PADDING}px`,
         borderRadius: 20,
-        border: `${BORDER}px solid ${look.border}`,
+        border: `${BOX_BORDER}px solid ${look.border}`,
         backgroundColor: look.fill,
         boxShadow: look.halo,
         fontFamily: theme.font,

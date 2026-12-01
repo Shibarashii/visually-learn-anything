@@ -1,5 +1,5 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { ICON_GAP, LABEL_PADDING, LINE_HEIGHT, layoutStack } from "../layout.ts";
+import { BOX_BORDER, ICON_GAP, LABEL_PADDING, LINE_HEIGHT, layoutStack } from "../layout.ts";
 import { enter, useHighlight } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
@@ -38,7 +38,7 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
               gap: ICON_GAP,
               padding: `0 ${LABEL_PADDING}px`,
               borderRadius: 20,
-              border: `4px solid ${look.border}`,
+              border: `${BOX_BORDER}px solid ${look.border}`,
               backgroundColor: look.fill,
               boxShadow: look.halo,
               fontFamily: theme.font,

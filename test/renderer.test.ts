@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textWidth, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -47,13 +47,31 @@ test("labels never shrink below a legible size, even at 7 columns", () => {
 });
 
 test("the longest word in any label fits inside its box, even at 7 columns", () => {
-  const labels = ["Tokenize the input", "Embed tokens", "Retrieve passages", "Rerank candidates", "Build the prompt", "Generate answer", "Cite sources"];
+  const labels = ["Tokenize the input", "Embed tokens", "Retrieve passages", "Rerank results", "Build the prompt", "Generate answer", "Cite sources"];
   const nodes = labels.map((label, i) => ({ id: `n${i}`, label }));
   const { boxes, fontSize } = layoutFlow(nodes, nodes.slice(1).map((n, i) => [nodes[i].id, n.id] as [string, string]));
-  // Bold sans-serif runs about 0.55em per character; 0.6em leaves a margin.
-  const widest = Math.max(...labels.flatMap((l) => l.split(" ")).map((w) => w.length)) * 0.6 * fontSize;
-  assert.ok(widest <= boxes.n0.width - 2 * LABEL_PADDING, `${widest}px word in a ${boxes.n0.width}px box`);
+  const widest = Math.max(...labels.flatMap((l) => l.split(" ")).map((w) => textWidth(w, fontSize)));
+  assert.ok(widest <= labelRoom(boxes.n0.width), `${widest}px word in a ${boxes.n0.width}px box`);
   assert.ok(fontSize >= 28, `font size ${fontSize}px`);
+});
+
+test("text widths come from the real font: heavy words measure wider than an average estimate", () => {
+  // Measured in the render at 40px, weight 600 (T16): "Embedding" is 219px, "documents" 215px, "ill" 31px.
+  assert.ok(Math.abs(textWidth("Embedding", 40) - 219) <= 3, `${textWidth("Embedding", 40)}`);
+  assert.ok(Math.abs(textWidth("documents", 40) - 215) <= 3, `${textWidth("documents", 40)}`);
+  assert.ok(textWidth("ill", 40) < 40);
+});
+
+test("RAG's box labels fit without breaking a word (they broke after the font change, T16)", () => {
+  for (const labels of [["Your documents", "Embedding model", "Vector database"], ["Your question", "Vector search", "Question plus passages", "Language model"]]) {
+    const nodes = labels.map((label, i) => ({ id: `n${i}`, label, icon: "database" }));
+    const { boxes, fontSize } = layoutFlow(nodes, nodes.slice(1).map((n, i) => [nodes[i].id, n.id] as [string, string]));
+    for (const node of nodes) {
+      for (const word of node.label.split(" ")) {
+        assert.ok(textWidth(word, fontSize) <= labelRoom(boxes[node.id].width), `"${word}" at ${fontSize}px in a ${boxes[node.id].width}px box`);
+      }
+    }
+  }
 });
 
 test("icons and wrapped labels fit their boxes for chains of 2 to 7 nodes", () => {
@@ -64,7 +82,7 @@ test("icons and wrapped labels fit their boxes for chains of 2 to 7 nodes", () =
     assert.ok(iconSize >= 32, `${n} nodes: icon ${iconSize}px`);
     for (const node of nodes) {
       const box = boxes[node.id];
-      const lines = wrapLines(node.label, fontSize, box.width - 2 * LABEL_PADDING);
+      const lines = wrapLines(node.label, fontSize, labelRoom(box.width));
       const content = 2 * NODE_PADDING_Y + iconSize + ICON_GAP + lines * fontSize * LINE_HEIGHT;
       assert.ok(content <= box.height, `${n} nodes: "${node.label}" needs ${content}px in a ${box.height}px box`);
     }
@@ -75,7 +93,7 @@ test("icons still fit when branches stack three nodes in one column", () => {
   const nodes = ["a", "b", "c", "d", "e"].map((id) => ({ id, label: "Retrieved passages", icon: "file-text" }));
   const edges: [string, string][] = [["a", "b"], ["a", "c"], ["a", "d"], ["b", "e"], ["c", "e"], ["d", "e"]];
   const { boxes, fontSize, iconSize } = layoutFlow(nodes, edges);
-  const lines = wrapLines("Retrieved passages", fontSize, boxes.b.width - 2 * LABEL_PADDING);
+  const lines = wrapLines("Retrieved passages", fontSize, labelRoom(boxes.b.width));
   assert.ok(iconSize >= 32, `icon ${iconSize}px`);
   assert.ok(2 * NODE_PADDING_Y + iconSize + ICON_GAP + lines * fontSize * LINE_HEIGHT <= boxes.b.height);
 });
@@ -301,7 +319,7 @@ test("a stack of 2 to 6 layers fits the safe area top to bottom, and its labels 
     const list = layers.map((l) => boxes[l.id]);
     for (const box of list) assert.ok(inside(box), `${count} layers: a layer leaves the safe area`);
     for (const [i, box] of list.slice(1).entries()) assert.ok(box.y >= list[i].y + list[i].height, `${count} layers: layers overlap`);
-    const lines = wrapLines(long, fontSize, list[0].width - 2 * LABEL_PADDING - iconSize - ICON_GAP);
+    const lines = wrapLines(long, fontSize, labelRoom(list[0].width) - iconSize - ICON_GAP);
     assert.ok(2 * NODE_PADDING_Y + lines * fontSize * LINE_HEIGHT <= list[0].height, `${count} layers: the long label overflows`);
     assert.ok(fontSize >= 28);
   }

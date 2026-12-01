@@ -577,3 +577,16 @@ test("steps: each step needs time to settle before the next", () => {
   scene(board, "mechanism").beats[0].steps = Array.from({ length: 8 }, (_, i) => ({ move: { piston: { y: -25 * i } } }));
   assert.match(errorsFor(board, "illustration").join("\n"), /scene "mechanism" beat 1 has 8 steps.*longer narration/);
 });
+
+test("layout: a word too wide for its box even at the smallest font is flagged", () => {
+  const board = validStoryboard();
+  const ids = ["a", "b", "c", "d", "e", "f", "g"];
+  Object.assign(scene(board, "mechanism"), {
+    nodes: ids.map((id) => ({ id, label: id === "d" ? "Rerank candidates" : `Step ${id}` })),
+    edges: ids.slice(1).map((id, i) => [ids[i], id]),
+  });
+  assert.match(errorsFor(board, "layout").join("\n"), /"candidates" in node "d" is too wide for its box even at the smallest font/);
+  scene(board, "mechanism").nodes[3].label = "Rerank results";
+  assert.deepEqual(errorsFor(board, "layout"), []);
+});
+

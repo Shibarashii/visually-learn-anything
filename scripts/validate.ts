@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { iconBody } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
-import { MIN_GRID_FONT, SAFE_AREA, gridFontSize } from "../renderer/src/layout.ts";
+import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textWidth } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, shownAfter } from "../renderer/src/motion.ts";
 
@@ -131,6 +131,26 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
   }
 };
 
+// Box labels never break inside a word (T16): the layout shrinks the font until the widest word fits, but below
+// the smallest size the browser would split it ("Embeddin / g"). Shorten the word or use fewer nodes.
+const checkBoxLabels = (scene: Scene, fail: (rule: string, message: string) => void) => {
+  const fit = (items: { id: string; label: string }[], kind: string, layout: { boxes: Record<string, { width: number }>; fontSize: number }, aside = 0) => {
+    for (const item of items) {
+      for (const word of item.label.split(/\s+/)) {
+        if (textWidth(word, layout.fontSize) > labelRoom(layout.boxes[item.id].width) - aside) {
+          fail("layout", `scene "${scene.id}": "${word}" in ${kind} "${item.id}" is too wide for its box even at the smallest font; shorten it or use fewer ${kind}s`);
+        }
+      }
+    }
+  };
+  if (scene.primitive === "flow-diagram") fit(scene.nodes, "node", layoutFlow(scene.nodes, scene.edges));
+  if (scene.primitive === "cycle") fit(scene.nodes, "node", layoutCycle(scene.nodes));
+  if (scene.primitive === "stack") {
+    const layout = layoutStack(scene.layers);
+    fit(scene.layers, "layer", layout, layout.iconSize ? layout.iconSize + ICON_GAP : 0);
+  }
+};
+
 // Factual content lives in these scenes, so their beats must cite (decided 2026-11-29; see SPEC).
 const mustCite = (scene: Scene) =>
   scene.role === "key-terms" || scene.role === "demonstration" || scene.primitive === "recap" || scene.primitive === "chart";
@@ -210,6 +230,7 @@ export const validate = (input: unknown): string[] => {
       if (!iconBody(icon)) fail("icons", `"${icon}" in ${iconAt} is not a Lucide icon name (see lucide.dev/icons)`);
     }
     checkIllustration(scenes, scene, fail);
+    checkBoxLabels(scene, fail);
     if (scene.primitive === "quiz" && scene.beats.length !== 2 * scene.items.length) {
       fail("quiz", `${where} has ${scene.beats.length} beats for ${scene.items.length} items; give each item an ask beat and an answer beat`);
     }

@@ -13,7 +13,19 @@ export const NODE_PADDING_Y = 16;
 export const LINE_HEIGHT = 1.15;
 export const ICON_GAP = 8;
 const MIN_ICON = 24;
-const EM_PER_CHAR = 0.6; // bold sans-serif measures about 0.55em per character
+// Advance widths of Google Sans Flex at weight 600 (every label's weight), in em, measured in the render (T16): a
+// flat 0.6em per character undercounted heavy words ("Embedding", "documents"), which then broke mid-word.
+// ponytail: printable ASCII only; any other character counts as 0.6em.
+const GLYPH_EM: Record<string, number> = { "0": 0.655, "1": 0.405, "2": 0.555, "3": 0.559, "4": 0.613, "5": 0.58, "6": 0.583, "7": 0.515, "8": 0.578, "9": 0.583, "!": 0.351, "\"": 0.394, "#": 0.665, "$": 0.614, "%": 0.853, "&": 0.678, "'": 0.231, "(": 0.354, ")": 0.354, "*": 0.467, "+": 0.583, ",": 0.266, "-": 0.385, ".": 0.259, "/": 0.314, ":": 0.266, ";": 0.266, "<": 0.583, "=": 0.583, ">": 0.583, "?": 0.531, "@": 0.89, "A": 0.693, "B": 0.634, "C": 0.7, "D": 0.718, "E": 0.58, "F": 0.551, "G": 0.791, "H": 0.731, "I": 0.286, "J": 0.555, "K": 0.67, "L": 0.541, "M": 0.921, "N": 0.733, "O": 0.818, "P": 0.614, "Q": 0.818, "R": 0.634, "S": 0.579, "T": 0.569, "U": 0.678, "V": 0.669, "W": 0.978, "X": 0.678, "Y": 0.633, "Z": 0.59, "[": 0.403, "\\": 0.371, "]": 0.403, "^": 0.497, "_": 0.554, "`": 0.444, "a": 0.576, "b": 0.633, "c": 0.563, "d": 0.631, "e": 0.58, "f": 0.365, "g": 0.629, "h": 0.603, "i": 0.265, "j": 0.281, "k": 0.563, "l": 0.255, "m": 0.926, "n": 0.603, "o": 0.613, "p": 0.633, "q": 0.631, "r": 0.416, "s": 0.5, "t": 0.368, "u": 0.603, "v": 0.551, "w": 0.804, "x": 0.528, "y": 0.546, "z": 0.5, "{": 0.391, "|": 0.288, "}": 0.391, "~": 0.583, " ": 0.221 };
+export const textWidth = (text: string, fontSize: number) => [...text].reduce((em, c) => em + (GLYPH_EM[c] ?? 0.6), 0) * fontSize;
+
+// Room for a label's text across a node or layer box: the box is border-box, then side padding, then the label's
+// highlight pill (FlowDiagram's `pill`), each on both sides, less a little slack for kerning and rounding that
+// per-glyph widths miss ("Condensation" at 259.5px of 260 still broke).
+export const BOX_BORDER = 4;
+export const PILL_PADDING = 14;
+const SLACK = 8;
+export const labelRoom = (boxWidth: number) => boxWidth - 2 * (BOX_BORDER + LABEL_PADDING + PILL_PADDING) - SLACK;
 
 type Labelled = { id: string; label: string; icon?: string };
 
@@ -22,10 +34,10 @@ type Labelled = { id: string; label: string; icon?: string };
 // If even that is too short the icon shrinks; below MIN_ICON it's dropped rather than squeezed.
 // ponytail: one size for every label.
 const fitLabels = (nodes: Labelled[], width: number, maxHeight: number) => {
-  const longestWord = Math.max(...nodes.flatMap((n) => n.label.split(/\s+/)).map((w) => w.length));
-  const fit = (width - 2 * LABEL_PADDING) / (longestWord * EM_PER_CHAR);
+  const widestWord = Math.max(...nodes.flatMap((n) => n.label.split(/\s+/)).map((w) => textWidth(w, 1)));
+  const fit = labelRoom(width) / widestWord;
   const fontSize = Math.floor(Math.max(FONT.min, Math.min(FONT.max, fit)));
-  const lines = Math.max(...nodes.map((n) => wrapLines(n.label, fontSize, width - 2 * LABEL_PADDING)));
+  const lines = Math.max(...nodes.map((n) => wrapLines(n.label, fontSize, labelRoom(width))));
   const labelHeight = lines * fontSize * LINE_HEIGHT;
   const wantedIcon = nodes.some((n) => n.icon) ? Math.round(fontSize * 1.4) : 0;
   const needed = 2 * NODE_PADDING_Y + labelHeight + (wantedIcon ? wantedIcon + ICON_GAP : 0);
@@ -101,15 +113,15 @@ export const codeFontSize = (code: string) => {
   return Math.floor(Math.min(48, byWidth, byHeight));
 };
 
-// How many lines a label wraps to, breaking between words like the browser does (estimated widths).
+// How many lines a label wraps to, breaking between words like the browser does (measured glyph widths).
 export const wrapLines = (label: string, fontSize: number, width: number) => {
-  const em = EM_PER_CHAR * fontSize;
+  const space = textWidth(" ", fontSize);
   let lines = 1;
   let used = 0;
   for (const word of label.split(/\s+/).filter(Boolean)) {
-    const w = word.length * em;
+    const w = textWidth(word, fontSize);
     if (used === 0) used = w;
-    else if (used + em + w <= width) used += em + w;
+    else if (used + space + w <= width) used += space + w;
     else {
       lines++;
       used = w;
@@ -191,9 +203,10 @@ export const layoutStack = (layers: Labelled[]) => {
   let iconSize = 0;
   for (; fontSize > FONT.min; fontSize--) {
     iconSize = layers.some((l) => l.icon) ? Math.round(fontSize * 1.4) : 0;
-    const textWidth = STACK.width - 2 * LABEL_PADDING - iconSize - ICON_GAP;
-    const lines = Math.max(...layers.map((l) => wrapLines(l.label, fontSize, textWidth)));
-    if (2 * NODE_PADDING_Y + lines * fontSize * LINE_HEIGHT <= height && iconSize <= height - 2 * NODE_PADDING_Y) break;
+    const room = labelRoom(STACK.width) - (iconSize ? iconSize + ICON_GAP : 0);
+    const lines = Math.max(...layers.map((l) => wrapLines(l.label, fontSize, room)));
+    const wordsFit = layers.every((l) => l.label.split(/\s+/).every((w) => textWidth(w, fontSize) <= room));
+    if (wordsFit && 2 * NODE_PADDING_Y + lines * fontSize * LINE_HEIGHT <= height && iconSize <= height - 2 * NODE_PADDING_Y) break;
   }
   iconSize = layers.some((l) => l.icon) ? Math.min(Math.round(fontSize * 1.4), Math.floor(height - 2 * NODE_PADDING_Y)) : 0;
   const top = SAFE_AREA.y + (SAFE_AREA.height - (layers.length * height + (layers.length - 1) * STACK.gap)) / 2;
@@ -216,8 +229,8 @@ export const layoutChart = (points: { label: string; value: number }[]) => {
     const height = (p.value / max) * (baseline - top);
     return { x: SAFE_AREA.x + slot * i + (slot - barWidth) / 2, y: baseline - height, width: barWidth, height };
   });
-  const longestWord = Math.max(...points.flatMap((p) => p.label.split(/\s+/)).map((w) => w.length));
-  const labelFont = Math.floor(Math.max(FONT.min, Math.min(40, (slot - 2 * LABEL_PADDING) / (longestWord * EM_PER_CHAR))));
+  const widestWord = Math.max(...points.flatMap((p) => p.label.split(/\s+/)).map((w) => textWidth(w, 1)));
+  const labelFont = Math.floor(Math.max(FONT.min, Math.min(40, (slot - 2 * LABEL_PADDING) / widestWord)));
   return { bars, baseline, top, slot, labelFont };
 };
 
