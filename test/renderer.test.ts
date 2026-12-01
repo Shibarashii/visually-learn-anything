@@ -437,3 +437,10 @@ test("no palette hue sits near the highlight blue, so blue only ever means the h
     assert.ok(Math.min(gap, 360 - gap) >= 35, `${name} is ${Math.min(gap, 360 - gap).toFixed(0)}° from the accent`);
   }
 });
+
+test("labels stay readable on a coloured box's tint, and its pill stands out from it", () => {
+  for (const [name, { tint }] of Object.entries(theme.palette)) {
+    assert.ok(contrast(theme.text, tint) >= 4.5, `text on ${name}'s tint is ${contrast(theme.text, tint).toFixed(2)}:1`);
+    assert.ok(contrast(theme.accent, tint) >= 3, `the pill on ${name}'s tint is ${contrast(theme.accent, tint).toFixed(2)}:1`);
+  }
+});

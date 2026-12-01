@@ -1,13 +1,14 @@
-import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { ICON_GAP, LABEL_PADDING, LINE_HEIGHT, layoutStack } from "../layout.ts";
 import { enter, useHighlight } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
+import { boxLook } from "./FlowDiagram.tsx";
 import { Icon } from "./Icon.tsx";
 
 type StackScene = Extract<Scene, { primitive: "stack" }>;
 
-// Layers (organizational graphic), top to bottom: the highlighted layer lights up while the rest dim.
+// Layers (organizational graphic), top to bottom, highlighted like any box (boxLook).
 // ponytail: no token between layers; add one if a lesson walks data down the stack.
 export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
@@ -17,10 +18,7 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
     <AbsoluteFill>
       {scene.layers.map((layer, i) => {
         const box = boxes[layer.id];
-        const ink = layer.color ? theme.palette[layer.color].ink : undefined;
-        // A coloured layer keeps its colour when highlighted; only its label lights up (colour coding).
-        const resting = interpolateColors(readable(layer.id), [0, 1], [theme.textDim, theme.text]);
-        const labelColor = ink ? interpolateColors(focus(layer.id), [0, 1], [resting, theme.accent]) : resting;
+        const look = boxLook(layer.color, focus(layer.id), readable(layer.id));
         return (
           <div
             key={layer.id}
@@ -38,9 +36,9 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
               gap: ICON_GAP,
               padding: `0 ${LABEL_PADDING}px`,
               borderRadius: 20,
-              border: `4px solid ${interpolateColors(focus(layer.id), [0, 1], [ink ?? theme.line, ink ?? theme.accent])}`,
-              backgroundColor: theme.surface,
-              color: labelColor,
+              border: `4px solid ${look.border}`,
+              backgroundColor: look.fill,
+              boxShadow: look.halo,
               fontFamily: theme.font,
               fontSize,
               fontWeight: 600,
@@ -48,8 +46,8 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
               textAlign: "center",
             }}
           >
-            {layer.icon && iconSize ? <Icon name={layer.icon} size={iconSize} color={interpolateColors(focus(layer.id), [0, 1], [ink ?? labelColor, ink ?? theme.accent])} /> : null}
-            <div>{layer.label}</div>
+            {layer.icon && iconSize ? <Icon name={layer.icon} size={iconSize} color={look.icon} /> : null}
+            <div><span style={look.pill}>{layer.label}</span></div>
           </div>
         );
       })}

@@ -10,16 +10,36 @@ type FlowScene = Extract<Scene, { primitive: "flow-diagram" }>;
 const BORDER = 4;
 export const TOKEN_RADIUS = 14;
 
-// A labelled node: border lights up with focus, label dims while another node is highlighted.
-// Shared by flow diagrams and cycles.
-// A `color` draws the border and icon in that hue (colour coding) and keeps it when highlighted; then only the
-// label lights up in the accent, so colour always means the same thing.
+// The Material Calm highlight for a labelled box, shared by nodes, layers and panels (SPEC: Brand identity), so
+// one cue means one thing in every primitive. The highlighted box keeps its colour, a soft halo grows around it
+// and its label becomes an accent pill. While something else is highlighted, a coloured box returns to the
+// uncoloured look and its label dims, so a box shows its colour only when it matters.
+export const boxLook = (color: Hue | undefined, focus: number, readable: number) => {
+  const hue = color ? theme.palette[color] : undefined;
+  const label = interpolateColors(readable, [0, 1], [theme.textDim, theme.text]);
+  return {
+    border: hue ? interpolateColors(readable, [0, 1], [theme.line, hue.ink]) : theme.line,
+    fill: hue ? interpolateColors(readable, [0, 1], [theme.surface, hue.tint]) : theme.surface,
+    halo: `0 0 0 ${Math.round(HALO * focus)}px ${theme.halo}`,
+    icon: hue ? interpolateColors(readable, [0, 1], [theme.line, hue.ink]) : label,
+    // A pill on each line of the label (put it on an inline span), so a wrapped label reads as highlighted lines.
+    pill: {
+      color: interpolateColors(focus, [0, 1], [label, theme.surface]),
+      backgroundColor: interpolateColors(focus, [0, 1], [`${theme.accent}00`, theme.accent]),
+      borderRadius: 999,
+      padding: "0 14px",
+      boxDecorationBreak: "clone" as const,
+      WebkitBoxDecorationBreak: "clone" as const,
+    },
+  };
+};
+const HALO = 20;
+
+// A labelled node, shared by flow diagrams and cycles.
 export const NodeBox: React.FC<{ box: Box; label: string; icon?: string; color?: Hue; iconSize: number; fontSize: number; focus: number; readable: number }> = (
   { box, label, icon, color, iconSize, fontSize, focus, readable },
 ) => {
-  const ink = color ? theme.palette[color].ink : undefined;
-  const resting = interpolateColors(readable, [0, 1], [theme.textDim, theme.text]);
-  const labelColor = ink ? interpolateColors(focus, [0, 1], [resting, theme.accent]) : resting;
+  const look = boxLook(color, focus, readable);
   return (
     <div
       style={{
@@ -36,9 +56,9 @@ export const NodeBox: React.FC<{ box: Box; label: string; icon?: string; color?:
         gap: ICON_GAP,
         padding: `0 ${LABEL_PADDING}px`,
         borderRadius: 20,
-        border: `${BORDER}px solid ${ink ?? interpolateColors(focus, [0, 1], [theme.line, theme.accent])}`,
-        backgroundColor: theme.surface,
-        color: labelColor,
+        border: `${BORDER}px solid ${look.border}`,
+        backgroundColor: look.fill,
+        boxShadow: look.halo,
         fontFamily: theme.font,
         fontSize,
         fontWeight: 600,
@@ -47,8 +67,8 @@ export const NodeBox: React.FC<{ box: Box; label: string; icon?: string; color?:
         overflowWrap: "anywhere", // last resort if a word is longer than the box at the minimum size
       }}
     >
-      {icon && iconSize ? <Icon name={icon} size={iconSize} color={ink ?? interpolateColors(focus, [0, 1], [labelColor, theme.accent])} /> : null}
-      <div>{label}</div>
+      {icon && iconSize ? <Icon name={icon} size={iconSize} color={look.icon} /> : null}
+      <div><span style={look.pill}>{label}</span></div>
     </div>
   );
 };
@@ -66,6 +86,10 @@ export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
 
   return (
     <AbsoluteFill style={enter(frame)}>
+      {scene.nodes.map((node) => (
+        <NodeBox key={node.id} box={boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={iconSize} fontSize={fontSize} focus={focus(node.id)} readable={readable(node.id)} />
+      ))}
+      {/* Arrows above the nodes, so a highlighted node's halo never hides an arrowhead. */}
       <svg width="100%" height="100%" style={{ position: "absolute" }}>
         {scene.edges.map(([from, to]) => {
           if (!boxes[from] || !boxes[to]) return null;
@@ -81,9 +105,6 @@ export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
         })}
         {token ? <circle cx={token.x} cy={token.y} r={TOKEN_RADIUS} fill={theme.accent} opacity={1 - settle(since - SETTLE_FRAMES)} /> : null}
       </svg>
-      {scene.nodes.map((node) => (
-        <NodeBox key={node.id} box={boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={iconSize} fontSize={fontSize} focus={focus(node.id)} readable={readable(node.id)} />
-      ))}
     </AbsoluteFill>
   );
 };

@@ -1,7 +1,8 @@
-import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { enter, useHighlight } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
+import { boxLook } from "./FlowDiagram.tsx";
 import { Icon } from "./Icon.tsx";
 
 type CompareScene = Extract<Scene, { primitive: "compare" }>;
@@ -15,10 +16,7 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
       style={{ flexDirection: "row", padding: "100px 160px", gap: 64, ...enter(frame) }}
     >
       {scene.panels.map((panel) => {
-        const ink = panel.color ? theme.palette[panel.color].ink : undefined;
-        // A coloured panel keeps its colour when highlighted; only its label lights up (colour coding).
-        const resting = interpolateColors(readable(panel.id), [0, 1], [theme.textDim, theme.text]);
-        const labelColor = ink ? interpolateColors(focus(panel.id), [0, 1], [resting, theme.accent]) : resting;
+        const look = boxLook(panel.color, focus(panel.id), readable(panel.id));
         return (
         <div
           key={panel.id}
@@ -31,9 +29,9 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
             justifyContent: "center",
             padding: 56,
             borderRadius: 28,
-            border: `6px solid ${interpolateColors(focus(panel.id), [0, 1], [ink ?? theme.line, ink ?? theme.accent])}`,
-            backgroundColor: theme.surface,
-            color: labelColor,
+            border: `6px solid ${look.border}`,
+            backgroundColor: look.fill,
+            boxShadow: look.halo,
             fontFamily: theme.font,
             fontSize: 72,
             fontWeight: 700,
@@ -41,8 +39,8 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
             textAlign: "center",
           }}
         >
-          {panel.icon ? <Icon name={panel.icon} size={144} color={interpolateColors(focus(panel.id), [0, 1], [ink ?? labelColor, ink ?? theme.accent])} /> : null}
-          <div>{panel.label}</div>
+          {panel.icon ? <Icon name={panel.icon} size={144} color={look.icon} /> : null}
+          <div><span style={look.pill}>{panel.label}</span></div>
         </div>
         );
       })}

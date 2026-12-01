@@ -12,7 +12,7 @@ export const theme = {
   line: "#80868b", // arrows and resting borders: as light as 3:1 allows
   accent: "#1967d2", // blue 700: the one highlighted thing per beat (signaling)
   halo: "#e1ebfd", // between blue 50 and 100, as dark as 3:1 for grey lines allows: the soft glow behind the highlighted part
-  font: "'Inter Variable', Inter, system-ui, sans-serif",
+  font: "'Google Sans Flex Variable', system-ui, sans-serif",
   mono: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace",
   fill: "#f1f3f4", // grey 100: the one tint drawings may fill with; strokes keep 3:1 on it
   codeHighlight: "#e8f0fe", // blue 50: the highlighted code line's band

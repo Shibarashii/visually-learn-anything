@@ -1,7 +1,7 @@
 // Bundled fonts (SPEC: Tech Stack → Look): loaded from node_modules, so renders work offline, contact no
 // font CDN, and look the same on every machine. Both are variable fonts covering weights 100–900.
 // ponytail: Latin subset only; add the other Fontsource subset files when lessons need other scripts.
-import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2";
+import sans from "@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2";
 import mono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2";
 import { cancelRender, continueRender, delayRender } from "remotion";
 
@@ -17,5 +17,5 @@ const load = (family: string, url: string) => {
   );
 };
 
-load("Inter Variable", inter);
+load("Google Sans Flex Variable", sans);
 load("JetBrains Mono Variable", mono);
