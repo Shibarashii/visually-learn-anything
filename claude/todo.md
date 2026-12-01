@@ -399,6 +399,7 @@ Goal: layout, text and visual bugs are caught and fixed before narration and bef
   - Verify: the run's stills and video, reviewed by you.
   - Files: none (a run); fixes go back into T12d's files
   - Size: S · Depends on: T12d, T13c, T14, T15f
+  - Progress 2026-12-01: a headless run (prompt gave only the topic, none/gist, and "stop before narration"; `tts.ts` blocked) took 14 minutes and validates at 7 scenes, 3:06, 2,429 narration characters. One example from hook to quiz (www.example.com → 192.0.2.44); hook, prompt, recap and quiz all keep a drawing (the last three reuse the lookup); the analogy is drawn (a hotel concierge, from AWS's page); every machine, message and person is a kit `thing`, and the only freehand drawing is the name tree. No grids and no CNN scenes. Its mute test passed after five fixes it made itself. Weak spots: the lookup scene is hand-placed and cramped, with things small on a mostly empty canvas; the query envelope stays parked at the last server, and the replies pile up beside the resolver (a shown part can't be hidden); and it's 6 s over a 3-minute gist. Waiting on narration (your approval of the spend) and your review of the video.
 
 ### Checkpoint E (one example, told well)
 - [ ] You say the T12c CNN video feels like great teaching.
