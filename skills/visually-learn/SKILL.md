@@ -143,9 +143,9 @@ Fix and repeat. After any change to the storyboard, validate and render its stil
 Tell the user how many characters will be sent to ElevenLabs (the sum of every beat's `narration`), then run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/tts.ts" vla-out/<slug>/storyboard.json
-node "${CLAUDE_PLUGIN_ROOT}/scripts/validate.ts" vla-out/<slug>/storyboard.json
-node "${CLAUDE_PLUGIN_ROOT}/scripts/captions.ts" vla-out/<slug>/storyboard.json
+node "${CLAUDE_PLUGIN_ROOT}/scripts/tts.ts" vla-out/<slug>/storyboard.json &&
+node "${CLAUDE_PLUGIN_ROOT}/scripts/validate.ts" vla-out/<slug>/storyboard.json &&
+node "${CLAUDE_PLUGIN_ROOT}/scripts/captions.ts" vla-out/<slug>/storyboard.json &&
 node "${CLAUDE_PLUGIN_ROOT}/scripts/sources.ts" vla-out/<slug>/storyboard.json
 ```
 
