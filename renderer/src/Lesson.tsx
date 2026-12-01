@@ -14,6 +14,7 @@ import { Stack } from "./primitives/Stack.tsx";
 import { TermCard } from "./primitives/TermCard.tsx";
 import { Title } from "./primitives/Title.tsx";
 import { theme } from "./theme.ts";
+import { Geometry } from "./geometry.tsx";
 
 const Primitive: React.FC<{ scenes: Scene[]; scene: Scene }> = ({ scenes, scene }) => {
   switch (scene.primitive) {
@@ -33,7 +34,7 @@ const Primitive: React.FC<{ scenes: Scene[]; scene: Scene }> = ({ scenes, scene 
 };
 
 export const Lesson: React.FC<Storyboard> = ({ video }) => (
-  <AbsoluteFill style={{ backgroundColor: theme.background }}>
+  <AbsoluteFill data-geo-root style={{ backgroundColor: theme.background }}>
     <Series>
       {video.scenes.map((scene) => (
         <Series.Sequence key={scene.id} name={scene.id} durationInFrames={sceneFrames(scene)}>
@@ -48,5 +49,6 @@ export const Lesson: React.FC<Storyboard> = ({ video }) => (
         </Series.Sequence>
       ))}
     </Series>
+    <Geometry />
   </AbsoluteFill>
 );

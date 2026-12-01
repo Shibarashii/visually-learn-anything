@@ -22,6 +22,8 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
         return (
           <div
             key={layer.id}
+            data-geo="part"
+            data-geo-id={layer.id}
             style={{
               ...enter(frame, i * 4),
               position: "absolute",
@@ -47,7 +49,7 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
             }}
           >
             {layer.icon && iconSize ? <Icon name={layer.icon} size={iconSize} color={look.icon} /> : null}
-            <div><span style={look.pill}>{layer.label}</span></div>
+            <div><span data-geo="label" data-geo-id={layer.id} style={look.pill}>{layer.label}</span></div>
           </div>
         );
       })}

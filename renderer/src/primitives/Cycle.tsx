@@ -21,7 +21,7 @@ export const Cycle: React.FC<{ scene: CycleScene }> = ({ scene }) => {
   return (
     <AbsoluteFill style={enter(frame)}>
       {scene.nodes.map((node) => (
-        <NodeBox key={node.id} box={layout.boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={layout.iconSize} fontSize={layout.fontSize} focus={focus(node.id)} readable={readable(node.id)} />
+        <NodeBox key={node.id} id={node.id} box={layout.boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={layout.iconSize} fontSize={layout.fontSize} focus={focus(node.id)} readable={readable(node.id)} />
       ))}
       {/* Arrows above the nodes, so a highlighted node's halo never hides an arrowhead. */}
       <svg width="100%" height="100%" style={{ position: "absolute" }}>

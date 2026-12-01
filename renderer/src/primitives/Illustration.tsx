@@ -109,7 +109,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           if (lit <= 0) return null;
           const halo = (p: Paint) => (p === "none" ? p : theme.halo);
           return (
-            <g key={`halo-${part.id}`} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * lit}>
+            <g key={`halo-${part.id}`} data-geo="halo" data-geo-id={part.id} data-geo-pad={(HALO * lit) / 2} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * lit}>
               {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={halo} paint={halo} grow={HALO * lit} />)}
             </g>
           );
@@ -118,7 +118,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           const [hue, grey] = [paintFor(part.color), paintFor(undefined)];
           const paint = (p: Paint) => (p === "none" ? p : interpolateColors(readable(part.id), [0, 1], [grey(p), hue(p)]));
           return (
-            <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
+            <g key={part.id} data-geo="part" data-geo-id={part.id} data-geo-pad={2} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
               {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={paint} paint={paint} />)}
             </g>
           );
@@ -132,6 +132,8 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         return (
           <div
             key={part.id}
+            data-geo="label"
+            data-geo-id={part.id}
             style={{
               position: "absolute",
               left: SAFE_AREA.x + part.labelAt[0] + pose.x,

@@ -51,20 +51,27 @@ if (import.meta.main) {
   // `--muted`: a narrated storyboard names its WAVs, which a render would otherwise fetch and fail on when absent.
   const frames = [...new Set(shots.map((s) => s.frame))].sort((a, b) => a - b);
   const tmp = mkdtempSync(join(tmpdir(), "vla-frames-"));
+  // Remotion reads remotion.config.ts from the folder it runs in, so run it from the plugin root (ADR 0002).
+  // REMOTION_GEOMETRY makes each frame write what it drew (renderer/src/geometry.tsx); the CLI puts those
+  // artifacts in out/Lesson/geometry/ under that folder, so clear it first and move each file next to its PNG.
+  const root = resolve(import.meta.dirname, "..");
+  const geometry = join(root, "out", "Lesson", "geometry");
+  rmSync(geometry, { recursive: true, force: true });
   try {
-    // Remotion reads remotion.config.ts from the folder it runs in, so run it from the plugin root (ADR 0002).
     execFileSync("npx", ["remotion", "render", "Lesson", tmp, `--frames=${frames.join(",")}`, "--image-format=png", "--muted",
       "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, "--is-production=false", "--log=error"],
-    { stdio: "inherit", cwd: resolve(import.meta.dirname, "..") });
+    { stdio: "inherit", cwd: root, env: { ...process.env, REMOTION_GEOMETRY: "1" } });
     // Remotion zero-pads the frame number, so match files by number, not by name.
     const files = new Map(readdirSync(tmp).map((f) => [Number(f.split(".")[0]), join(tmp, f)]));
     for (const { name, frame } of shots) {
       const file = files.get(frame);
       if (!file) throw new Error(`Remotion wrote no image for frame ${frame}`);
       copyFileSync(file, resolve(outDir, `${name}.png`));
+      copyFileSync(join(geometry, `${frame}.json`), resolve(outDir, `${name}.json`));
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
+    rmSync(geometry, { recursive: true, force: true });
   }
-  console.log(`${shots.length} frames in ${resolve(outDir)}`);
+  console.log(`${shots.length} frames, each with its geometry (.json), in ${resolve(outDir)}`);
 }

@@ -1,6 +1,7 @@
 node_modules/
 vla-out/
 renderer/out/
+out/
 .env
 .env.*
 !.env.example

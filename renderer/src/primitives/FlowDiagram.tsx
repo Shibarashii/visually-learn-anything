@@ -36,12 +36,14 @@ export const boxLook = (color: Hue | undefined, focus: number, readable: number)
 const HALO = 20;
 
 // A labelled node, shared by flow diagrams and cycles.
-export const NodeBox: React.FC<{ box: Box; label: string; icon?: string; color?: Hue; iconSize: number; fontSize: number; focus: number; readable: number }> = (
-  { box, label, icon, color, iconSize, fontSize, focus, readable },
+export const NodeBox: React.FC<{ id: string; box: Box; label: string; icon?: string; color?: Hue; iconSize: number; fontSize: number; focus: number; readable: number }> = (
+  { id, box, label, icon, color, iconSize, fontSize, focus, readable },
 ) => {
   const look = boxLook(color, focus, readable);
   return (
     <div
+      data-geo="part"
+      data-geo-id={id}
       style={{
         position: "absolute",
         left: box.x,
@@ -68,7 +70,7 @@ export const NodeBox: React.FC<{ box: Box; label: string; icon?: string; color?:
       }}
     >
       {icon && iconSize ? <Icon name={icon} size={iconSize} color={look.icon} /> : null}
-      <div><span style={look.pill}>{label}</span></div>
+      <div><span data-geo="label" data-geo-id={id} style={look.pill}>{label}</span></div>
     </div>
   );
 };
@@ -87,7 +89,7 @@ export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
   return (
     <AbsoluteFill style={enter(frame)}>
       {scene.nodes.map((node) => (
-        <NodeBox key={node.id} box={boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={iconSize} fontSize={fontSize} focus={focus(node.id)} readable={readable(node.id)} />
+        <NodeBox key={node.id} id={node.id} box={boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={iconSize} fontSize={fontSize} focus={focus(node.id)} readable={readable(node.id)} />
       ))}
       {/* Arrows above the nodes, so a highlighted node's halo never hides an arrowhead. */}
       <svg width="100%" height="100%" style={{ position: "absolute" }}>
