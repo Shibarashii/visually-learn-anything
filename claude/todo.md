@@ -335,12 +335,23 @@ Goal: common things (laptop, server, router…) are drawn once, reviewed, and pl
   - Size: S · Depends on: T13b
   - Done 2026-12-01: `scripts/kit.ts` writes `references/kit.md` (name, box, label box, the smallest `size` whose label box fits a label's height, and what it is); `test/kit.test.ts` fails if it drifts. SKILL.md now sends common things to the kit, Lucide icons for other concrete things, and freehand only for the topic's own mechanism; a message is an `envelope` labelled with its contents (1,949 words). The TCP handshake in `examples/primitives/colour.json` is redone with a laptop, a server and envelopes. Side by side with the old stills, the old Lucide server read as two empty boxes, and now every object is recognisable. A long label on an envelope arriving at the laptop ran over it, so the catalogue now says to place a small envelope with its label above it for longer contents.
 
+### Brand identity (added 2026-12-01, before T12e)
+
+Goal: every video looks like one calm, friendly family. SPEC → Look → "Brand identity: Material Calm". Figma sketches (design file `yupSKQsxeW6tYGTssYaSbC`, direction G) are reference only; the tokens in code are the source of truth.
+
+- [ ] **T14: Codify the Material Calm identity**
+  - Description: Put the identity into code as rules, not per-storyboard values. `theme.ts`: background, text, dim, arrow, and palette roles `neutral`, `sideA`, `sideB`, `example`, `highlight` (fill, line, halo), replacing the current hues (keep old names as aliases if storyboards use them). `kit.ts`: 3px outlines, rounder corners, bodies fillable by role. Primitives: the halo plus pill highlight, and returning every other part to the neutral grey role (sketch G, chosen 2026-12-01). Adding Google Sans Flex (`@fontsource-variable/google-sans-flex`, OFL-1.1) is a new dependency: ask first, keep Inter if declined. Renaming palette colours may touch the storyboard schema: ask first.
+  - Acceptance: contrast tests cover every role (text ≥ 4.5:1, lines ≥ 3:1) and fail on a token that breaks them; no role's hue sits near the highlight blue; the TCP handshake and the kit contact sheet render in the new look; one beat's stills show exactly one highlight; existing examples still validate.
+  - Verify: `node --test`, `npx tsc --noEmit`, `node scripts/kit.ts`, stills of `examples/primitives/kit.json` and `colour.json` side by side with the Figma tile.
+  - Files: `renderer/src/theme.ts`, `renderer/src/kit.ts`, `renderer/src/primitives/`, `test/renderer.test.ts`, `skills/visually-learn/references/kit.md` (regenerated), `package.json` (only if the font is approved)
+  - Size: M · Depends on: T13c
+
 - [ ] **T12e: Transfer test on a differently shaped topic**
   - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning.
   - Acceptance: it uses one running example from hook to quiz, has no text-only hook, prompt, recap or quiz screen, doesn't draw grids or reuse CNN scenes, places kit things instead of redrawing them, and passes the mute test, validation and the smoke test.
   - Verify: the run's stills and video, reviewed by you.
   - Files: none (a run); fixes go back into T12d's files
-  - Size: S · Depends on: T12d, T13c
+  - Size: S · Depends on: T12d, T13c, T14
 
 ### Checkpoint E (one example, told well)
 - [ ] You say the T12c CNN video feels like great teaching.

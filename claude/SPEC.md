@@ -150,6 +150,25 @@ This makes quality repeatable and the rubric checkable. Claude writing custom TS
   - **Drawings:** `illustration` scenes are shapes written as storyboard data (rect, circle, path…), painted only with theme colour names, never SVG markup, so they keep the theme's contrast and can't carry scripts or links. Only the highlight uses the accent. No downloaded or AI-generated images: AI images invent details and can't be cited. Photos from openly licensed sources are deferred until after Checkpoint C. Added in T7c.
   - **Kit:** common things (laptop, server, router…) drawn once as shape data in `renderer/src/kit.ts` and placed by name with a `thing` shape. Same paints and rules as drawings, no dependency. Added in T13; see ADR 0005.
   - **Fonts:** Inter and JetBrains Mono, both OFL-1.1, from `@fontsource-variable/*`. They're loaded from `node_modules` at render time, so renders work offline, send nothing to a font CDN, and look identical on every machine.
+  - **Brand identity: "Material Calm"** (chosen 2026-12-01 from six sketched directions; codified in T14). Character: *a quiet, friendly diagram on a clean desk: soft colour fields, round corners, one thing glowing at a time.* It follows Google's Material 3 look (tonal fills, rounded shapes, calm motion) because the user wanted something calming and pleasant. There is no single "gold standard" look in instructional design; the evidence is principles (the table above), so the identity is a set of rules on top of them, not a picture. The renderer applies the rules; a storyboard names roles, never hex values, so a future `sequence` primitive can own layout and colour. Code tokens in `renderer/src/theme.ts` are the source of truth; the Figma sketches are not.
+    - **Colours by role** (contrast against the `#f8f9fa` background; checked by `test/renderer.test.ts`):
+
+      | Role | Fill | Line / text | Contrast |
+      |---|---|---|---|
+      | Text | – | `#202124` | 15.3:1 |
+      | Dim text | – | `#5f6368` | 5.7:1 |
+      | Arrow | – | `#80868b` | ≥ 3:1 (lines) |
+      | Neutral thing | `#f1f3f4`, inner `#ffffff` | `#5f6368` | 5.7:1 |
+      | Side A (e.g. client) | `#e6f4ea` | `#188038` | 4.8:1 |
+      | Side B (e.g. server) | `#fef7e0` | `#b06000` | 4.4:1 (≥ 3:1 as a line; never used for text) |
+      | Example / error | `#fce8e6` | `#c5221f` | 5.5:1 |
+      | Highlight | halo `#d2e3fc` | pill `#1967d2`, white text 5.37:1 | – |
+
+      Blue belongs to the highlight alone, so no role uses a hue near it. Under deuteranopia and protanopia simulation, side A, side B and the example collapse towards olive, so colour never carries meaning alone: labels stay (WCAG 1.4.1, already a rule above). Colour codes sides consistently across scenes (Ozcelik et al. 2009), never mood.
+    - **Shapes:** simple, front-on line drawings (Butcher 2006). Outlines 3px in the role's line colour, bodies filled with the role's tint. Corners round: radius about 24px at kit scale. Sizes on an 8px grid: small 120, medium 200, large 320 wide.
+    - **Labels:** Google Sans Flex Medium (or Inter until that font is approved) in the text colour, placed above arrows, never on them. Highlighted label: a filled `#1967d2` pill with white SemiBold text.
+    - **Highlight:** one per beat. A soft halo grows behind the part the narration reaches and its label becomes the pill; the part keeps its own colour. Every other part returns to the neutral role (grey fill and line) and its label drops to dim text, which still keeps 4.5:1. So a part shows its role colour only while it matters, and it always shows the same colour when it does. That keeps colour coding consistent (Ozcelik et al. 2009). The highlighted part also differs from the others in lightness, not only in hue, so the cue survives colour blindness. This is a picture cue, and picture cues did slightly better than text cues (Alpizar et al. 2020). Signaling helps most with low prior knowledge (Schneider et al. 2018). Chosen 2026-12-01 over fading the others to 40% (sketch F).
+    - **Motion:** calm and quick, no overshoot (the springs rule above). The halo grows in about 300 ms, others settle in about 250 ms. No decorative motion.
 
 ## Commands
 
