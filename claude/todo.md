@@ -351,12 +351,13 @@ Goal: every video looks like one calm, friendly family. SPEC → Look → "Brand
 
 Goal: layout, text and visual bugs are caught and fixed before narration and before you see the video. SPEC → "Render review", ADR 0006. Decided with you 2026-12-01: the loop runs on its own for at most 2 rounds, sees sampled frames of the silent render, and edits only the storyboard. The headless DNS and LLM runs (`vla-out/how-does-a-dns-lookup-work/`, `vla-out/how-llms-work/` in the main checkout, gitignored) are the test material.
 
-- [ ] **T15a: Halos sit under every part**
+- [x] **T15a: Halos sit under every part**
   - Description: A highlighted part's halo is drawn inside its own group (`Illustration.tsx`, the `lit > 0` line), so it paints over every part drawn before it. Draw all halos in one layer beneath all parts; do the same in `boxLook` users if they share the bug.
   - Acceptance: a highlighted part's halo never covers another part's lines or label; one beat still shows one halo; existing stills otherwise unchanged.
   - Verify: stills of `examples/primitives/colour.json` and the DNS storyboard's crowded beat, before and after; `node --test`.
   - Files: `renderer/src/primitives/Illustration.tsx` (and box primitives if affected)
   - Size: S · Depends on: none
+  - Done 2026-12-01: `Canvas` draws every halo in one layer before any part, with the part's pose and opacity. In the LLM run's attention beat the halo had covered the bottoms of the "its", "ability" and "to" boxes; now they're whole. The DNS lookup stills are pixel-identical (its highlighted parts had no earlier neighbours close by). Box primitives didn't share the bug: their 20px box-shadow halo fits in the gap between layers and nodes, and arrows are already drawn above.
 
 - [ ] **T15b: Sampled frames in one render**
   - Description: `stills.ts` renders each beat's first, middle and settled last frame with one `npx remotion render Lesson <dir> --frames=… --image-format=png` call, named `<scene>-<beat>-<start|mid|end>.png`. Keep the per-scene option for quick looks.

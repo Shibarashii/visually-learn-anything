@@ -21,7 +21,7 @@ const paintFor = (hue: Hue | undefined) => (paint: Paint): string => {
 // One element per shape, built only from the schema's fields (never markup from the storyboard).
 // An icon's SVG body comes from the pinned Lucide package, never from the storyboard.
 // `ink` turns a stroke paint into a colour, lit up when the part is highlighted.
-// `grow` widens every stroke by that many pixels: the halo is the part redrawn in one soft colour, thick and behind it.
+// `grow` widens every stroke by that many pixels: the halo is the part redrawn in one soft colour, thick and under every part.
 const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string; grow?: number }> = ({ shape, ink, paint, grow = 0 }) => {
   if (shape.shape === "thing") {
     // A kit thing, scaled into place; strokes keep their kit width (6px by default, like icons) at any size.
@@ -103,14 +103,22 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         height={SAFE_AREA.height}
         viewBox={`0 0 ${SAFE_AREA.width} ${SAFE_AREA.height}`}
       >
+        {/* Halos first, in their own layer under every part, so a highlighted part's halo never covers a neighbour. */}
+        {parts.map((part) => {
+          const lit = focus(part.id);
+          if (lit <= 0) return null;
+          const halo = (p: Paint) => (p === "none" ? p : theme.halo);
+          return (
+            <g key={`halo-${part.id}`} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * lit}>
+              {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={halo} paint={halo} grow={HALO * lit} />)}
+            </g>
+          );
+        })}
         {parts.map((part) => {
           const [hue, grey] = [paintFor(part.color), paintFor(undefined)];
           const paint = (p: Paint) => (p === "none" ? p : interpolateColors(readable(part.id), [0, 1], [grey(p), hue(p)]));
-          const halo = (p: Paint) => (p === "none" ? p : theme.halo);
-          const lit = focus(part.id);
           return (
             <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
-              {lit > 0 && <g opacity={lit}>{part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={halo} paint={halo} grow={HALO * lit} />)}</g>}
               {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={paint} paint={paint} />)}
             </g>
           );
