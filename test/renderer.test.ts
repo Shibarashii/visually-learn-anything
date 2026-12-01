@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LABEL_PADDING, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, pointAlong, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -429,6 +429,19 @@ test("drawingOf brings back a drawing as its last step left it", () => {
     beats: [{ narration: "x", steps: [{ move: { a: { x: 90 } } }, { move: { a: { x: 180 } } }] }] } as const;
   const recap = { id: "r", role: "integration", primitive: "recap", points: ["p"], drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
   assert.deepEqual(drawingOf([drawn, recap] as any, recap as any).base, { a: { x: 180, y: 0, rotate: 0 } });
+});
+
+test("recap points appear with the beats that say them, not all on the first", () => {
+  const beats = [1, 2, 3, 4].map((n) => ({ narration: `beat ${n}`, durationInSeconds: 2 })); // 60 frames each
+  const one = recapReveal(4, beats);
+  assert.equal(one(1, 30), 0, "point 2 waits for beat 2");
+  assert.equal(one(1, 60 + 60), 1, "and is in once beat 2 has settled");
+  assert.equal(one(3, 179), 0);
+  assert.equal(one(0, 239), 1, "points stay once shown");
+  const two = recapReveal(4, beats.slice(0, 2)); // more points than beats: spread evenly, staggered within a beat
+  assert.deepEqual([0, 1, 2, 3].map((i) => two(i, 59)), [1, 1, 0, 0]);
+  assert.ok(two(1, 3) < two(0, 3), "points sharing a beat still appear one after another");
+  assert.deepEqual([0, 1, 2, 3].map((i) => two(i, 119)), [1, 1, 1, 1]);
 });
 
 test("drawingOf brings back which parts the drawing ended with hidden", () => {

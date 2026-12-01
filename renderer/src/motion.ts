@@ -122,3 +122,17 @@ export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base:
     hidden: (reused?.parts ?? []).map((p) => p.id).filter((id) => !shown(id, ended.length - 1)),
   };
 };
+
+// Recap points appear with the beats that say them (temporal contiguity): spread evenly over the beats, so point i
+// lands on beat ⌊i × beats / points⌋, and points that share a beat come in one after another.
+const RECAP_STAGGER = 12; // frames between points on the same beat
+export const recapReveal = (points: number, beats: Beat[]) => {
+  const beatOf = (i: number) => Math.floor((i * beats.length) / points);
+  const starts = beats.map((_, b) => beats.slice(0, b).reduce((f, beat) => f + beatFrames(beat), 0));
+  return (i: number, frame: number) => {
+    const b = beatOf(i);
+    const before = [...Array(i).keys()].filter((k) => beatOf(k) === b).length;
+    return settle(frame - starts[b] - before * RECAP_STAGGER);
+  };
+};
+

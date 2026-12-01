@@ -413,10 +413,11 @@ Goal: layout, text and visual bugs are caught and fixed before narration and bef
   - Size: M
   - Done 2026-12-01: `hide` on beats and steps; visibility follows the latest `show` or `hide`, fading with the settle spring, and a drawing reused with `from` keeps hidden parts hidden. The validator checks hide names, a show and hide of one part in one change, and highlights on hidden parts (it caught the DNS recap highlighting a hidden reply on the first try; the recap now shows the replies again). The remnant rule counts a hide, including one on a step of the moving beat. Proved on fresh copies of the original runs (the T15f copies were lost with the scratchpad): DNS remnants in the lookup 3 → 0, the parked query no longer answers quiz-3; LLM "make" and "do" leave on the tap, and the prompt's bars rank the word after "to".
 
-- [ ] **T18: Recap reveals its points beat by beat** (found by T15f)
+- [x] **T18: Recap reveals its points beat by beat** (found by T15f)
   - Description: all recap points show from the first beat, before the narration reaches them (DNS and LLM both), which puts more than 12 words on screen at once. Reveal point k on beat k, holding the last one when there are more beats than points.
   - Files: `renderer/src/primitives/Recap.tsx`, a renderer test
   - Size: S
+  - Done 2026-12-01: `recapReveal` in `motion.ts` spreads the points evenly over the beats (point i on beat ⌊i × beats / points⌋), staggered when they share a beat; points not yet shown keep their space, so the band never reflows. DNS recap: one point per beat; LLM recap (4 points, 2 beats): two per beat, as each beat narrates them.
 
 - **T12e: Transfer test on DNS** — dropped 2026-12-01 at your call. The headless DNS run it started (`vla-out/how-does-a-dns-lookup-work/`, gitignored) stays as test material for T15d and T15f.
 
