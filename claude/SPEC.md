@@ -130,6 +130,13 @@ Validation and stills let layout bugs through: the DNS run had crowded labels, s
    - `remnant`: a part moved somewhere and then left there, unnamed, for 2 or more beats to the end of its scene (OmniManim's term).
    A problem that lasts is reported once per scene. Tuned on the DNS, LLM, RAG, CNN and hello runs (T15d).
 4. **Critic.** A fresh subagent gets every beat's sampled frames, that beat's narration, highlight and on-screen text, and the lint flags. It rules each flag FAIL, PASS or INTENTIONAL (a message meant to cover a server), and adds what geometry can't measure: empty or faint marks, small drawings on an empty canvas, unreadable text, and a picture or highlight that contradicts the narration or the beat before. Output is JSON in Code2Video's shape, plus the rulings: `{ "has_issues", "flags": [{ "flag", "ruling" }], "issues": [{ "beat", "part", "problem", "fix" }] }`. The brief is `skills/visually-learn/references/critic.md`. The mute test stays as it is: it checks a different thing (the pictures alone teach).
+   **Token budget (T19, 2026-12-01).** Lint reads every sampled frame's geometry, but the reviewers see a subset at half resolution (`stills.ts --scale=0.5`: about 700 visual tokens a frame instead of about 1,560; geometry is identical at both scales).
+   - The critic gets every `-end` frame, plus the `-start` frame of beats and steps that move, show or hide something, plus any frame a lint flag names. It never gets a `-mid` frame.
+   - In round 2 the critic sees only the beats whose storyboard entry changed, plus their neighbours.
+   - The mute test gets the `-end` frames.
+   - The mute test runs on Sonnet. The critic stays on the session's model.
+
+   T19d decided the models. Run on the rebuilt round-1 refrigerator storyboard, the session's model on these frames caught all 5 FAILs and 6 of 7 issues with about half the tokens. A Sonnet critic caught 3 of 5 and 4 of 7, missing the judgement calls.
 5. **Fix.** Claude edits only `storyboard.json`, validates, and renders the frames again. **At most 2 rounds.** Whatever is still open ships as `review.md` next to the video and is listed in the report, never hidden.
 6. **After narration.** Real durations move beat boundaries, so `lint.ts` runs again on the final timings next to `smoke.ts`; no critic pass.
 

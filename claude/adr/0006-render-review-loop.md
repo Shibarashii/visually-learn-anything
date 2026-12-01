@@ -29,3 +29,35 @@ Options considered:
 - A review round costs one sampled render (seconds to a minute) and one subagent call. Two rounds bound it.
 - Renderer and kit bugs that the loop finds can't be fixed in a run. They become kit tasks, so the renderer only changes through review.
 - The planned `sequence` primitive removes hand placement for chains of steps. This loop stays useful afterwards for everything still placed by hand and for meaning bugs.
+
+## Amendment: cheaper review (2026-12-01, T19)
+
+The first full run, on the refrigerator topic, spent about 530k subagent tokens on review, mostly images: 99 + 102 critic frames and 32 mute-test frames, at about 1,560 visual tokens each for 1920×1080.
+
+**Changes:**
+- Reviewers get frames at half resolution (`stills.ts --scale=0.5`, about 700 tokens each). Lint still measures every frame, and its geometry is identical at both scales.
+- The critic sees each beat's `-end` frame, plus a `-start` frame only where something moves, shows or hides, or where lint flagged a frame. It never sees `-mid`.
+- Round 2 reviews only the changed beats and their neighbours.
+- The mute test runs on Sonnet (FrugalGPT's principle of routing each task to the cheapest capable model, as a fixed choice per job). The critic stays on the session's model.
+
+**Rejected:** frame grids for the mute test (IG-VLM). Remotion's bundled ffmpeg has no `tile` or `xstack` filter, so grids would need a new composition or a new dependency.
+
+**Result (T19d).** The test ran on the rebuilt round-1 refrigerator storyboard, with 46 half-resolution frames instead of 99. The bar was all 5 round-1 FAILs and at least 6 of its 7 issues.
+
+| Reviewer | FAILs caught | Issues caught | Tokens |
+|---|---|---|---|
+| Opus critic, 99 full frames (round 1) | 5/5 | 7/7 | about 250k |
+| Opus critic, 46 half frames | 5/5 | 6/7 | about 119k |
+| Sonnet critic, 46 half frames | 3/5 | 4/7 | about 118k |
+| Opus mute test, 32 full frames | 3/3 | – | about 160k |
+| Sonnet mute test, 33 half frames | 3/3 | – | about 99k |
+
+- **The frame subset holds; Sonnet doesn't.** On the same frames, Sonnet ruled two brief mid-move overlaps PASS. It also missed the heat cutting across the loop, the "closed loop" drawn open, and the heat appearing already above the head.
+- **Sonnet saves price, not tokens.** It used the same tokens as Opus on the same frames: image tokens don't depend on the model.
+- **Opus's one miss** is the hook drawing being too small, which review.md already blames on the renderer's fit logic.
+
+**Decided:** the critic stays on the session's model with the frame subset, and the mute test runs on Sonnet.
+
+**Tokens:** critic round 1 plus the mute test went from about 410k to about 218k (47% fewer). Round 2, which now sees only the changed beats, wasn't measured.
+
+See `claude/ideas/token-efficient-review.md`.

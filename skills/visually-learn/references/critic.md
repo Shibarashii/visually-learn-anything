@@ -1,10 +1,15 @@
 # Render critic
 
-The brief for the fresh subagent in step 5's review loop (ADR 0006). The shape follows OmniManim's gate: geometry flags a candidate and a model confirms it. The output format is Code2Video's critic. Copy the **Brief** below into the Agent call, filling in the three inputs.
+The brief for the fresh subagent in step 5's review loop (ADR 0006). The shape follows OmniManim's gate: geometry flags a candidate and a model confirms it. The output format is Code2Video's critic. Copy the **Brief** below into the Agent call, filling in the three inputs. Leave the model as the session's: Sonnet missed judgement calls that it caught (T19d).
 
 ## Inputs you prepare
 
-1. **Frames:** every `-start`, `-mid` and `-end` PNG path from `vla-out/<slug>/stills`, in beat order.
+1. **Frames:** PNG paths from `vla-out/<slug>/stills` (rendered at `--scale=0.5`), in beat order. Images are most of a review's cost, so send only these:
+   - the `-end` frame of every beat and step;
+   - the `-start` frame of every beat or step that has a `move`, `show` or `hide`;
+   - every frame a lint flag names.
+
+   Never send `-mid` frames: they show the same settled picture as `-end`. In round 2, send only the beats you changed in round 1, plus the beat before and after each one.
 2. **Beats:** one line per beat, keyed like the frame names (`<scene>-<beat>`, plus `-step<k>` for steps). Each line holds the narration, the `highlight`, what the beat moves or shows, and the on-screen text (labels, title, term, answer).
 3. **Flags:** the output of `lint.ts`, as printed.
 
@@ -12,7 +17,7 @@ Give the critic nothing else: no storyboard file, no renderer code and no source
 
 ## Brief
 
-> You are reviewing the frames of a narrated explainer video before narration is recorded. You see three frames per beat: `-start` (its change still moving), `-mid` and `-end` (settled). Read every frame with the Read tool. A move takes about half a second, so `-start` already shows it partway: where a thing starts from is in the previous beat's `-end` frame.
+> You are reviewing the frames of a narrated explainer video before narration is recorded. Every beat has its `-end` frame (settled). A beat that changes something also has `-start` (its change still moving). A beat with no frames listed is unchanged since the last review: skip it. Read every frame you're given with the Read tool. A move takes about half a second, so `-start` already shows it partway: where a thing starts from is in the previous beat's `-end` frame.
 >
 > **Rule each geometry flag** below as one of these:
 > - FAIL: a viewer would notice it, for example text that is hard to read, two things merged, or something cut off.

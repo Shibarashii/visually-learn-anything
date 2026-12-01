@@ -65,6 +65,7 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 4. **Claude in the loop (T9–T10):** the `/visually-learn` skill, end to end.
 5. **Visuals that show (T11a–c):** added 2026-11-30, after the end-to-end runs came out grey, boxy and text-heavy. Colour coding, icons inside drawings, parts that appear when described, and shown answers (SPEC → "Visuals that show"). *Checkpoint D* maps to the spec's success criteria.
 6. **One example, told well (T12a–e):** added 2026-11-30, after the CNN run came out correct but abstract. Prove great teaching on one topic first (CNNs), then turn what worked into skill guidance and test that it transfers to a different topic (SPEC → "One example, told well"). T13a–c add a kit of reusable drawn things (added 2026-12-01; SPEC → "A house library of things"). T15a–f add a render review loop that catches layout, text and visual bugs before narration (added 2026-12-01; SPEC → "Render review", ADR 0006). The T12e DNS transfer run was dropped on 2026-12-01.
+7. **Token-efficient review (T19a–d):** added 2026-12-01, after the refrigerator run spent ~530k subagent tokens reviewing frames. Fewer, half-resolution frames for the critic and the mute test, Sonnet for both, scored by an A/B run against the round-1 refrigerator review (claude/ideas/token-efficient-review.md).
 
 ## Risks and Mitigations
 

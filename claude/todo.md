@@ -420,3 +420,44 @@ Goal: layout, text and visual bugs are caught and fixed before narration and bef
   - Done 2026-12-01: `recapReveal` in `motion.ts` spreads the points evenly over the beats (point i on beat ⌊i × beats / points⌋), staggered when they share a beat; points not yet shown keep their space, so the band never reflows. DNS recap: one point per beat; LLM recap (4 points, 2 beats): two per beat, as each beat narrates them.
 
 - **T12e: Transfer test on DNS** — dropped 2026-12-01 at your call. The headless DNS run it started (`vla-out/how-does-a-dns-lookup-work/`, gitignored) stays as test material for T15d and T15f.
+
+## Phase 7: Token-efficient review (added 2026-12-01)
+
+Goal: halve a run's tokens without letting more bugs through. Idea and prior art: [ideas/token-efficient-review.md](ideas/token-efficient-review.md). Baseline (refrigerator run, 2026-12-01, subagent tokens): critic round 1 ~250k (99 frames), round 2 ~122k (102 frames), mute test ~160k (32 frames). A 1920×1080 frame costs ~1,560 visual tokens; 960×540 costs ~700 (Anthropic vision docs). No schema change and no new dependency.
+
+- [x] **T19a: Freeze the A/B baseline**
+  - Description: rebuild the refrigerator storyboard as it was before critic round 1, and write down what that round found, so a cheaper review can be scored against it.
+  - Rebuild by undoing these round-1 fixes on `vla-out/how-does-a-refrigerator-keep-food-cold/storyboard.json`: the pipe is four open polylines with gaps at the compressor and valve and no arrowheads; no `cold` snowflake part; heat moves `journey-4` {250, 200} then a step to {650, 200}, and `journey-6` {970, −120} then a step to {1180, −200}; sweat drops float beside the head (labelled at [1120, 360]), and `body-heat` is shown only on sweat-2, as two flames at y 380; sweat-3 highlights `you` and there is no `fridge` part; the hook icons are at 240 and 200 px with no `soda-heat`; the journey soda is labelled "Warm soda"; parts-1 says "closed loop"; parts-3 says "a pump".
+  - Ground truth (round 1): 5 FAIL flags (soda/heat label overlap on journey-4; heat on the compressor, as a label and as a glow, on journey-4-step1 and journey-5; pipe/heat label overlap on journey-6-start) and 7 issues (journey-4 heat on the soda label, journey-4-step1 heat on the gear, journey-6 heat cutting across the loop, parts-1 "closed loop" drawn open, sweat-2 heat appearing already above the head, sweat-1 drops off the skin, hook-1 drawing too small). The mute test missed: flow direction, the valve's cooling, the link from sweat to the fridge.
+  - Files: `vla-out/how-does-a-refrigerator-keep-food-cold/baseline-round1.json` (gitignored; nothing committed but this entry)
+  - Size: S
+  - Done 2026-12-01: rebuilt by undoing every round-1 and round-2 fix in the generator (`baseline-round1.py`, next to the JSON). It validates at 2:51, as the first draft did. `lint.ts` on its 99 frames (`baseline-stills/`) gives the same 15 flags as round 1, line for line. Rendering with and without the uncommitted icon `overflow="visible"` change lints the same.
+
+- [x] **T19b: Half-resolution review frames**
+  - Description: `stills.ts` takes `--scale=<n>` and passes it to Remotion's own `--scale`, so the review frames come out at 960×540. Check whether the geometry `.json` is independent of scale: render one scene at 1 and at 0.5 and diff the files. If it isn't, divide by the scale in `stills.ts` so `lint.ts` stays unchanged.
+  - Acceptance: `lint.ts` output on the refrigerator stills is identical at both scales.
+  - Verify: `node --test`; the diff above.
+  - Files: `scripts/stills.ts`, `test/stills.test.ts` if the argument parsing grows a branch
+  - Size: S
+  - Done 2026-12-01: `--scale=<n>` anywhere in the arguments goes straight to Remotion's `--scale` (no new test: one `find` and a pass-through). Frames come out at 960×540 (4.5 MB instead of 11 MB for the baseline's 99). The geometry `.json` is byte-identical at both scales (33 journey frames compared), so `lint.ts` needs no change: on the full baseline it prints the same 15 flags at 0.5 as at 1. Labels stay readable at half size, and round 1's "heat on the gear" bug is still plain to see.
+
+- [x] **T19c: Teach the skill the cheaper review**
+  - Description: update SPEC "Render review" and ADR 0006 first, then the skill:
+    - The critic gets half-res frames: every `-end`, plus `-start` for beats that move, show or hide something, plus any frame `lint.ts` names. No `-mid` frames.
+    - Round 2 sends only the beats whose storyboard entry changed, and their neighbours.
+    - The mute test gets half-res `-end` frames.
+    - Both subagents run with `model: "sonnet"`.
+  - Acceptance: SKILL.md stays about the same length; the frame rules live in `critic.md`.
+  - Files: `claude/SPEC.md`, `claude/adr/0006-render-review-loop.md`, `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/critic.md`
+  - Size: S · Depends on: T19b
+  - Done 2026-12-01: SPEC "Render review" got a token-budget note, and ADR 0006 an amendment with the decision on Sonnet left pending on T19d. `critic.md` lists the frames to send (every `-end`, `-start` where something moves, shows or hides, and any frame lint names; never `-mid`; round 2 = changed beats ± 1) and calls the critic with `model: "sonnet"`. The brief no longer promises three frames per beat. In SKILL.md step 5, stills render at `--scale=0.5`, the critic gets the frames `critic.md` lists, and the critic and mute test run on Sonnet; it is 4 lines changed, no longer. Step 7's final-frames lint is unchanged, since no reviewer reads those frames.
+
+- [x] **T19d: A/B on the baseline, then decide**
+  - Description: run the T19c review on the T19a baseline. Record each subagent's tokens. Score it against the ground truth: how many of the 5 FAILs and 7 issues it caught, plus the 3 mute-test points.
+  - Decision rule:
+    - Keep Sonnet if it catches at least the 5 FAILs and 6 of the 7 issues.
+    - If it misses the judgement calls (the heat cutting across the loop, "closed loop" drawn open), move the critic back to Opus and keep the cheaper frames.
+    - Record the result and the decision in ADR 0006 and the idea one-pager.
+  - Acceptance: total review tokens are at most half the baseline's ~530k.
+  - Size: S · Depends on: T19a, T19c
+  - Done 2026-12-01: the critic got 46 half-res frames instead of 99. **Opus** caught 5/5 FAILs with identical rulings and 6/7 issues (missed only "hook too small", a renderer finding) in 119k tokens, against 250k. **Sonnet** caught 3/5 and 4/7 in 118k: it ruled the two brief mid-move overlaps PASS and missed the heat cutting across the loop, the open "closed loop" and the heat already above the head. The Sonnet mute test on 33 half-res `-end` frames caught 3/3 (flow direction, valve cooling, sweat to fridge) in 99k, against 160k. Decision: the critic stays on the session's model and the mute test runs on Sonnet. Sonnet costs the same tokens on the same images, so it lowers price, not tokens. Critic round 1 plus the mute test went from 410k to 218k (47% fewer). Round 2, now limited to changed beats ± 1, wasn't measured, so the whole-run figure is an estimate of about half. Recorded in SPEC, ADR 0006 and the one-pager.
