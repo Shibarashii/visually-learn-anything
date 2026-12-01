@@ -12,13 +12,13 @@ const SCALE = 0.71;
 const DRAWING_TOP = BAND.top + BAND.height + 10;
 
 export const WithDrawing: React.FC<{ scenes: Scene[]; scene: Scene; children: React.ReactNode }> = ({ scenes, scene, children }) => {
-  const { parts, base } = drawingOf(scenes, scene);
+  const { parts, base, hidden } = drawingOf(scenes, scene);
   const dx = (1920 - SAFE_AREA.width * SCALE) / 2 - SAFE_AREA.x * SCALE;
   const dy = DRAWING_TOP - SAFE_AREA.y * SCALE;
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ transform: `translate(${dx}px, ${dy}px) scale(${SCALE})`, transformOrigin: "0 0" }}>
-        <Canvas parts={parts} beats={scene.beats} base={base} />
+        <Canvas parts={parts} beats={scene.beats} base={base} hidden={hidden} />
       </AbsoluteFill>
       <div
         style={{

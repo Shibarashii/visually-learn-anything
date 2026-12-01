@@ -7,7 +7,7 @@ import { iconBody } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { MIN_GRID_FONT, SAFE_AREA, gridFontSize } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, drawingOf } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, drawingOf, expandSteps, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
@@ -108,9 +108,14 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
     // The beat's own shows and moves, then each step's, must name drawn parts.
     for (const [j, change] of [beat, ...steps].entries()) {
       const at = `${where} beat ${i + 1}` + (j ? ` step ${j}` : "");
+      for (const [verb, ids] of [["shows", change.show], ["hides", change.hide]] as const) {
+        for (const id of ids ?? []) {
+          if (parts.length === 0) fail("illustration", `${at} ${verb} "${id}", but only illustration scenes have parts to show or hide (or give this scene a drawing)`);
+          else if (!parts.some((p) => p.id === id)) fail("illustration", `${at} ${verb} "${id}", which is not a drawn part`);
+        }
+      }
       for (const id of change.show ?? []) {
-        if (parts.length === 0) fail("illustration", `${at} shows "${id}", but only illustration scenes have parts to show (or give this scene a drawing)`);
-        else if (!parts.some((p) => p.id === id)) fail("illustration", `${at} shows "${id}", which is not a drawn part`);
+        if (change.hide?.includes(id)) fail("illustration", `${at} both shows and hides "${id}"`);
       }
       if (!change.move) continue;
       if (parts.length === 0) {
@@ -217,6 +222,12 @@ export const validate = (input: unknown): string[] => {
     }
 
     const targets = highlightTargets(scenes, scene);
+    // Whether a part is on screen once beat i's own changes (not its steps) have landed.
+    const { hidden } = drawingOf(scenes, scene);
+    const shownAt = (i: number) => {
+      const upTo = [...expandSteps(scene.beats.slice(0, i)), { ...scene.beats[i], steps: undefined }];
+      return (id: string) => shownAfter(upTo, hidden)(id, upTo.length - 1);
+    };
     if (scene.primitive === "flow-diagram") {
       for (const end of scene.edges.flat()) {
         if (!targets.includes(end)) fail("references", `${where}: edge points at "${end}", which is not a node`);
@@ -231,6 +242,8 @@ export const validate = (input: unknown): string[] => {
       }
       if (beat.highlight !== undefined && !targets.includes(beat.highlight)) {
         fail("references", `highlight "${beat.highlight}" in ${at} is not shown in that scene`);
+      } else if (beat.highlight !== undefined && !shownAt(i)(beat.highlight)) {
+        fail("references", `highlight "${beat.highlight}" in ${at} is hidden by then`);
       }
     }
   }

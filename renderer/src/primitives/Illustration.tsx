@@ -91,15 +91,16 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 // same colour then (SPEC: Brand identity). Labels sit on their parts and travel with them (spatial contiguity).
 // A beat's `move` slides or turns parts from the boundary frame, as the narration describes it
 // (representational animation, Höffler & Leutner 2007).
-// `base` is where reused parts start: an earlier scene's drawing as it ended (drawingOf in motion.ts).
-export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose> }> = ({ parts, beats: written, base = {} }) => {
+// `base` is where reused parts start and `hidden` which of them start hidden: an earlier scene's drawing as it
+// ended (drawingOf in motion.ts).
+export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[] }> = ({ parts, beats: written, base = {}, hidden = [] }) => {
   const beats = expandSteps(written);
   const frame = useCurrentFrame();
   const { focus, readable, since } = useHighlight(beats);
   const { index } = beatAt(beats, frame);
   const [before, after] = [posesAt(beats, index - 1), posesAt(beats, index)];
   const t = settle(since);
-  const opacity = partOpacity(beats, index, since);
+  const opacity = partOpacity(beats, index, since, hidden);
   const poseOf = (id: string): Pose => {
     const [a, b, o] = [before[id] ?? HOME, after[id] ?? HOME, base[id] ?? HOME];
     return { x: o.x + a.x + (b.x - a.x) * t, y: o.y + a.y + (b.y - a.y) * t, rotate: o.rotate + a.rotate + (b.rotate - a.rotate) * t };

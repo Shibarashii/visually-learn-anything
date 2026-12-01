@@ -437,6 +437,20 @@ test("illustration: show must name a drawn part, in an illustration scene", () =
   assert.match(errorsFor(outside, "illustration").join("\n"), /only illustration scenes have parts to show/);
 });
 
+test("illustration: hide must name a drawn part, not one the same change shows, and a hidden part can't be highlighted", () => {
+  const unknown = withPump();
+  scene(unknown, "mechanism").beats[1].hide = ["smoke"];
+  assert.match(errorsFor(unknown, "illustration").join("\n"), /beat 2 hides "smoke", which is not a drawn part/);
+  const both = withPump();
+  scene(both, "mechanism").beats[1].show = ["air"];
+  scene(both, "mechanism").beats[1].hide = ["air"];
+  assert.match(errorsFor(both, "illustration").join("\n"), /beat 2 both shows and hides "air"/);
+  const lit = withPump();
+  scene(lit, "mechanism").beats[0].hide = ["air"];
+  scene(lit, "mechanism").beats[1].highlight = "air";
+  assert.match(errorsFor(lit, "references").join("\n"), /highlight "air" in .* beat 2 is hidden by then/);
+});
+
 test("illustration: a label placed inside its part's shape must fit inside it", () => {
   const tooShort = withPump();
   // The run's LISTEN tag: 60px tall, label 8px below centre, so the label's backing covered the bottom border.

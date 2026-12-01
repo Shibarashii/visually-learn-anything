@@ -81,7 +81,7 @@ Write `vla-out/<slug>/storyboard.json`.
 - Plain text, conversational, second person ("your question…"). One idea per beat.
 - About 150 words a minute. A beat is usually 1–2 sentences.
 - Use pointer words ("first", "then", "so") to signal steps.
-- **The change starts with the beat.** A beat's `move`, `show`, highlight and token all start the moment the beat starts. So a beat that changes the picture opens with the words that describe the change ("First, the client sends a SYN…"). Put scene-setting ("Say your browser wants a page…") in a beat of its own before it, with no move.
+- **The change starts with the beat.** A beat's `move`, `show`, `hide`, highlight and token all start the moment the beat starts. So a beat that changes the picture opens with the words that describe the change ("First, the client sends a SYN…"). Put scene-setting ("Say your browser wants a page…") in a beat of its own before it, with no move.
 
 **On-screen text:**
 - It comes only from `label`, `title`, `term`, `gloss`, `question`, `answer` and recap `points` fields.
@@ -108,7 +108,7 @@ Write `vla-out/<slug>/storyboard.json`.
 - **Draw the analogy** when it maps step by step onto the mechanism (two phones trading "Hello?", "Hello!", one per beat), and **draw the key term** when it names a thing (a message drawn with its fields labelled). `term-card` is for abstract ideas.
 - **Illustrations** are simple line drawings on a 1600×880 canvas. Group shapes into `parts` named after what the narration mentions, and label 3–6 of them.
   - **Common things come from the kit**, not labelled rectangles or freehand: laptops, phones, browsers, servers, routers, databases, documents, messages, people, locks, keys. Read `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/kit.md` before drawing, and place them as `thing` shapes. Anything else concrete is an icon shape (any Lucide name). Draw freehand only the topic's own mechanism. Never edit the kit.
-  - A message is an `envelope` whose label is its contents (`"SYN, seq 100"`); the label travels with it. A shown part can't be hidden again, so plan where each message ends up.
+  - A message is an `envelope` whose label is its contents (`"SYN, seq 100"`); the label travels with it. Once a message is delivered and used, `hide` it (on that beat or a step), so used messages don't pile up.
   - `show` parts on the beat that introduces them, including the answer to a question (a labelled part such as `"ack 101"`).
 - **Colour means "which side".** `color` marks what belongs together (the client and its messages one hue, the server another), the same in every scene, 2–4 hues a lesson. Leave shared or abstract things uncoloured.
 - **Icons** (`icon` on a node, layer or panel) only for concrete things with a recognisable look.

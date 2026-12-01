@@ -354,6 +354,17 @@ test("a part named in a show stays hidden until its beat, fades in on it, then s
   assert.equal(partOpacity(beats, 2, 1)("msg"), 1, "once shown, it stays");
 });
 
+test("a part named in a hide fades out on its beat and stays hidden until shown again", () => {
+  const beats = [{ narration: "a", show: ["msg"] }, { narration: "b", hide: ["msg", "server"] }, { narration: "c" }, { narration: "d", show: ["msg"] }];
+  assert.equal(partOpacity(beats, 0, 60)("msg"), 1);
+  assert.ok(partOpacity(beats, 1, 1)("msg") > 0.5, "it starts fading out on the boundary frame");
+  assert.equal(partOpacity(beats, 1, 60)("msg"), 0);
+  assert.equal(partOpacity(beats, 2, 1)("msg"), 0, "once hidden, it stays hidden");
+  assert.equal(partOpacity(beats, 0, 1)("server"), 1, "a part first named in a hide is visible until then");
+  assert.equal(partOpacity(beats, 3, 60)("msg"), 1, "a later show brings it back");
+  assert.equal(partOpacity([{ narration: "a" }], 0, 60, ["old"])("old"), 0, "a part a reused drawing ended with hidden stays hidden");
+});
+
 test("grid cells sit on a regular lattice, and shading runs from the smallest value to the largest", () => {
   const cells = layoutGrid({ x: 10, y: 20, cell: 50, values: [[0, 5], [10, null]], shade: true });
   assert.deepEqual(cells.map((c) => [c.x, c.y]), [[10, 20], [60, 20], [10, 70], [60, 70]]);
@@ -418,6 +429,14 @@ test("drawingOf brings back a drawing as its last step left it", () => {
     beats: [{ narration: "x", steps: [{ move: { a: { x: 90 } } }, { move: { a: { x: 180 } } }] }] } as const;
   const recap = { id: "r", role: "integration", primitive: "recap", points: ["p"], drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
   assert.deepEqual(drawingOf([drawn, recap] as any, recap as any).base, { a: { x: 180, y: 0, rotate: 0 } });
+});
+
+test("drawingOf brings back which parts the drawing ended with hidden", () => {
+  const rect = { shape: "rect", x: 0, y: 0, width: 10, height: 10 } as const;
+  const drawn = { id: "d", role: "demonstration", primitive: "illustration", parts: ["a", "b", "c"].map((id) => ({ id, shapes: [rect] })),
+    beats: [{ narration: "x", show: ["a", "b"] }, { narration: "y", steps: [{ hide: ["a"] }] }] } as const;
+  const recap = { id: "r", role: "integration", primitive: "recap", points: ["p"], drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
+  assert.deepEqual(drawingOf([drawn, recap] as any, recap as any).hidden, ["a"]);
 });
 
 test("the highlighted label's pill keeps 4.5:1, and the halo keeps the part's strokes at 3:1", () => {

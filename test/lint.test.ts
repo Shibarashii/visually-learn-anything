@@ -106,3 +106,27 @@ test("a part laid on a container may glow past the container's edge", () => {
     box("part", "column", 1280, 350, 100, 300), box("part", "best", 1287, 457, 86, 86), box("halo", "best", 1269, 439, 122, 122))]);
   assert.deepEqual(flags, []);
 });
+
+test("a part moved and then hidden is not a remnant", () => {
+  const beat = (extra = {}) => ({ narration: "words here", ...extra });
+  const board = {
+    lesson: { topic: "t", learner: { prior: "none", goal: "gist" }, objectives: ["o"], sources: [] },
+    video: { scenes: [{
+      id: "lookup", role: "demonstration", primitive: "illustration", parts: [{ id: "query", shapes: [] }, { id: "root", shapes: [] }],
+      beats: [beat({ move: { query: { x: 100 } } }), beat({ highlight: "root", steps: [{ hide: ["query"] }] }), beat({ highlight: "root" }), beat({ highlight: "root" })],
+    }] },
+  } as any;
+  assert.deepEqual(remnants(board), []);
+});
+
+test("a part hidden on a step of the beat that last moved it is not a remnant", () => {
+  const beat = (extra = {}) => ({ narration: "words here", ...extra });
+  const board = {
+    lesson: { topic: "t", learner: { prior: "none", goal: "gist" }, objectives: ["o"], sources: [] },
+    video: { scenes: [{
+      id: "lookup", role: "demonstration", primitive: "illustration", parts: [{ id: "r1", shapes: [] }, { id: "root", shapes: [] }],
+      beats: [beat({ move: { r1: { x: 100 } }, steps: [{ hide: ["r1"] }] }), beat({ highlight: "root" }), beat({ highlight: "root" })],
+    }] },
+  } as any;
+  assert.deepEqual(remnants(board), []);
+});

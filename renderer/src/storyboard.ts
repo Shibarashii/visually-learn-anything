@@ -20,9 +20,12 @@ export const Beat = z.object({
   move: Move.optional(),
   // Illustration scenes only: parts that appear on this beat, hidden before it (signaling, temporal contiguity).
   show: z.array(id).optional(),
+  // Illustration scenes only: parts that fade out on this beat and stay hidden until shown again (a message
+  // that's been delivered), so used things don't pile up (OmniManim's "remnant content").
+  hide: z.array(id).optional(),
   // Illustration parts only: more changes spread evenly across the narration, one after another, for a mechanism
-  // that runs many times (a window striding across a grid). The beat's own move and show land first.
-  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional() })).min(1).optional(),
+  // that runs many times (a window striding across a grid). The beat's own move, show and hide land first.
+  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional(), hide: z.array(id).optional() })).min(1).optional(),
 });
 
 // Merrill (2002): problem-centred hook → activation → demonstration → application → integration,

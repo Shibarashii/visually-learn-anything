@@ -81,19 +81,21 @@ export const lintFrames = (frames: Frame[]): Flag[] => {
   return [...first.values()].map(({ more, ...f }) => (more ? { ...f, message: `${f.message} (and ${more} more frames)` } : f));
 };
 
-// Remnant content (OmniManim's term): a part moved somewhere, then left there, never named again, for 2 or more
-// beats to the end of its scene. A message that arrived and stays parked beside where it went.
+// Remnant content (OmniManim's term): a part moved somewhere, then left there, never named again (not even to
+// `hide` it), for 2 or more beats to the end of its scene. A message that arrived and stays parked beside where it went.
 const REMNANT_BEATS = 2;
 export const remnants = (board: Storyboard): Flag[] =>
   board.video.scenes.flatMap((scene) => {
     const named = scene.beats.map((beat) =>
-      new Set([beat, ...(beat.steps ?? [])].flatMap((c) => [...Object.keys(c.move ?? {}), ...(c.show ?? [])]).concat(beat.highlight ?? [])));
+      new Set([beat, ...(beat.steps ?? [])].flatMap((c) => [...Object.keys(c.move ?? {}), ...(c.show ?? []), ...(c.hide ?? [])]).concat(beat.highlight ?? [])));
     const moved = scene.beats.map((beat) => new Set([beat, ...(beat.steps ?? [])].flatMap((c) => Object.keys(c.move ?? {}))));
+    const hidden = scene.beats.map((beat) => new Set([beat, ...(beat.steps ?? [])].flatMap((c) => c.hide ?? [])));
     const lastMove = new Map<string, number>();
     moved.forEach((ids, i) => ids.forEach((id) => lastMove.set(id, i)));
     return [...lastMove].flatMap(([id, i]) => {
       const after = named.slice(i + 1);
-      return after.length >= REMNANT_BEATS && after.every((ids) => !ids.has(id))
+      // Hidden on a step of the same beat counts too: it's gone before the next beat.
+      return after.length >= REMNANT_BEATS && after.every((ids) => !ids.has(id)) && !hidden[i].has(id)
         ? [{ rule: "remnant", at: `${scene.id}-${i + 1}`, ids: [id], message: `"${id}" moves in beat ${i + 1}, then sits unmentioned to the end of scene "${scene.id}" (${after.length} beats)` }]
         : [];
     });

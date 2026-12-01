@@ -47,14 +47,35 @@ export const posesAt = (beats: Beat[], index: number) => {
   return poses;
 };
 
-// Parts named in any beat's `show` are hidden until that beat, then fade in with the settle spring and stay.
-// Parts never named in a `show` are always visible.
-export const partOpacity = (beats: Beat[], index: number, since: number) => {
-  const first = new Map<string, number>();
-  beats.forEach((beat, i) => beat.show?.forEach((id) => first.has(id) || first.set(id, i)));
+// Whether a part is on screen after beat `index` (-1: before the first beat). The latest `show` or `hide` holds.
+// Before either, a part whose first mention is a `show`, or that a reused drawing ended with hidden, is hidden;
+// any other part is visible.
+export const shownAfter = (beats: Beat[], hidden: Iterable<string> = []) => {
+  const start = new Set(hidden);
+  const named = new Set<string>();
+  for (const beat of beats) {
+    for (const id of beat.show ?? []) {
+      if (!named.has(id)) start.add(id);
+      named.add(id);
+    }
+    for (const id of beat.hide ?? []) named.add(id);
+  }
+  return (id: string, index: number) => {
+    let shown = !start.has(id);
+    for (const beat of beats.slice(0, index + 1)) {
+      if (beat.show?.includes(id)) shown = true;
+      if (beat.hide?.includes(id)) shown = false;
+    }
+    return shown;
+  };
+};
+
+// A part fades in on the beat that shows it and out on the beat that hides it, with the settle spring.
+export const partOpacity = (beats: Beat[], index: number, since: number, hidden: Iterable<string> = []) => {
+  const shown = shownAfter(beats, hidden);
   return (id: string) => {
-    const at = first.get(id);
-    return at === undefined || at < index ? 1 : at === index ? settle(since) : 0;
+    const [was, now] = [shown(id, index - 1), shown(id, index)];
+    return was === now ? Number(now) : now ? settle(since) : 1 - settle(since);
   };
 };
 
@@ -87,14 +108,17 @@ export const expandSteps = (beats: Beat[]): Beat[] =>
 
 // The parts a scene draws, and where each starts. An illustration starts from its own drawn positions. A scene
 // with a `drawing` brings back its `from` scene's parts as that scene ended (build the picture up and keep it),
-// then adds its own parts. Its beats move parts on from there.
-export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base: Record<string, Pose> } => {
-  if (scene.primitive === "illustration") return { parts: scene.parts, base: {} };
+// then adds its own parts. Its beats move parts on from there; parts hidden by the end stay hidden.
+export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base: Record<string, Pose>; hidden: string[] } => {
+  if (scene.primitive === "illustration") return { parts: scene.parts, base: {}, hidden: [] };
   const drawing = "drawing" in scene ? scene.drawing : undefined;
   const from = scenes.find((s) => s.id === drawing?.from);
   const reused = from?.primitive === "illustration" ? from : undefined;
+  const ended = reused ? expandSteps(reused.beats) : [];
+  const shown = shownAfter(ended);
   return {
     parts: [...(reused?.parts ?? []), ...(drawing?.parts ?? [])],
-    base: reused ? posesAt(expandSteps(reused.beats), expandSteps(reused.beats).length - 1) : {},
+    base: reused ? posesAt(ended, ended.length - 1) : {},
+    hidden: (reused?.parts ?? []).map((p) => p.id).filter((id) => !shown(id, ended.length - 1)),
   };
 };
