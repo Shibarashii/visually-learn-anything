@@ -120,23 +120,27 @@ Write `vla-out/<slug>/storyboard.json`.
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate.ts" vla-out/<slug>/storyboard.json
 ```
 
-Fix every error and run it again until it prints `OK`. Then render review stills and look at each one with the Read tool:
+Fix every error and run it again until it prints `OK`. Then render the review frames and lint what they drew:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/stills
-node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/stills <scene-id>
+node "${CLAUDE_PLUGIN_ROOT}/scripts/lint.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/stills
 ```
 
-Each beat (and each step) gets three frames in one fast render: `-start` while its change is still moving, `-mid` and `-end` once it has settled. The first command covers the whole lesson; the second only one scene, after you change it.
+Each beat (and each step) gets three frames in one fast render: `-start` while its change is still moving, `-mid` and `-end` once it has settled. Each frame comes with its measured geometry. `lint.ts` flags overlaps, glows crowding neighbours, text that overflows or breaks mid-word, things outside the safe area, and parts left parked. A flag is a candidate, not a verdict.
 
-Check the stills, then the judged items in `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/rubric.md`:
-- Nothing overlaps, and each highlight, move and `show` lands on what the narration says.
-- Nothing appears before the beat that describes it.
-- Every claim matches the source it cites.
+**The review loop.** At most 2 rounds:
+1. **Critic.** Brief a fresh subagent (Agent tool) as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/critic.md` says, with the frames, each beat's narration and highlight, and the lint flags. It rules each flag and adds what geometry can't measure, then returns JSON.
+2. **Fix.** Fix what it found by editing `storyboard.json` only. Never edit the renderer, the kit or the theme during a run.
+3. **Check again.** Validate, render the stills again and lint again.
 
-**The mute test.** Once the stills look right, give a fresh subagent (Agent tool) only the `-end` frame paths, in order: no storyboard, narration or topic. It must explain the mechanism from the pictures alone and name any confusing frame. Fix what it misses in the drawing, not the narration.
+Whatever is still open after round 2 goes in `vla-out/<slug>/review.md`, as `critic.md` describes.
 
-Fix and repeat. After any change to the storyboard, validate and render its stills again before moving on: never narrate a version you haven't looked at. Say briefly what you fixed.
+Then check the judged items in `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/rubric.md` yourself, including that every claim matches the source it cites.
+
+**The mute test.** Give a fresh subagent only the `-end` frame paths, in order, with no storyboard, narration or topic. It must explain the mechanism from the pictures alone and name any confusing frame. Fix what it misses in the drawing, not the narration.
+
+After any change to the storyboard, validate and render its stills again before moving on (`stills.ts … <scene-id>` renders one scene). Never narrate a version you haven't looked at. Say briefly what you fixed.
 
 ## 6. Narrate
 
@@ -161,9 +165,11 @@ Render from the plugin root, because Remotion reads its config from the folder i
 OUT="$PWD/vla-out/<slug>"
 (cd "${CLAUDE_PLUGIN_ROOT}" && npx remotion render Lesson "$OUT/video.mp4" --props="$OUT/storyboard.json" --public-dir="$OUT" ${REMOTION_LICENSE_KEY:+--license-key="$REMOTION_LICENSE_KEY"})
 node "${CLAUDE_PLUGIN_ROOT}/scripts/smoke.ts" vla-out/<slug>
+node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/final-frames
+node "${CLAUDE_PLUGIN_ROOT}/scripts/lint.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/final-frames
 ```
 
-The smoke test confirms the audio, video length, captions and sources agree. Fix anything it reports.
+The smoke test confirms the audio, video length, captions and sources agree. Fix anything it reports. The real narration moved the beat boundaries, so lint runs again on the final timings. Add any new flag the step 5 loop didn't already settle to `review.md`.
 
 **Remotion licence:** Remotion is free for individuals and small companies, and larger companies need a company licence (remotion.dev/license).
 - Pass a licence key only when the user has set `REMOTION_LICENSE_KEY` themselves, as the command above does.
@@ -177,5 +183,6 @@ Give the user:
 - A note that `video.srt` holds the closed captions; most players load it automatically when it sits next to the video.
 - The sources list.
 - Anything you left out because the sources didn't support it.
+- What the review loop fixed, and every open issue in `review.md` (or that there are none). Never hide one.
 
 On the first run in a session, mention the Remotion licence note in one line.

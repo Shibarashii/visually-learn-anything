@@ -390,12 +390,13 @@ Goal: layout, text and visual bugs are caught and fixed before narration and bef
   - Files: `renderer/src/layout.ts`, maybe `renderer/src/primitives/FlowDiagram.tsx`, `test/renderer.test.ts`
   - Size: S · Depends on: T15d
 
-- [ ] **T15e: The critic and the loop in the skill**
+- [x] **T15e: The critic and the loop in the skill**
   - Description: `references/critic.md` briefs a fresh subagent: inputs (each beat's sampled frames, narration, highlight, on-screen text, lint flags), what to judge (FAIL / PASS / INTENTIONAL per flag; empty or faint marks, small drawings on an empty canvas, unreadable text, picture or highlight contradicting the narration or the beat before), and the JSON it returns (`has_issues`, `issues: [{ beat, part, problem, fix }]`). SKILL.md step 5 becomes: validate → frames → lint → critic → edit storyboard only → repeat, at most 2 rounds, then the mute test; open issues go in `review.md` and the report. Step 7 runs `lint.ts` on the final timings with `smoke.ts`. Update the rubric's "Stills" item to point at the loop.
   - Acceptance: SKILL.md stays near its current length (move detail into `critic.md`); the critic gets no renderer access and the skill says fixes touch only `storyboard.json`.
   - Verify: run the loop by hand on the LLM storyboard; the critic finds the empty number boxes, faint arcs and the "predict" after "learn" highlight.
   - Files: `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/critic.md`, `skills/visually-learn/references/rubric.md`
   - Size: M · Depends on: T15d
+  - Done 2026-12-01: `critic.md` holds the brief and the JSON format (Code2Video's, plus a `flags` list of rulings); SKILL.md step 5 runs validate → stills → lint → critic → storyboard edit, at most 2 rounds, open issues in `review.md`; step 7 lints the final timings; the report lists open issues. Hand run on the LLM frames: 3 FAIL, 4 INTENTIONAL, 11 PASS of 18 flags, plus 13 issues. Found the empty number boxes, the phone suggestions outside the phone and the "learn learn" picture after the pick; placed the attention arcs outside the model but didn't call them faint.
 
 - [ ] **T15f: Prove it on the two runs**
   - Description: Run the loop on copies of the DNS and LLM storyboards with no hand-tuning.
