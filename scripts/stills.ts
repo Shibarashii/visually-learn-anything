@@ -35,9 +35,12 @@ export const shotsFor = (board: Storyboard, sceneId?: string) => {
 };
 
 if (import.meta.main) {
-  const [path, outDir, sceneId] = process.argv.slice(2);
+  // `--scale=0.5` goes straight to Remotion: smaller PNGs for the reviewers, same geometry (T19b).
+  const args = process.argv.slice(2);
+  const scale = args.find((a) => a.startsWith("--scale="));
+  const [path, outDir, sceneId] = args.filter((a) => a !== scale);
   if (!path || !outDir) {
-    console.error("Usage: node scripts/stills.ts <storyboard.json> <out-dir> [scene-id]");
+    console.error("Usage: node scripts/stills.ts <storyboard.json> <out-dir> [scene-id] [--scale=0.5]");
     process.exit(1);
   }
   const shots = shotsFor(Storyboard.parse(JSON.parse(readFileSync(path, "utf8"))), sceneId);
@@ -59,7 +62,7 @@ if (import.meta.main) {
   rmSync(geometry, { recursive: true, force: true });
   try {
     execFileSync("npx", ["remotion", "render", "Lesson", tmp, `--frames=${frames.join(",")}`, "--image-format=png", "--muted",
-      "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, "--is-production=false", "--log=error"],
+      "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, "--is-production=false", "--log=error", ...(scale ? [scale] : [])],
     { stdio: "inherit", cwd: root, env: { ...process.env, REMOTION_GEOMETRY: "1" } });
     // Remotion zero-pads the frame number, so match files by number, not by name.
     const files = new Map(readdirSync(tmp).map((f) => [Number(f.split(".")[0]), join(tmp, f)]));
