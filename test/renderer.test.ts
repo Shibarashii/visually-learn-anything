@@ -237,17 +237,20 @@ test("drawing strokes keep 3:1 contrast against everything they can sit on (WCAG
   }
 });
 
-test("review stills land on the last frame of each scene, or of each beat of one scene", () => {
+test("review frames sample each beat (and each step) mid-change, half way and settled", () => {
   const beat = (words: number) => ({ narration: Array(words).fill("w").join(" ") }); // 2.5 words/s → 12 frames per word
   const board = {
     lesson: { topic: "t", learner: { prior: "none", goal: "gist" }, objectives: ["o"], sources: [] },
     video: { scenes: [
-      { id: "a", role: "hook", primitive: "title", title: "A", beats: [beat(5)] }, // 60 frames
-      { id: "b", role: "hook", primitive: "title", title: "B", beats: [beat(5), beat(10)] }, // 60 + 120
+      { id: "a", role: "hook", primitive: "title", title: "A", beats: [beat(5)] }, // frames 0–59
+      { id: "b", role: "hook", primitive: "title", title: "B", beats: [beat(5), { ...beat(10), steps: [{ show: ["x"] }] }] }, // 60–119, then 120–179 and 180–239
     ] },
   } as any;
-  assert.deepEqual(shotsFor(board), [{ name: "a", frame: 59 }, { name: "b", frame: 239 }]);
-  assert.deepEqual(shotsFor(board, "b"), [{ name: "b-1", frame: 119 }, { name: "b-2", frame: 239 }]);
+  const at = (start: number, frames: number) => [start + 7, start + frames / 2, start + frames - 1];
+  const shots = (name: string, start: number, frames: number) =>
+    ["start", "mid", "end"].map((when, i) => ({ name: `${name}-${when}`, frame: at(start, frames)[i] }));
+  assert.deepEqual(shotsFor(board), [...shots("a-1", 0, 60), ...shots("b-1", 60, 60), ...shots("b-2", 120, 60), ...shots("b-2-step1", 180, 60)]);
+  assert.deepEqual(shotsFor(board, "b").map((s) => s.name)[0], "b-1-start");
   assert.deepEqual(shotsFor(board, "missing"), []);
 });
 

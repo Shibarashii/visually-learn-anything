@@ -127,14 +127,14 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vl
 node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/stills <scene-id>
 ```
 
-The first command gives one still per scene. The second gives one per beat of a scene; use it for every illustration, to check each move.
+Each beat (and each step) gets three frames in one fast render: `-start` while its change is still moving, `-mid` and `-end` once it has settled. The first command covers the whole lesson; the second only one scene, after you change it.
 
 Check the stills, then the judged items in `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/rubric.md`:
 - Nothing overlaps, and each highlight, move and `show` lands on what the narration says.
 - Nothing appears before the beat that describes it.
 - Every claim matches the source it cites.
 
-**The mute test.** Once the stills look right, give a fresh subagent (Agent tool) only the per-beat still paths, in order: no storyboard, narration or topic. It must explain the mechanism from the pictures alone and name any confusing frame. Fix what it misses in the drawing, not the narration.
+**The mute test.** Once the stills look right, give a fresh subagent (Agent tool) only the `-end` frame paths, in order: no storyboard, narration or topic. It must explain the mechanism from the pictures alone and name any confusing frame. Fix what it misses in the drawing, not the narration.
 
 Fix and repeat. After any change to the storyboard, validate and render its stills again before moving on: never narrate a version you haven't looked at. Say briefly what you fixed.
 

@@ -359,12 +359,13 @@ Goal: layout, text and visual bugs are caught and fixed before narration and bef
   - Size: S · Depends on: none
   - Done 2026-12-01: `Canvas` draws every halo in one layer before any part, with the part's pose and opacity. In the LLM run's attention beat the halo had covered the bottoms of the "its", "ability" and "to" boxes; now they're whole. The DNS lookup stills are pixel-identical (its highlighted parts had no earlier neighbours close by). Box primitives didn't share the bug: their 20px box-shadow halo fits in the gap between layers and nodes, and arrows are already drawn above.
 
-- [ ] **T15b: Sampled frames in one render**
+- [x] **T15b: Sampled frames in one render**
   - Description: `stills.ts` renders each beat's first, middle and settled last frame with one `npx remotion render Lesson <dir> --frames=… --image-format=png` call, named `<scene>-<beat>-<start|mid|end>.png`. Keep the per-scene option for quick looks.
   - Acceptance: one bundle per call (not one per still); `shotsFor` tests cover the three frames per beat, steps included; a full lesson's frames render in well under the old per-still time.
   - Verify: `node --test`; time `stills.ts` on the RAG example before and after.
   - Files: `scripts/stills.ts`, `test/`
   - Size: S · Depends on: none
+  - Done 2026-12-01: `shotsFor` samples every beat, and every step of a beat (via `expandSteps`), at `start` (7 frames in, while the change still moves), `mid` and `end`; one scene with the scene-id argument. One `npx remotion render --frames=… --image-format=png --muted` pass renders them into a temp folder, then each is copied to its name. RAG: 66 frames in 3 s, against 14 s for the old 8 per-scene stills (about 2 minutes for 66 at the old rate); end frames match the old stills. The narrated LLM run (132 frames, 4 s) first failed fetching its WAVs; `--muted` fixed it. SKILL.md step 5 now describes the frames, and the mute test gets the `-end` frames.
 
 - [ ] **T15c: The render reports its geometry**
   - Description: For each sampled frame, the composition measures what it drew (part boxes, label pills, halos, text vs. its box) in canvas coordinates and writes it with Remotion's `<Artifact>` (only when asked, so normal renders are unchanged). `stills.ts` moves the files from the plugin's `out/Lesson/` into the run folder. First check that `<Artifact>` works with `--frames` and measuring after layout (e.g. `delayRender` until fonts and layout settle); if it doesn't, stop and ask before switching to `@remotion/renderer` directly.

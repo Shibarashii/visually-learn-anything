@@ -28,7 +28,7 @@ node scripts/validate.ts <storyboard.json>    # always before TTS
 node scripts/tts.ts <storyboard.json>         # costs money
 node scripts/captions.ts <storyboard.json>    # after tts; writes video.srt
 node scripts/sources.ts <dir>/storyboard.json  # writes <dir>/sources.md
-node scripts/stills.ts <storyboard.json> <out-dir> [scene-id]  # review stills
+node scripts/stills.ts <storyboard.json> <out-dir> [scene-id]  # review frames: start, mid, end of every beat
 npx remotion render Lesson <dir>/video.mp4 --props=<dir>/storyboard.json --public-dir=<dir>
 node scripts/smoke.ts <dir>                    # checks a finished render
 node scripts/kit.ts                            # after editing renderer/src/kit.ts; rewrites references/kit.md

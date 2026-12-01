@@ -1,27 +1,35 @@
-// Review stills: render a storyboard to PNGs without narration, so Claude can look at what it drew and
-// redraw before TTS costs money (SKILL.md step 5). One still per scene at its last frame, or, given a
-// scene id, one per beat of that scene (to check each move of an illustration).
+// Review frames: render a storyboard to PNGs without narration, so Claude (and the critic) can look at what it
+// drew and redraw before TTS costs money (SKILL.md step 5, ADR 0006). Three frames per beat, and per step of a
+// beat with `steps`: `start` while its move, show or highlight is still changing (things passing through each
+// other, a halo growing), `mid`, and `end` when everything has settled. All of them render in one pass.
 // Usage: node scripts/stills.ts <storyboard.json> <out-dir> [scene-id]
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { Storyboard, beatFrames, sceneFrames } from "../renderer/src/storyboard.ts";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { Storyboard, beatFrames } from "../renderer/src/storyboard.ts";
+import { SETTLE_FRAMES, expandSteps } from "../renderer/src/motion.ts";
 
-// The last frame of each scene (or of each beat of one scene), when every highlight and move has settled.
 export const shotsFor = (board: Storyboard, sceneId?: string) => {
   const shots: { name: string; frame: number }[] = [];
   let start = 0;
   for (const scene of board.video.scenes) {
-    if (scene.id === sceneId) {
-      let end = start;
-      for (const [i, beat] of scene.beats.entries()) {
-        end += beatFrames(beat);
-        shots.push({ name: `${scene.id}-${i + 1}`, frame: end - 1 });
+    for (const [i, beat] of scene.beats.entries()) {
+      // expandSteps splits a beat into its opening and one piece per step, with frame counts that add up to the beat's.
+      for (const [k, piece] of expandSteps([beat]).entries()) {
+        const frames = beatFrames(piece);
+        if (sceneId === undefined || scene.id === sceneId) {
+          const name = `${scene.id}-${i + 1}` + (k ? `-step${k}` : "");
+          const end = start + frames - 1;
+          shots.push(
+            { name: `${name}-start`, frame: Math.min(start + Math.floor(SETTLE_FRAMES / 2), end) },
+            { name: `${name}-mid`, frame: start + Math.floor(frames / 2) },
+            { name: `${name}-end`, frame: end },
+          );
+        }
+        start += frames;
       }
-    } else if (sceneId === undefined) {
-      shots.push({ name: scene.id, frame: start + sceneFrames(scene) - 1 });
     }
-    start += sceneFrames(scene);
   }
   return shots;
 };
@@ -38,13 +46,25 @@ if (import.meta.main) {
     process.exit(1);
   }
   mkdirSync(outDir, { recursive: true });
-  // ponytail: one CLI call per still, so each re-bundles (a few seconds each). Use @remotion/renderer's
-  // renderStill with one bundle if review loops get slow; it would be a new direct dependency.
-  // Remotion reads remotion.config.ts from the folder it runs in, so run it from the plugin root (ADR 0002).
-  const root = resolve(import.meta.dirname, "..");
-  for (const { name, frame } of shots) {
-    const out = resolve(outDir, `${name}.png`);
-    execFileSync("npx", ["remotion", "still", "Lesson", out, `--props=${resolve(path)}`, `--frame=${frame}`, "--is-production=false", "--log=error"], { stdio: "inherit", cwd: root });
-    console.log(out);
+  // One bundle, one browser: Remotion renders just these frames as an image sequence (`--frames`, v4.0.502+).
+  // Short beats can sample the same frame twice, so render each frame once and copy it to every name.
+  // `--muted`: a narrated storyboard names its WAVs, which a render would otherwise fetch and fail on when absent.
+  const frames = [...new Set(shots.map((s) => s.frame))].sort((a, b) => a - b);
+  const tmp = mkdtempSync(join(tmpdir(), "vla-frames-"));
+  try {
+    // Remotion reads remotion.config.ts from the folder it runs in, so run it from the plugin root (ADR 0002).
+    execFileSync("npx", ["remotion", "render", "Lesson", tmp, `--frames=${frames.join(",")}`, "--image-format=png", "--muted",
+      "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, "--is-production=false", "--log=error"],
+    { stdio: "inherit", cwd: resolve(import.meta.dirname, "..") });
+    // Remotion zero-pads the frame number, so match files by number, not by name.
+    const files = new Map(readdirSync(tmp).map((f) => [Number(f.split(".")[0]), join(tmp, f)]));
+    for (const { name, frame } of shots) {
+      const file = files.get(frame);
+      if (!file) throw new Error(`Remotion wrote no image for frame ${frame}`);
+      copyFileSync(file, resolve(outDir, `${name}.png`));
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
+  console.log(`${shots.length} frames in ${resolve(outDir)}`);
 }
