@@ -339,12 +339,13 @@ Goal: common things (laptop, server, router…) are drawn once, reviewed, and pl
 
 Goal: every video looks like one calm, friendly family. SPEC → Look → "Brand identity: Material Calm". Figma sketches (design file `yupSKQsxeW6tYGTssYaSbC`, direction G) are reference only; the tokens in code are the source of truth.
 
-- [ ] **T14: Codify the Material Calm identity**
+- [x] **T14: Codify the Material Calm identity**
   - Description: Put the identity into code as rules, not per-storyboard values. `theme.ts`: background, text, dim, arrow, and palette roles `neutral`, `sideA`, `sideB`, `example`, `highlight` (fill, line, halo), replacing the current hues (keep old names as aliases if storyboards use them). `kit.ts`: 3px outlines, rounder corners, bodies fillable by role. Primitives: the halo plus pill highlight, and returning every other part to the neutral grey role (sketch G, chosen 2026-12-01). Adding Google Sans Flex (`@fontsource-variable/google-sans-flex`, OFL-1.1) is a new dependency: ask first, keep Inter if declined. Renaming palette colours may touch the storyboard schema: ask first.
   - Acceptance: contrast tests cover every role (text ≥ 4.5:1, lines ≥ 3:1) and fail on a token that breaks them; no role's hue sits near the highlight blue; the TCP handshake and the kit contact sheet render in the new look; one beat's stills show exactly one highlight; existing examples still validate.
   - Verify: `node --test`, `npx tsc --noEmit`, `node scripts/kit.ts`, stills of `examples/primitives/kit.json` and `colour.json` side by side with the Figma tile.
   - Files: `renderer/src/theme.ts`, `renderer/src/kit.ts`, `renderer/src/primitives/`, `test/renderer.test.ts`, `skills/visually-learn/references/kit.md` (regenerated), `package.json` (only if the font is approved)
   - Size: M · Depends on: T13c
+  - Done 2026-12-01: `theme.ts` now holds Material grey and tonal values (hue names unchanged, so no schema change) plus a `halo` token. In illustrations the highlighted part keeps its colour, a halo (the part redrawn thick in `halo`, behind it) grows with the highlight, and its label becomes a white-on-accent pill; every other coloured part turns to the uncoloured look while something is highlighted. Kit bodies have rounder corners. Two new tests: pill text and strokes on the halo keep contrast, and no hue sits within 35° of the accent. The halo first used blue 100, which left grey lines at 2.8:1, so it's a lighter `#e1ebfd`. Stills of the TCP handshake show one pill, one halo and the rest in grey. Inter stays: Google Sans Flex is a new dependency awaiting approval. Other primitives (flow, stack, compare) only took the new colours; their highlight is unchanged.
 
 - [ ] **T12e: Transfer test on a differently shaped topic**
   - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning.

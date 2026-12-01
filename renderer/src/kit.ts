@@ -23,7 +23,7 @@ const things: Thing[] = [
     about: "A rack server: two units with lights, and a blank plate below for its name.",
     labelBox: [20, 185, 200, 90],
     shapes: [
-      { shape: "rect", x: 3, y: 3, width: 234, height: 294, rx: 16, fill: "fill" },
+      { shape: "rect", x: 3, y: 3, width: 234, height: 294, rx: 24, fill: "fill" },
       { shape: "rect", x: 20, y: 20, width: 200, height: 60, rx: 8, fill: "surface" },
       { shape: "rect", x: 20, y: 100, width: 200, height: 60, rx: 8, fill: "surface" },
       { shape: "circle", cx: 46, cy: 50, r: 8, fill: "text" },
@@ -38,7 +38,7 @@ const things: Thing[] = [
     about: "An open laptop: a screen (room for a short label) on a flat base.",
     labelBox: [58, 21, 204, 134],
     shapes: [
-      { shape: "rect", x: 40, y: 3, width: 240, height: 172, rx: 12, fill: "fill" },
+      { shape: "rect", x: 40, y: 3, width: 240, height: 172, rx: 20, fill: "fill" },
       { shape: "rect", x: 58, y: 21, width: 204, height: 134, rx: 4, fill: "surface" },
       { shape: "rect", x: 3, y: 175, width: 314, height: 27, rx: 10, fill: "fill" },
       { shape: "line", x1: 135, y1: 188, x2: 185, y2: 188, stroke: "line" },
@@ -62,7 +62,7 @@ const things: Thing[] = [
     about: "A browser window. Its label goes in the address bar (a domain name), so place it wide: about 500.",
     labelBox: [100, 12, 245, 46],
     shapes: [
-      { shape: "rect", x: 3, y: 3, width: 354, height: 254, rx: 14, fill: "surface" },
+      { shape: "rect", x: 3, y: 3, width: 354, height: 254, rx: 24, fill: "surface" },
       { shape: "path", d: "M 3 70 L 3 17 Q 3 3 17 3 L 343 3 Q 357 3 357 17 L 357 70 Z", fill: "fill" },
       { shape: "circle", cx: 28, cy: 35, r: 7, fill: "line", stroke: "line" },
       { shape: "circle", cx: 50, cy: 35, r: 7, fill: "line", stroke: "line" },
@@ -82,7 +82,7 @@ const things: Thing[] = [
     shapes: [
       { shape: "line", x1: 75, y1: 100, x2: 55, y2: 8 },
       { shape: "line", x1: 225, y1: 100, x2: 245, y2: 8 },
-      { shape: "rect", x: 3, y: 95, width: 294, height: 85, rx: 14, fill: "fill" },
+      { shape: "rect", x: 3, y: 95, width: 294, height: 85, rx: 24, fill: "fill" },
       { shape: "circle", cx: 40, cy: 138, r: 8, fill: "text" },
       { shape: "circle", cx: 70, cy: 138, r: 8, fill: "text" },
       { shape: "circle", cx: 100, cy: 138, r: 8, fill: "text" },
@@ -125,7 +125,7 @@ const things: Thing[] = [
     about: "A message. A short label (its contents) fits below the flap; for longer contents, place it small (about 110) with the label just above it. Either way the label travels with it.",
     labelBox: [30, 105, 200, 65],
     shapes: [
-      { shape: "rect", x: 3, y: 3, width: 254, height: 174, rx: 10, fill: "surface" },
+      { shape: "rect", x: 3, y: 3, width: 254, height: 174, rx: 20, fill: "surface" },
       { shape: "path", d: "M 8 12 L 130 98 L 252 12", stroke: "text" },
     ],
   },
@@ -144,7 +144,7 @@ const things: Thing[] = [
     about: "A closed padlock. Label it outside.",
     shapes: [
       { shape: "path", d: "M 45 110 L 45 70 Q 45 5 100 5 Q 155 5 155 70 L 155 110", strokeWidth: 14 },
-      { shape: "rect", x: 3, y: 105, width: 194, height: 132, rx: 16, fill: "fill" },
+      { shape: "rect", x: 3, y: 105, width: 194, height: 132, rx: 24, fill: "fill" },
       { shape: "circle", cx: 100, cy: 158, r: 14, fill: "text" },
       { shape: "line", x1: 100, y1: 160, x2: 100, y2: 198, strokeWidth: 12 },
     ],

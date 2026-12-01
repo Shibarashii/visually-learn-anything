@@ -416,3 +416,24 @@ test("drawingOf brings back a drawing as its last step left it", () => {
   const recap = { id: "r", role: "integration", primitive: "recap", points: ["p"], drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
   assert.deepEqual(drawingOf([drawn, recap] as any, recap as any).base, { a: { x: 180, y: 0, rotate: 0 } });
 });
+
+test("the highlighted label's pill keeps 4.5:1, and the halo keeps the part's strokes at 3:1", () => {
+  assert.ok(contrast(theme.surface, theme.accent) >= 4.5, `pill text is ${contrast(theme.surface, theme.accent).toFixed(2)}:1`);
+  for (const fg of [theme.text, theme.line, ...Object.values(theme.palette).map((c) => c.ink)]) {
+    assert.ok(contrast(fg, theme.halo) >= 3, `${fg} on the halo is ${contrast(fg, theme.halo).toFixed(2)}:1`);
+  }
+});
+
+test("no palette hue sits near the highlight blue, so blue only ever means the highlight", () => {
+  const hue = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+    const d = max - min;
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+  for (const [name, { ink }] of Object.entries(theme.palette)) {
+    const gap = Math.abs(hue(ink) - hue(theme.accent));
+    assert.ok(Math.min(gap, 360 - gap) >= 35, `${name} is ${Math.min(gap, 360 - gap).toFixed(0)}° from the accent`);
+  }
+});

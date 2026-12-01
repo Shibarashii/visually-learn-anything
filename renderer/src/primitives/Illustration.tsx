@@ -6,6 +6,9 @@ import { kit } from "../kit.ts";
 import { beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
+// How far the halo reaches past a highlighted part's outline, in pixels (doubled: it grows on both sides).
+const HALO = 36;
+
 type IllustrationScene = Extract<Scene, { primitive: "illustration" }>;
 
 // Theme colours by name. A coloured part draws its lines and text in its hue's ink and fills in its tint,
@@ -18,7 +21,8 @@ const paintFor = (hue: Hue | undefined) => (paint: Paint): string => {
 // One element per shape, built only from the schema's fields (never markup from the storyboard).
 // An icon's SVG body comes from the pinned Lucide package, never from the storyboard.
 // `ink` turns a stroke paint into a colour, lit up when the part is highlighted.
-const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string }> = ({ shape, ink, paint }) => {
+// `grow` widens every stroke by that many pixels: the halo is the part redrawn in one soft colour, thick and behind it.
+const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string; grow?: number }> = ({ shape, ink, paint, grow = 0 }) => {
   if (shape.shape === "thing") {
     // A kit thing, scaled into place; strokes keep their kit width (6px by default, like icons) at any size.
     const thing = kit.get(shape.name);
@@ -26,14 +30,14 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
     const s = shape.size / thing.box[0];
     return (
       <g transform={`translate(${shape.x} ${shape.y}) scale(${s})`}>
-        {thing.shapes.map((k, i) => <ShapeEl key={i} shape={{ ...k, strokeWidth: (k.strokeWidth ?? 6) / s }} ink={ink} paint={paint} />)}
+        {thing.shapes.map((k, i) => <ShapeEl key={i} shape={{ ...k, strokeWidth: (k.strokeWidth ?? 6) / s }} ink={ink} paint={paint} grow={grow / s} />)}
       </g>
     );
   }
   const stroke = ink(shape.stroke ?? "text");
   if (shape.shape === "icon") {
     // Lucide draws at stroke-width 2 on a 24-unit grid; rescale so the outline keeps one width at any size (6px default: thinner shrinks Lucide's dots to specks).
-    const body = iconBody(shape.name)?.replaceAll('stroke-width="2"', `stroke-width="${((shape.strokeWidth ?? 6) * 24) / shape.size}"`);
+    const body = iconBody(shape.name)?.replaceAll('stroke-width="2"', `stroke-width="${(((shape.strokeWidth ?? 6) + grow) * 24) / shape.size}"`);
     return body ? <svg x={shape.x} y={shape.y} width={shape.size} height={shape.size} viewBox="0 0 24 24" style={{ color: stroke }} dangerouslySetInnerHTML={{ __html: body }} /> : null;
   }
   if (shape.shape === "grid") {
@@ -46,7 +50,7 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
           const { fill, text } = c.shade === undefined ? { fill: c.empty ? "none" : theme.surface, text: ink } : shadeColors(ink, c.shade);
           return (
             <g key={i}>
-              <rect x={c.x} y={c.y} width={c.size} height={c.size} fill={fill} stroke={stroke} strokeWidth={shape.strokeWidth ?? 3} />
+              <rect x={c.x} y={c.y} width={c.size} height={c.size} fill={grow ? stroke : fill} stroke={stroke} strokeWidth={(shape.strokeWidth ?? 3) + grow} />
               {c.text && (
                 <text x={c.x + c.size / 2} y={c.y + c.size / 2} textAnchor="middle" dominantBaseline="central" fill={text}
                   style={{ fontFamily: theme.font, fontSize: c.fontSize, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
@@ -59,7 +63,7 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
       </g>
     );
   }
-  const style = { fill: paint(shape.fill ?? "none"), stroke, strokeWidth: shape.strokeWidth ?? 4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const style = { fill: paint(shape.fill ?? "none"), stroke, strokeWidth: (shape.strokeWidth ?? 4) + grow, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (shape.shape) {
     case "rect": return <rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} rx={shape.rx} {...style} />;
     case "circle": return <circle cx={shape.cx} cy={shape.cy} r={shape.r} {...style} />;
@@ -71,8 +75,10 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
   }
 };
 
-// A simple line drawing (Butcher 2006) on the 1600×880 safe area. The highlighted part's strokes and label
-// turn accent (signaling); labels sit on their parts and travel with them (spatial contiguity).
+// A simple line drawing (Butcher 2006) on the 1600×880 safe area. The highlighted part keeps its colour, a soft
+// halo grows behind it and its label becomes an accent pill (signaling). While something is highlighted, every
+// other coloured part returns to neutral grey, so a part shows its colour only when it matters, and always the
+// same colour then (SPEC: Brand identity). Labels sit on their parts and travel with them (spatial contiguity).
 // A beat's `move` slides or turns parts from the boundary frame, as the narration describes it
 // (representational animation, Höffler & Leutner 2007).
 // `base` is where reused parts start: an earlier scene's drawing as it ended (drawingOf in motion.ts).
@@ -98,15 +104,14 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         viewBox={`0 0 ${SAFE_AREA.width} ${SAFE_AREA.height}`}
       >
         {parts.map((part) => {
-          const paint = paintFor(part.color);
-          // A coloured part keeps its colour (colour coding); only uncoloured strokes light up in the accent.
-          const ink = (p: Paint) => {
-            const base = paint(p);
-            return base === "none" || part.color ? base : interpolateColors(focus(part.id), [0, 1], [base, theme.accent]);
-          };
+          const [hue, grey] = [paintFor(part.color), paintFor(undefined)];
+          const paint = (p: Paint) => (p === "none" ? p : interpolateColors(readable(part.id), [0, 1], [grey(p), hue(p)]));
+          const halo = (p: Paint) => (p === "none" ? p : theme.halo);
+          const lit = focus(part.id);
           return (
             <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
-              {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={ink} paint={paint} />)}
+              {lit > 0 && <g opacity={lit}>{part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={halo} paint={halo} grow={HALO * lit} />)}</g>}
+              {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={paint} paint={paint} />)}
             </g>
           );
         })}
@@ -114,7 +119,8 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
       {parts.map((part) => {
         if (!part.label || !part.labelAt) return null;
         const pose = poseOf(part.id);
-        const color = interpolateColors(focus(part.id), [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]), theme.accent]);
+        const lit = focus(part.id);
+        const color = interpolateColors(lit, [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]), theme.surface]);
         return (
           <div
             key={part.id}
@@ -125,8 +131,8 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
               transform: "translate(-50%, -50%)",
               opacity: opacity(part.id),
               padding: "6px 16px",
-              borderRadius: 12,
-              backgroundColor: theme.surface, // labels may sit over a drawing; text contrast is tested on surface
+              borderRadius: 999,
+              backgroundColor: interpolateColors(lit, [0, 1], [theme.surface, theme.accent]), // a pill; text contrast is tested on both ends
               color,
               fontFamily: theme.font,
               fontSize: 40,
