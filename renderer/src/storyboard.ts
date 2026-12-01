@@ -51,6 +51,9 @@ export const Shape = z.discriminatedUnion("shape", [
   z.object({ shape: z.literal("polygon"), points, ...paint }),
   // A Lucide icon in a size × size square at (x, y), so a server looks like a server (the validator checks the name).
   z.object({ shape: z.literal("icon"), name: id, x: n, y: n, size: z.number().positive(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional() }),
+  // A kit thing (renderer/src/kit.ts, ADR 0005) drawn `size` wide with its top-left at (x, y), so common things are
+  // drawn once and reviewed instead of redrawn every run (the validator checks the name).
+  z.object({ shape: z.literal("thing"), name: id, x: n, y: n, size: z.number().positive() }),
   // A grid of values laid out by the renderer: pixels, weights, a feature map, an array. `null` leaves a cell empty;
   // `shade` darkens cells by value so the numbers also read as a picture
   // (`[min, max]` fixes the scale, so a one-cell part matches the grid it joins). Values are shown verbatim, like code.

@@ -4,6 +4,7 @@
 // Usage: node scripts/validate.ts <storyboard.json>   → exit 0 if valid, 1 with one line per problem
 import { readFileSync } from "node:fs";
 import { iconBody } from "../renderer/src/icons.ts";
+import { kit, labelRect } from "../renderer/src/kit.ts";
 import { MIN_GRID_FONT, SAFE_AREA, gridFontSize } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, drawingOf } from "../renderer/src/motion.ts";
@@ -38,12 +39,16 @@ const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
 // A label's pill (Illustration.tsx: 40px semibold, 16px side padding): about 25px per character, 60px tall.
 const LABEL = { charWidth: 25, padding: 32, height: 60 };
 // Whether the point is inside a closed shape, and whether a box centred there fits inside it.
-const inside = (shape: Shape, x: number, y: number) => {
+const inside = (shape: Shape, x: number, y: number): boolean => {
   switch (shape.shape) {
     case "rect": return x >= shape.x && x <= shape.x + shape.width && y >= shape.y && y <= shape.y + shape.height;
     case "circle": return (x - shape.cx) ** 2 + (y - shape.cy) ** 2 <= shape.r ** 2;
     case "ellipse": return ((x - shape.cx) / shape.rx) ** 2 + ((y - shape.cy) / shape.ry) ** 2 <= 1;
     case "grid": return x >= shape.x && x <= shape.x + shape.cell * shape.values[0].length && y >= shape.y && y <= shape.y + shape.cell * shape.values.length;
+    case "thing": { // only its label box holds a label (a laptop's screen)
+      const box = labelRect(shape);
+      return box !== undefined && inside({ shape: "rect", ...box }, x, y);
+    }
     default: return false;
   }
 };
@@ -72,6 +77,9 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
     seen.add(part.id);
     if (!own.has(part)) continue;
     for (const shape of part.shapes) {
+      if (shape.shape === "thing" && !kit.has(shape.name)) {
+        fail("kit", `"${shape.name}" in ${at} is not a kit thing; the kit has ${[...kit.keys()].join(", ")}`);
+      }
       if (shape.shape !== "grid") continue;
       const longest = shape.values.flat().map((v) => (v === null ? "" : String(v))).reduce((a, b) => (b.length > a.length ? b : a), "");
       if (longest && gridFontSize(shape.cell, longest) < MIN_GRID_FONT) {

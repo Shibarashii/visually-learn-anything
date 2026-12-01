@@ -374,6 +374,28 @@ test("icons: an icon drawn inside an illustration is checked, naming the scene a
   assert.match(errorsFor(board, "icons").join("\n"), /"servr".*scene "mechanism" part "cylinder"/);
 });
 
+test("kit: a thing placed by name can be coloured, shown, moved and highlighted like any part", () => {
+  const board = withPump();
+  const pump = scene(board, "mechanism");
+  pump.parts.push({ id: "resolver", color: "teal", label: "Resolver", labelAt: [1260, 506], shapes: [{ shape: "thing", name: "server", x: 1100, y: 200, size: 320 }] });
+  pump.beats[0].show = ["resolver"];
+  pump.beats[1].move.resolver = { x: -100 };
+  pump.beats[1].highlight = "resolver";
+  assert.deepEqual(validate(board), []);
+});
+
+test("kit: a name the kit doesn't have fails, naming the scene, part and the kit's names", () => {
+  const board = withPump();
+  scene(board, "mechanism").parts.push({ id: "box", shapes: [{ shape: "thing", name: "servr", x: 0, y: 0, size: 200 }] });
+  assert.match(errorsFor(board, "kit").join("\n"), /"servr" in scene "mechanism" part "box" is not a kit thing; the kit has .*server/);
+});
+
+test("kit: a label inside a thing's label box must fit it", () => {
+  const board = withPump();
+  scene(board, "mechanism").parts.push({ id: "resolver", label: "DNS resolver", labelAt: [1260, 506], shapes: [{ shape: "thing", name: "server", x: 1100, y: 200, size: 320 }] });
+  assert.match(errorsFor(board, "illustration").join("\n"), /part "resolver": label "DNS resolver" doesn't fit inside its shape/);
+});
+
 test("prompts: a prompt must show its answer, on a beat after the question", () => {
   const noAnswer = validStoryboard();
   delete scene(noAnswer, "predict").answer;

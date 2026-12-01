@@ -2,6 +2,7 @@ import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { SAFE_AREA, layoutGrid, shadeColors } from "../layout.ts";
 import { HOME, enter, expandSteps, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { iconBody } from "../icons.ts";
+import { kit } from "../kit.ts";
 import { beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
@@ -16,7 +17,20 @@ const paintFor = (hue: Hue | undefined) => (paint: Paint): string => {
 
 // One element per shape, built only from the schema's fields (never markup from the storyboard).
 // An icon's SVG body comes from the pinned Lucide package, never from the storyboard.
-const ShapeEl: React.FC<{ shape: Shape; stroke: string; paint: (p: Paint) => string }> = ({ shape, stroke, paint }) => {
+// `ink` turns a stroke paint into a colour, lit up when the part is highlighted.
+const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string }> = ({ shape, ink, paint }) => {
+  if (shape.shape === "thing") {
+    // A kit thing, scaled into place; strokes keep their kit width (6px by default, like icons) at any size.
+    const thing = kit.get(shape.name);
+    if (!thing) return null;
+    const s = shape.size / thing.box[0];
+    return (
+      <g transform={`translate(${shape.x} ${shape.y}) scale(${s})`}>
+        {thing.shapes.map((k, i) => <ShapeEl key={i} shape={{ ...k, strokeWidth: (k.strokeWidth ?? 6) / s }} ink={ink} paint={paint} />)}
+      </g>
+    );
+  }
+  const stroke = ink(shape.stroke ?? "text");
   if (shape.shape === "icon") {
     // Lucide draws at stroke-width 2 on a 24-unit grid; rescale so the outline keeps one width at any size (6px default: thinner shrinks Lucide's dots to specks).
     const body = iconBody(shape.name)?.replaceAll('stroke-width="2"', `stroke-width="${((shape.strokeWidth ?? 6) * 24) / shape.size}"`);
@@ -85,14 +99,14 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
       >
         {parts.map((part) => {
           const paint = paintFor(part.color);
+          // A coloured part keeps its colour (colour coding); only uncoloured strokes light up in the accent.
+          const ink = (p: Paint) => {
+            const base = paint(p);
+            return base === "none" || part.color ? base : interpolateColors(focus(part.id), [0, 1], [base, theme.accent]);
+          };
           return (
             <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
-              {part.shapes.map((shape, i) => {
-                const base = paint(shape.stroke ?? "text");
-                // A coloured part keeps its colour (colour coding); only uncoloured strokes light up in the accent.
-                const stroke = base === "none" || part.color ? base : interpolateColors(focus(part.id), [0, 1], [base, theme.accent]);
-                return <ShapeEl key={i} shape={shape} stroke={stroke} paint={paint} />;
-              })}
+              {part.shapes.map((shape, i) => <ShapeEl key={i} shape={shape} ink={ink} paint={paint} />)}
             </g>
           );
         })}

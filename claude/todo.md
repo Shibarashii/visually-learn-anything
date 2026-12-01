@@ -307,12 +307,38 @@ Goal (agreed 2026-11-30): one CNN video that clearly feels like great teaching, 
   - Size: M · Depends on: T12c
   - Done 2026-11-30: beat `steps` (schema, renderer, validator, tests), `references/patterns/grid-arithmetic.md`, a "Tell it on one example" block and a mute-test step in SKILL.md (1,906 words), and five rubric items. The CNN example now strides cell by cell. A fresh Opus CNN run (3:43) carried one "T" from hook to quiz, strided with `steps`, worked the first negative and zero, kept the picture on every text scene, and ran and acted on its own mute test. Weak spots: a box-diagram "layers" scene, and over the gist length.
 
+### A house library of things (added 2026-12-01, before T12e)
+
+Goal: common things (laptop, server, router…) are drawn once, reviewed, and placed by name, so runs stop redrawing them crudely. SPEC → "A house library of things"; ADR 0005. Out of scope: downloaded diagrams, Lottie, colour emoji sets, new icon sets (SPEC open questions 6–7).
+
+- [x] **T13a: The `thing` shape and an empty kit**
+  - Description: Add `renderer/src/kit.ts` (entries `{ name, box, shapes, labelBox?, about }`) with one entry, `server`, to prove the path. Add the `thing` shape to the illustration schema, draw it in `Illustration.tsx` (kit shapes scaled into the box, strokes kept at their width), and validate names and labels inside `labelBox` like `icons.ts` and the rect label check. The `thing` shape is a schema change (approved 2026-12-01).
+  - Acceptance: a storyboard with a `thing` validates and renders; an unknown name fails with the field path; a too-long label inside `labelBox` fails; a test checks every kit entry parses, uses theme paints only and keeps every shape inside its box; a part's `color`, `move`, `show` and `highlight` work on a thing.
+  - Verify: `node --test`, `npx tsc --noEmit`, and stills of `examples/primitives/kit.json`.
+  - Files: `renderer/src/kit.ts`, `renderer/src/storyboard.ts`, `renderer/src/primitives/Illustration.tsx`, `scripts/validate.ts`, `test/`, `examples/primitives/kit.json`
+  - Size: S · Depends on: T12d
+  - Done 2026-12-01: `renderer/src/kit.ts` with one `server` (a rack with a blank name plate as its `labelBox`). A thing is drawn by recursing into the same shape renderer, scaled, with each stroke divided by the scale so it lands at its kit width (6px default). Highlighting now goes through one `ink` function per part, so a thing's inner strokes light up like any shape's. The validator's `inside` treats a thing as its label box, so the existing label-fit check covers it; unknown names fail under a new `kit` rule that lists the kit's names. `test/kit.test.ts` parses every entry and checks every point stays in its box; kit paths are limited to absolute M, L, C, Q, Z so that check is exact. Stills of `examples/primitives/kit.json` show plain, teal and a small violet server (lines stay 6px), the highlight, `show`, a move, and the prompt reusing the drawing via `from`. 134 tests pass, 4 of them new.
+
+- [ ] **T13b: Draw the seed kit, reviewed with you**
+  - Description: Draw about a dozen things the past runs and the DNS run need: laptop, phone, browser window, server, router, database, document, envelope, person, lock, key. One style: front-on, flat lines, theme paints, no text, room in `labelBox` for a short label. Put them all on a contact sheet in `examples/primitives/kit.json`, coloured and plain.
+  - Acceptance: you approve each thing from the stills; each is recognisable at 160px wide.
+  - Verify: stills of the contact sheet; the mute test on a laptop-to-server scene built only from kit things.
+  - Files: `renderer/src/kit.ts`, `examples/primitives/kit.json`
+  - Size: M · Depends on: T13a
+
+- [ ] **T13c: Teach the skill the kit**
+  - Description: Generate `skills/visually-learn/references/kit.md` from `kit.ts` (name, `about`, box and `labelBox`), so the catalogue can't drift, and check it in a test. In SKILL.md: use a kit thing when one fits, draw freehand only what the kit lacks, and never add to the kit during a run. Redo one past example scene (the TCP handshake or RAG library) with kit things.
+  - Acceptance: SKILL.md stays under about 1,950 words; `kit.md` is loaded only when drawing; the redone scene's stills read better than the freehand version.
+  - Verify: stills of the redone scene, side by side with the old ones.
+  - Files: `skills/visually-learn/SKILL.md`, `skills/visually-learn/references/kit.md`, a small generator script or test
+  - Size: S · Depends on: T13b
+
 - [ ] **T12e: Transfer test on a differently shaped topic**
   - Description: Run "how does a DNS lookup work" (none/gist) with no hand-tuning.
-  - Acceptance: it uses one running example from hook to quiz, has no text-only hook, prompt, recap or quiz screen, doesn't draw grids or reuse CNN scenes, and passes the mute test, validation and the smoke test.
+  - Acceptance: it uses one running example from hook to quiz, has no text-only hook, prompt, recap or quiz screen, doesn't draw grids or reuse CNN scenes, places kit things instead of redrawing them, and passes the mute test, validation and the smoke test.
   - Verify: the run's stills and video, reviewed by you.
   - Files: none (a run); fixes go back into T12d's files
-  - Size: S · Depends on: T12d
+  - Size: S · Depends on: T12d, T13c
 
 ### Checkpoint E (one example, told well)
 - [ ] You say the T12c CNN video feels like great teaching.
