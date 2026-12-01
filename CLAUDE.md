@@ -2,7 +2,7 @@
 
 A Claude Code plugin that turns "how does X work?" into a short narrated explainer video (MP4 with closed captions and a sources list). The structure follows evidence-based instructional design, and the facts come from cited sources. Open source.
 
-**Status:** pre-implementation. The spec is approved. Work through [claude/todo.md](claude/todo.md) in order.
+**Status:** MVP done (Checkpoint D). Now in Phase 6, "one example, told well": next is T13b–c (a kit of drawn things, added before T12e; T13a done), then T12e and Checkpoint E. Work through [claude/todo.md](claude/todo.md) in order; read only the current task's entry, since done entries are long.
 
 ## Where files go
 
@@ -19,7 +19,7 @@ A Claude Code plugin that turns "how does X work?" into a short narrated explain
 
 ## Stack and commands
 
-Planned versions are in [claude/SPEC.md](claude/SPEC.md#tech-stack): Remotion 4.0.547 and zod 4.6.7 (both pinned), React and TypeScript, Node ≥ 22.18, ElevenLabs through plain `fetch`, and the built-in `node:test`. There is one root `package.json` and nothing under `renderer/`. Architecture decisions are in [claude/adr/](claude/adr/). The commands below work once tasks T1–T4 land.
+Pinned versions are in [claude/SPEC.md](claude/SPEC.md#tech-stack): Remotion 4.0.547 and zod 4.6.7 (both pinned), React and TypeScript, Node ≥ 22.18, ElevenLabs through plain `fetch`, and the built-in `node:test`. There is one root `package.json` and nothing under `renderer/`. Architecture decisions are in [claude/adr/](claude/adr/).
 
 ```bash
 npm ci                                         # one-time, from repo root
@@ -27,6 +27,10 @@ node --test                                    # all tests
 node scripts/validate.ts <storyboard.json>    # always before TTS
 node scripts/tts.ts <storyboard.json>         # costs money
 node scripts/captions.ts <storyboard.json>    # after tts; writes video.srt
+node scripts/sources.ts <dir>/storyboard.json  # writes <dir>/sources.md
+node scripts/stills.ts <storyboard.json> <out-dir> [scene-id]  # review stills
+npx remotion render Lesson <dir>/video.mp4 --props=<dir>/storyboard.json --public-dir=<dir>
+node scripts/smoke.ts <dir>                    # checks a finished render
 npx remotion studio          # preview primitives
 npx tsc --noEmit                               # type check (node only strips types)
 claude --plugin-dir .                          # load plugin locally

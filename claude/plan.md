@@ -16,6 +16,7 @@ Build the pipeline that turns a storyboard into a video first, by hand, with no 
 - **Output lives in its own folder.** Each run writes to `vla-out/<slug>/`, and the renderer reads that folder as its public directory (`--public-dir`; check the flag in Task 1). The renderer project stays clean.
 - **ElevenLabs is called with plain `fetch`, no SDK.** `POST /v1/text-to-speech/{voice_id}` with the `xi-api-key` header, checked against the ElevenLabs API reference in T2. The voice comes from `ELEVENLABS_VOICE_ID`, defaulting to "George". Audio files are named by a hash of the request, so an unchanged beat is never sent twice.
 - **Drawings are storyboard data, not SVG markup** ([ADR 0004](adr/0004-drawings-are-data-not-markup.md)). Claude writes shapes as JSON (rect, circle, path…) grouped into named parts, in theme colour names. The zod schema is the allow-list, and the renderer builds React elements from it. So a storyboard can't carry scripts, links or text that bypasses the label rules, and there's no SVG sanitizer to maintain.
+- **Common things come from a kit, not fresh drawings** ([ADR 0005](adr/0005-a-kit-of-drawn-things.md)). A `thing` shape places a hand-drawn, reviewed drawing from `renderer/src/kit.ts` by name. Topic-specific mechanisms are still drawn freehand.
 - **No new dependencies without asking**, beyond Remotion, its own packages and zod. Tests use the built-in `node:test`.
 
 ## Dependency Graph
@@ -49,6 +50,8 @@ T1 skeleton render (schema-min + title primitive + Lesson)
                                               │
                                T12d pattern file + skill guidance + mute-test reviewer
                                               │
+                               T13a thing shape ── T13b seed kit ── T13c skill + kit.md
+                                              │
                                T12e DNS transfer run (no hand-tuning)
 ```
 
@@ -61,7 +64,7 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 3. **Golden example (T8):** the RAG video, reviewed by a person against the rubric. *Checkpoint C.* This is the real quality bar: if it fails, fix the primitives before going near prompting.
 4. **Claude in the loop (T9–T10):** the `/visually-learn` skill, end to end.
 5. **Visuals that show (T11a–c):** added 2026-11-30, after the end-to-end runs came out grey, boxy and text-heavy. Colour coding, icons inside drawings, parts that appear when described, and shown answers (SPEC → "Visuals that show"). *Checkpoint D* maps to the spec's success criteria.
-6. **One example, told well (T12a–e):** added 2026-11-30, after the CNN run came out correct but abstract. Prove great teaching on one topic first (CNNs), then turn what worked into skill guidance and test that it transfers to a different topic (SPEC → "One example, told well"). *Checkpoint E.*
+6. **One example, told well (T12a–e):** added 2026-11-30, after the CNN run came out correct but abstract. Prove great teaching on one topic first (CNNs), then turn what worked into skill guidance and test that it transfers to a different topic (SPEC → "One example, told well"). *Checkpoint E.* Before T12e, T13a–c add a kit of reusable drawn things (added 2026-12-01; SPEC → "A house library of things"), so the transfer run tests the kit too.
 
 ## Risks and Mitigations
 
@@ -75,6 +78,8 @@ T4 and T5–T7 can run in parallel once T1 is done. They touch different files.
 | Factual errors despite sources | High | Every factual beat cites a source. SKILL.md requires checking each claim against its fetched source before writing the beat. |
 | T12 overfits: the skill copies the CNN storyboard or draws grids for everything | High | The pattern file says when *not* to use it. T12e runs a differently shaped topic with no hand-tuning, and checks that it doesn't reuse CNN scenes. |
 | Hand-tuning the CNN video costs a lot of ElevenLabs credit | Med | Iterate on stills only. Narrate once, when you approve the stills. |
+| The kit is too narrow, so runs still draw most things freehand | Med | Seed it from what past runs and the DNS run actually drew. Promote good freehand drawings into it after review. |
+| Kit things look clip-art generic and pull attention (coherence) | Med | One plain line style in theme paints, reviewed by you on a contact sheet before the skill uses them. |
 | Proportional caption timing drifts | Low | Accept it for the MVP (spec open question 3). Upgrade to ElevenLabs word timestamps if it's noticeable. |
 
 ## Open Questions (carried from the spec)
