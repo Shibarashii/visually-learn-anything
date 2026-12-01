@@ -48,7 +48,6 @@ Plan: [plan.md](plan.md) · Spec: [SPEC.md](SPEC.md)
 
 ### Checkpoint A
 - [x] The hello example renders with narration and valid captions (reviewed 2026-11-29: timing correct. Players only auto-load captions named like the video, so the file is now `video.srt`).
-- [ ] Review the first-run cost and render time, and note them in the plan.
 
 ---
 
@@ -421,6 +420,3 @@ Goal: layout, text and visual bugs are caught and fixed before narration and bef
   - Done 2026-12-01: `recapReveal` in `motion.ts` spreads the points evenly over the beats (point i on beat ⌊i × beats / points⌋), staggered when they share a beat; points not yet shown keep their space, so the band never reflows. DNS recap: one point per beat; LLM recap (4 points, 2 beats): two per beat, as each beat narrates them.
 
 - **T12e: Transfer test on DNS** — dropped 2026-12-01 at your call. The headless DNS run it started (`vla-out/how-does-a-dns-lookup-work/`, gitignored) stays as test material for T15d and T15f.
-
-### Checkpoint E (one example, told well)
-- [ ] You say the T12c CNN video feels like great teaching.
