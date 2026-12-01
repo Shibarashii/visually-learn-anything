@@ -38,7 +38,7 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
   if (shape.shape === "icon") {
     // Lucide draws at stroke-width 2 on a 24-unit grid; rescale so the outline keeps one width at any size (6px default: thinner shrinks Lucide's dots to specks).
     const body = iconBody(shape.name)?.replaceAll('stroke-width="2"', `stroke-width="${(((shape.strokeWidth ?? 6) + grow) * 24) / shape.size}"`);
-    return body ? <svg x={shape.x} y={shape.y} width={shape.size} height={shape.size} viewBox="0 0 24 24" style={{ color: stroke }} dangerouslySetInnerHTML={{ __html: body }} /> : null;
+    return body ? <svg x={shape.x} y={shape.y} width={shape.size} height={shape.size} viewBox="0 0 24 24" overflow="visible" style={{ color: stroke }} dangerouslySetInnerHTML={{ __html: body }} /> : null;
   }
   if (shape.shape === "grid") {
     // Cells and values come from layoutGrid; a shaded cell picks whichever text colour reads on it.
