@@ -545,3 +545,12 @@ To guard against overfitting, the build is checked on a **held-out set** it was 
 
 ### Checkpoint F
 - [x] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science. *(Not met at T20e: 36 → 31, in 4 of 10 fields. T21a–b target most of the rest.)* *(Checked 2026-12-02 after T21a–e: 36 → 27, down in 8 of 10 fields, but all of it missing structure (20 → 12); placement is flat (16 → 15). Met for structure, not for placement; claude/test-bank.md → Checkpoint F check.)* *(Met 2026-12-02 after T22: 36 → 23, down in 9 of 10 fields; placement 16 → 11. claude/test-bank.md → Checkpoint F rescore.)*
+
+### Figma follow-ups (added 2026-12-02, from claude/figma-comparison.md)
+- [x] **T23a: Tell authors to draw natural shapes as curves**
+  - Done 2026-12-02: one SKILL.md bullet (curved `path`s for organic outlines). Looking at stills before rendering was already required (step 5).
+- [x] **T23b: A thin part that pokes out of its body gets a label beside it**
+  - Done 2026-12-02: when no slot clears, `placeLabels` tries again allowing the part that holds the label's own part's centre (the vent in the cone). Unplaced-label notes across local storyboards 18 → 13, none worse; vent and moon labels read right in stills.
+- [ ] **T23c: Highlight that follows a curved part's outline** (needs the user's call)
+  - Description: a highlighted organic `path` part (a plume, a cell) gets the rounded tile, which looks boxy. Option: for a part that is one filled path, the halo is that path grown by the halo reach instead of a tile. This departs from SPEC sketch F ("one rounded tile … not a glow on each of its lines"), so ask first.
+  - Size: S
