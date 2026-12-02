@@ -13,9 +13,9 @@
         "primitive": "flow-diagram",
         "nodes": [
           { "id": "browser", "label": "Browser", "icon": "globe" },
-          { "id": "dns", "label": "DNS lookup", "icon": "book-user" },
+          { "id": "dns", "label": "DNS lookup", "icon": "book-open-user" },
           { "id": "cache", "label": "CDN cache", "icon": "database" },
-          { "id": "server", "label": "Origin server", "icon": "server" },
+          { "id": "server", "label": "Origin server", "icon": "hard-drives" },
           { "id": "response", "label": "Response", "icon": "file-text" }
         ],
         "edges": [["browser", "dns"], ["dns", "cache"], ["dns", "server"], ["cache", "response"], ["server", "response"]],

@@ -11,6 +11,7 @@ export const theme = {
   textDim: "#5f6368", // grey 700: de-emphasised labels while something else is highlighted
   line: "#80868b", // arrows and resting borders: as light as 3:1 allows
   accent: "#1967d2", // blue 700: the one highlighted thing per beat (signaling)
+  fade: 0.4, // sketch F: while something is highlighted, every other part and box fades to 40% (labels dim to textDim instead)
   halo: "#e1ebfd", // between blue 50 and 100, as dark as 3:1 for grey lines allows: the soft glow behind the highlighted part
   font: "'Google Sans Flex Variable', system-ui, sans-serif",
   mono: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace",

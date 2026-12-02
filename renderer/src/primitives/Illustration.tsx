@@ -1,13 +1,16 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
-import { SAFE_AREA, layoutGrid, shadeColors } from "../layout.ts";
+import { SAFE_AREA, layoutGrid, shadeColors, tileBox } from "../layout.ts";
 import { HOME, enter, expandSteps, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
-import { iconBody } from "../icons.ts";
+import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
-// How far the halo reaches past a highlighted part's outline, in pixels (doubled: it grows on both sides).
+// How far the halo reaches past a highlighted part's outline, in pixels: the tile's margin around a part, or the
+// glow's growth on each side of a line-only part.
 const HALO = 36;
+const TILE_RADIUS = 32;
+const thingBox = (name: string) => kit.get(name)?.box;
 
 type IllustrationScene = Extract<Scene, { primitive: "illustration" }>;
 
@@ -19,7 +22,7 @@ const paintFor = (hue: Hue | undefined) => (paint: Paint): string => {
 };
 
 // One element per shape, built only from the schema's fields (never markup from the storyboard).
-// An icon's SVG body comes from the pinned Lucide package, never from the storyboard.
+// An icon's SVG comes from pinned icon packages (icons.ts), never from the storyboard.
 // `ink` turns a stroke paint into a colour, lit up when the part is highlighted.
 // `grow` widens every stroke by that many pixels: the halo is the part redrawn in one soft colour, thick and under every part.
 const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string; grow?: number }> = ({ shape, ink, paint, grow = 0 }) => {
@@ -36,9 +39,8 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
   }
   const stroke = ink(shape.stroke ?? "text");
   if (shape.shape === "icon") {
-    // Lucide draws at stroke-width 2 on a 24-unit grid; rescale so the outline keeps one width at any size (6px default: thinner shrinks Lucide's dots to specks).
-    const body = iconBody(shape.name)?.replaceAll('stroke-width="2"', `stroke-width="${(((shape.strokeWidth ?? 6) + grow) * 24) / shape.size}"`);
-    return body ? <svg x={shape.x} y={shape.y} width={shape.size} height={shape.size} viewBox="0 0 24 24" overflow="visible" style={{ color: stroke }} dangerouslySetInnerHTML={{ __html: body }} /> : null;
+    // Its tonal body takes the part's fill paint (the hue's tint, or grey 100), like a kit thing's body (sketch F).
+    return <Icon name={shape.name} x={shape.x} y={shape.y} size={shape.size} color={stroke} tint={paint("fill")} line={shape.strokeWidth} />;
   }
   if (shape.shape === "grid") {
     // Cells and values come from layoutGrid; a shaded cell picks whichever text colour reads on it.
@@ -86,8 +88,9 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 };
 
 // A simple line drawing (Butcher 2006) on the 1600×880 safe area. The highlighted part keeps its colour, a soft
-// halo grows behind it and its label becomes an accent pill (signaling). Every part keeps its
-// colour throughout, so colour coding never flickers (SPEC: Brand identity). Labels sit on their parts and travel with them (spatial contiguity).
+// rounded tile grows behind its whole outline and its label becomes an accent pill (signaling). Every other part keeps
+// its colour but fades to 40% and its label dims, so colour coding holds while the focus stays clear (SPEC: Brand
+// identity, sketch F). Labels sit on their parts and travel with them (spatial contiguity).
 // A beat's `move` slides or turns parts from the boundary frame, as the narration describes it
 // (representational animation, Höffler & Leutner 2007).
 // `base` is where reused parts start and `hidden` which of them start hidden: an earlier scene's drawing as it
@@ -95,7 +98,7 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[] }> = ({ parts, beats: written, base = {}, hidden = [] }) => {
   const beats = expandSteps(written);
   const frame = useCurrentFrame();
-  const { focus, since } = useHighlight(beats);
+  const { focus, readable, since } = useHighlight(beats);
   const { index } = beatAt(beats, frame);
   const [before, after] = [posesAt(beats, index - 1), posesAt(beats, index)];
   const t = settle(since);
@@ -118,10 +121,15 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           const lit = focus(part.id);
           if (lit <= 0) return null;
           const halo = (p: Paint) => (p === "none" ? p : theme.halo);
+          const tile = tileBox(part.shapes, thingBox);
+          const pad = HALO * lit;
           return (
             <g key={`halo-${part.id}`} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * lit}>
-              {part.shapes.map((shape, i) => (
-                <g key={i} {...geo(shape, part.id, HALO * lit)}><ShapeEl shape={shape} ink={halo} paint={halo} grow={HALO * lit} /></g>
+              {tile ? (
+                <rect data-geo="halo" data-geo-id={part.id} x={tile.x - pad} y={tile.y - pad} width={tile.width + 2 * pad} height={tile.height + 2 * pad}
+                  rx={TILE_RADIUS} fill={theme.halo} />
+              ) : part.shapes.map((shape, i) => (
+                <g key={i} {...geo(shape, part.id, pad)}><ShapeEl shape={shape} ink={halo} paint={halo} grow={pad} /></g>
               ))}
             </g>
           );
@@ -129,7 +137,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         {parts.map((part) => {
           const paint = paintFor(part.color);
           return (
-            <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
+            <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * (theme.fade + (1 - theme.fade) * readable(part.id))}>
               {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}><ShapeEl shape={shape} ink={paint} paint={paint} /></g>)}
             </g>
           );
@@ -139,7 +147,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         if (!part.label || !part.labelAt) return null;
         const pose = poseOf(part.id);
         const lit = focus(part.id);
-        const color = interpolateColors(lit, [0, 1], [part.color ? theme.palette[part.color].ink : theme.text, theme.surface]);
+        const color = interpolateColors(lit, [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]), theme.surface]);
         return (
           <div
             key={part.id}
@@ -153,7 +161,8 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
               opacity: opacity(part.id),
               padding: "6px 16px",
               borderRadius: 999,
-              backgroundColor: interpolateColors(lit, [0, 1], [theme.surface, theme.accent]), // a pill; text contrast is tested on both ends
+              // At rest the backing matches the background, so the label reads as plain text but still masks a line under it.
+              backgroundColor: interpolateColors(lit, [0, 1], [theme.background, theme.accent]), // text contrast is tested on both ends
               color,
               fontFamily: theme.font,
               fontSize: 40,

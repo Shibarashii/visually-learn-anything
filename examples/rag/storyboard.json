@@ -71,10 +71,10 @@
         "role": "demonstration",
         "primitive": "flow-diagram",
         "nodes": [
-          { "id": "question", "label": "Your question", "icon": "message-circle-question" },
-          { "id": "search", "label": "Vector search", "icon": "search" },
+          { "id": "question", "label": "Your question", "icon": "question" },
+          { "id": "search", "label": "Vector search", "icon": "magnifying-glass" },
           { "id": "prompt", "label": "Question plus passages", "icon": "file-plus" },
-          { "id": "llm", "label": "Language model", "icon": "bot" }
+          { "id": "llm", "label": "Language model", "icon": "robot" }
         ],
         "edges": [["question", "search"], ["search", "prompt"], ["prompt", "llm"]],
         "beats": [

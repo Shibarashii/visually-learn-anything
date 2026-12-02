@@ -36,9 +36,9 @@
         "primitive": "stack",
         "layers": [
           { "id": "application", "label": "Application: HTTP, DNS", "icon": "app-window" },
-          { "id": "transport", "label": "Transport: TCP, UDP", "icon": "arrow-left-right" },
+          { "id": "transport", "label": "Transport: TCP, UDP", "icon": "arrows-left-right" },
           { "id": "internet", "label": "Internet: IP", "icon": "globe" },
-          { "id": "link", "label": "Link: Ethernet, Wi-Fi", "icon": "cable" }
+          { "id": "link", "label": "Link: Ethernet, Wi-Fi", "icon": "plug" }
         ],
         "beats": [
           { "narration": "Apps speak protocols like HTTP at the top layer.", "highlight": "application", "sources": ["tcp-ip"] },

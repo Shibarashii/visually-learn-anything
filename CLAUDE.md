@@ -33,6 +33,7 @@ node scripts/lint.ts <storyboard.json> <out-dir>   # geometry lint over those fr
 npx remotion render Lesson <dir>/video.mp4 --props=<dir>/storyboard.json --public-dir=<dir>
 node scripts/smoke.ts <dir>                    # checks a finished render
 node scripts/kit.ts                            # after editing renderer/src/kit.ts; rewrites references/kit.md
+node scripts/icons.ts <word>...                # find Phosphor icon names
 npx remotion studio          # preview primitives
 npx tsc --noEmit                               # type check (node only strips types)
 claude --plugin-dir .                          # load plugin locally

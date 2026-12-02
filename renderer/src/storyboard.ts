@@ -35,7 +35,7 @@ export const Role = z.enum(["hook", "activation", "key-terms", "demonstration", 
 const scene = { id, role: Role, beats: z.array(Beat).min(1) };
 // Colour coding: a palette hue (theme.ts) that the same thing keeps across scenes. Never blue, the highlight.
 export const Hue = z.enum(["orange", "green", "violet", "teal", "rose"]);
-// `icon` names a Lucide icon drawn above the label (representational graphic; the validator checks the name).
+// `icon` names a Phosphor icon (icons.ts) drawn above the label (representational graphic; the validator checks the name).
 const labelled = z.object({ id, label: text, icon: id.optional(), color: Hue.optional() });
 
 // Drawings are data, never SVG markup: this schema is the allow-list, and the renderer builds each element
@@ -52,7 +52,7 @@ export const Shape = z.discriminatedUnion("shape", [
   z.object({ shape: z.literal("line"), x1: n, y1: n, x2: n, y2: n, ...paint }),
   z.object({ shape: z.literal("polyline"), points, ...paint }),
   z.object({ shape: z.literal("polygon"), points, ...paint }),
-  // A Lucide icon in a size × size square at (x, y), so a server looks like a server (the validator checks the name).
+  // A Phosphor icon (icons.ts) in a size × size square at (x, y), so a server looks like a server (the validator checks the name).
   z.object({ shape: z.literal("icon"), name: id, x: n, y: n, size: z.number().positive(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional() }),
   // A kit thing (renderer/src/kit.ts, ADR 0005) drawn `size` wide with its top-left at (x, y), so common things are
   // drawn once and reviewed instead of redrawn every run (the validator checks the name).

@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textWidth, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, tileBox, pointAlong, textWidth, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -278,7 +278,7 @@ const words = ["Evaporation", "Condensation", "Precipitation", "Collection", "In
 
 test("a cycle of 3 to 6 nodes fits the safe area, clockwise from the top, without overlaps", () => {
   for (let count = 3; count <= 6; count++) {
-    const nodes = words.slice(0, count).map((label, i) => ({ id: `n${i}`, label, icon: "droplet" }));
+    const nodes = words.slice(0, count).map((label, i) => ({ id: `n${i}`, label, icon: "drop" }));
     const { boxes, fontSize } = layoutCycle(nodes);
     const list = nodes.map((n) => boxes[n.id]);
     for (const box of list) assert.ok(inside(box), `${count} nodes: a box leaves the safe area`);
@@ -314,7 +314,7 @@ test("pointAlong walks a polyline by distance", () => {
 test("a stack of 2 to 6 layers fits the safe area top to bottom, and its labels fit their layers", () => {
   const long = "Application layer: HTTP, DNS and the rest of what apps speak";
   for (let count = 2; count <= 6; count++) {
-    const layers = Array.from({ length: count }, (_, i) => ({ id: `l${i}`, label: i === 0 ? long : `Layer ${i}`, icon: "layers" }));
+    const layers = Array.from({ length: count }, (_, i) => ({ id: `l${i}`, label: i === 0 ? long : `Layer ${i}`, icon: "stack" }));
     const { boxes, fontSize, iconSize } = layoutStack(layers);
     const list = layers.map((l) => boxes[l.id]);
     for (const box of list) assert.ok(inside(box), `${count} layers: a layer leaves the safe area`);
@@ -496,4 +496,25 @@ test("labels stay readable on a coloured box's tint, and its pill stands out fro
     assert.ok(contrast(theme.text, tint) >= 4.5, `text on ${name}'s tint is ${contrast(theme.text, tint).toFixed(2)}:1`);
     assert.ok(contrast(theme.accent, tint) >= 3, `the pill on ${name}'s tint is ${contrast(theme.accent, tint).toFixed(2)}:1`);
   }
+});
+
+test("the highlight tile covers a part's whole outline, and line-only parts get no tile", () => {
+  const kitBox = (name: string): [number, number] | undefined => (name === "laptop" ? [320, 205] : undefined);
+  assert.equal(tileBox([{ shape: "line", x1: 0, y1: 0, x2: 100, y2: 100 }, { shape: "polyline", points: "0,0 50,50" }], kitBox), undefined);
+  assert.deepEqual(tileBox([{ shape: "rect", x: 100, y: 100, width: 200, height: 50 }, { shape: "icon", name: "sun", x: 250, y: 20, size: 100 }], kitBox),
+    { x: 100, y: 20, width: 250, height: 130 });
+  assert.deepEqual(tileBox([{ shape: "thing", name: "laptop", x: 10, y: 10, size: 160 }], kitBox), { x: 10, y: 10, width: 160, height: 102.5 });
+  assert.deepEqual(tileBox([{ shape: "path", d: "M 0 0 L 40 80 Z", fill: "fill" }], kitBox), { x: 0, y: 0, width: 40, height: 80 });
+  assert.deepEqual(tileBox([{ shape: "rect", x: 0, y: 0, width: 50, height: 20 }, { shape: "line", x1: 25, y1: 20, x2: 300, y2: 300 }], kitBox),
+    { x: 0, y: 0, width: 50, height: 20 });
+});
+
+test("icons: Phosphor duotone, its outline weight picked so the line stays near 6px", async () => {
+  const { iconArt } = await import("../renderer/src/icons.ts");
+  const small = iconArt("virus", 96), big = iconArt("virus", 200);
+  assert.ok(small && small.tint.length > 0 && !small.tint.includes("opacity"));
+  // 16/256 × 96 = 6px (regular); 8/256 × 200 = 6.25px (thin).
+  assert.ok(big && small.outline !== big.outline);
+  assert.equal(iconArt("shopping-basket", 120), undefined); // a Lucide name: Phosphor calls it "basket"
+  assert.equal(iconArt("no-such-icon", 120), undefined);
 });

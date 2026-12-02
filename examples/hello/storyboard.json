@@ -39,7 +39,7 @@
         "primitive": "term-card",
         "term": "Retriever",
         "gloss": "Finds the passages most related to your question",
-        "icon": "search",
+        "icon": "magnifying-glass",
         "beats": [{ "narration": "A retriever searches a collection of documents for passages related to your question.", "sources": ["lewis-2020"] }]
       },
       {
@@ -47,9 +47,9 @@
         "role": "demonstration",
         "primitive": "flow-diagram",
         "nodes": [
-          { "id": "question", "label": "Your question", "icon": "message-circle-question" },
-          { "id": "retriever", "label": "Retriever", "icon": "search" },
-          { "id": "generator", "label": "Generator", "icon": "bot" }
+          { "id": "question", "label": "Your question", "icon": "question" },
+          { "id": "retriever", "label": "Retriever", "icon": "magnifying-glass" },
+          { "id": "generator", "label": "Generator", "icon": "robot" }
         ],
         "edges": [["question", "retriever"], ["retriever", "generator"]],
         "beats": [

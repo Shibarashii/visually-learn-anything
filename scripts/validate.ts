@@ -3,7 +3,7 @@
 // left to Claude's self-review in SKILL.md.
 // Usage: node scripts/validate.ts <storyboard.json>   → exit 0 if valid, 1 with one line per problem
 import { readFileSync } from "node:fs";
-import { iconBody } from "../renderer/src/icons.ts";
+import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textWidth } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
@@ -227,7 +227,7 @@ export const validate = (input: unknown): string[] => {
       fail("multimedia", `${where} is a demonstration shown as "${scene.primitive}"; use ${GRAPHIC_PRIMITIVES.join(", ")} so the words come with a graphic`);
     }
     for (const { icon, where: iconAt } of iconsIn(scene)) {
-      if (!iconBody(icon)) fail("icons", `"${icon}" in ${iconAt} is not a Lucide icon name (see lucide.dev/icons)`);
+      if (!hasIcon(icon)) fail("icons", `"${icon}" in ${iconAt} is not a Phosphor icon name (find one with scripts/icons.ts, or see phosphoricons.com)`);
     }
     checkIllustration(scenes, scene, fail);
     checkBoxLabels(scene, fail);

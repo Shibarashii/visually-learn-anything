@@ -1,5 +1,6 @@
 // Left-to-right diagram layout for 3–7 node explainers. Pure so it can be unit tested.
 import { theme } from "./theme.ts";
+import type { Shape } from "./storyboard.ts";
 export type Box = { x: number; y: number; width: number; height: number };
 
 // Remotion's video-layout guidance (80px sides, 100px top/bottom at 1080 wide), widened for 1920×1080.
@@ -273,4 +274,38 @@ export const shadeColors = (ink: string, t: number) => {
   const [a, b] = [channels(theme.surface), channels(ink)];
   const fill = `#${a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join("")}`;
   return { fill, text: ratio(fill, "#000000") >= ratio(fill, "#ffffff") ? "#000000" : "#ffffff" };
+};
+
+// The box a part's solid shapes cover, for the sketch-F highlight tile behind a whole part. Undefined when the part is only
+// lines (arrows, rays, connectors): a tile around a diagonal line would cover its neighbours, so those keep a glow.
+// ponytail: a path counts only if it uses absolute M/L/C/Q/S/T/Z, read as point pairs (control points included, so
+// a curve's box may run a little wide); anything else is left out of the box.
+const OPEN = (s: Shape) => s.shape === "line" || s.shape === "polyline" || (s.shape === "path" && (s.fill ?? "none") === "none");
+export const tileBox = (shapes: Shape[], thingBox: (name: string) => [number, number] | undefined): Box | undefined => {
+  // Lines in a part (a tag's connector) stay out of the tile, or it would stretch over what they point at.
+  const solid = shapes.filter((s) => !OPEN(s));
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const add = (x: number, y: number) => { xs.push(x); ys.push(y); };
+  const pairs = (nums: number[]) => { for (let i = 0; i + 1 < nums.length; i += 2) add(nums[i], nums[i + 1]); };
+  const numbers = (text: string) => (text.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) ?? []).map(Number);
+  for (const s of solid) {
+    switch (s.shape) {
+      case "rect": add(s.x, s.y); add(s.x + s.width, s.y + s.height); break;
+      case "circle": add(s.cx - s.r, s.cy - s.r); add(s.cx + s.r, s.cy + s.r); break;
+      case "ellipse": add(s.cx - s.rx, s.cy - s.ry); add(s.cx + s.rx, s.cy + s.ry); break;
+      case "polygon": pairs(numbers(s.points)); break;
+      case "path": if (!/[a-df-zHVA]/.test(s.d)) pairs(numbers(s.d)); break;
+      case "icon": add(s.x, s.y); add(s.x + s.size, s.y + s.size); break;
+      case "thing": {
+        const box = thingBox(s.name);
+        if (box) { add(s.x, s.y); add(s.x + s.size, s.y + (s.size * box[1]) / box[0]); }
+        break;
+      }
+      case "grid": for (const c of layoutGrid(s)) { add(c.x, c.y); add(c.x + c.size, c.y + c.size); } break;
+    }
+  }
+  if (!xs.length) return undefined;
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 };

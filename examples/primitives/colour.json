@@ -228,7 +228,7 @@
           {
             "id": "transport",
             "label": "Transport (TCP)",
-            "icon": "arrow-left-right",
+            "icon": "arrows-left-right",
             "color": "teal"
           },
           {

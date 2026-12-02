@@ -11,15 +11,18 @@ export const TOKEN_RADIUS = 14;
 
 // The Material Calm highlight for a labelled box, shared by nodes, layers and panels (SPEC: Brand identity), so
 // one cue means one thing in every primitive. The highlighted box keeps its colour, a soft halo grows around it
-// and its label becomes an accent pill. Other boxes keep their colours: the halo and pill alone mark the focus.
-export const boxLook = (color: Hue | undefined, focus: number) => {
+// and its label becomes an accent pill. While something else is highlighted, a box keeps its colours but fades to
+// 40% (mixed into the background, so its label can stay at full opacity) and its label dims (sketch F).
+export const fadeColor = (color: string, readable: number) =>
+  interpolateColors(readable, [0, 1], [interpolateColors(theme.fade, [0, 1], [theme.background, color]), color]);
+export const boxLook = (color: Hue | undefined, focus: number, readable: number) => {
   const hue = color ? theme.palette[color] : undefined;
-  const label = theme.text;
+  const label = interpolateColors(readable, [0, 1], [theme.textDim, theme.text]);
   return {
-    border: hue?.ink ?? theme.line,
-    fill: hue?.tint ?? theme.surface,
+    border: fadeColor(hue?.ink ?? theme.line, readable),
+    fill: fadeColor(hue?.tint ?? theme.surface, readable),
     halo: `0 0 0 ${Math.round(HALO * focus)}px ${theme.halo}`,
-    icon: hue?.ink ?? label,
+    icon: fadeColor(hue?.ink ?? theme.text, readable),
     // A pill on each line of the label (put it on an inline span), so a wrapped label reads as highlighted lines.
     pill: {
       color: interpolateColors(focus, [0, 1], [label, theme.surface]),
@@ -34,10 +37,10 @@ export const boxLook = (color: Hue | undefined, focus: number) => {
 const HALO = 20;
 
 // A labelled node, shared by flow diagrams and cycles.
-export const NodeBox: React.FC<{ id: string; box: Box; label: string; icon?: string; color?: Hue; iconSize: number; fontSize: number; focus: number }> = (
-  { id, box, label, icon, color, iconSize, fontSize, focus },
+export const NodeBox: React.FC<{ id: string; box: Box; label: string; icon?: string; color?: Hue; iconSize: number; fontSize: number; focus: number; readable: number }> = (
+  { id, box, label, icon, color, iconSize, fontSize, focus, readable },
 ) => {
-  const look = boxLook(color, focus);
+  const look = boxLook(color, focus, readable);
   return (
     <div
       data-geo="part"
@@ -74,20 +77,20 @@ export const NodeBox: React.FC<{ id: string; box: Box; label: string; icon?: str
 };
 
 // Labels sit on their nodes (spatial contiguity). Each beat lights up the node it names, plus the
-// arrows leading into it, while the rest keeps its colours (signaling). No legend.
+// arrows leading into it, while the rest fades but stays readable (signaling). No legend.
 // When the highlight moves along an arrow, a token travels it as the narration describes the step
 // (transformational graphic, temporal contiguity), then fades once it has arrived.
 export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { boxes, fontSize, iconSize } = layoutFlow(scene.nodes, scene.edges);
-  const { focus, previous, current, since } = useHighlight(scene.beats);
+  const { focus, readable, previous, current, since } = useHighlight(scene.beats);
   const edge = tokenEdge(previous, current, scene.edges);
   const token = edge && boxes[edge[0]] && boxes[edge[1]] ? tokenPosition(boxes[edge[0]], boxes[edge[1]], settle(since)) : null;
 
   return (
     <AbsoluteFill style={enter(frame)}>
       {scene.nodes.map((node) => (
-        <NodeBox key={node.id} id={node.id} box={boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={iconSize} fontSize={fontSize} focus={focus(node.id)} />
+        <NodeBox key={node.id} id={node.id} box={boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={iconSize} fontSize={fontSize} focus={focus(node.id)} readable={readable(node.id)} />
       ))}
       {/* Arrows above the nodes, so a highlighted node's halo never hides an arrowhead. */}
       <svg width="100%" height="100%" style={{ position: "absolute" }}>
