@@ -7,10 +7,11 @@ import { dirname, join } from "node:path";
 import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
-import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
+import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, crowdBeats, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, crowdBeats, runAt, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
+const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
 const SCENES = { min: 4, max: 8 }; // segmenting
@@ -224,6 +225,14 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
       for (const id of change.show ?? []) {
         if (change.hide?.includes(id)) fail("illustration", `${at} both shows and hides "${id}"`);
       }
+      // A running line (T26c) is a line of one code panel, with room left of the panel for its pointer.
+      for (const [id, line] of Object.entries(change.run ?? {})) {
+        const shape = parts.find((p) => p.id === id)?.shapes;
+        if (!shape) fail("illustration", `${at} runs a line of "${id}", which is not a drawn part`);
+        else if (shape.length !== 1 || shape[0].shape !== "text") fail("illustration", `${at} runs a line of "${id}", which isn't one code panel (a single text shape)`);
+        else if (line !== null && line > textBlock(shape[0]).lines.length) fail("illustration", `${at} runs line ${line} of "${id}", which has ${textBlock(shape[0]).lines.length} lines`);
+        else if (shape[0].x < RUN_POINTER * (shape[0].size ?? TEXT_SIZE)) fail("illustration", `${at} runs a line of "${id}", but its pointer needs x ≥ ${RUN_POINTER * (shape[0].size ?? TEXT_SIZE)} to fit left of the panel`);
+      }
       if (!change.move) continue;
       if (parts.length === 0) {
         fail("illustration", `${at} has a move, but only illustration scenes have parts to move (or give this scene a drawing)`);
@@ -236,6 +245,12 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
         else if (move.scale !== undefined && !partCentre(part)) fail("illustration", `${at} scales part "${id}", which is only lines; give it a pivot to grow from`);
       }
     }
+  }
+  // At most one running line at a time (SPEC: one highlight per beat, plus the running line).
+  const expanded = expandSteps(scene.beats);
+  for (const i of expanded.keys()) {
+    const running = Object.entries(runAt(expanded, i)).filter(([, line]) => line !== null).map(([id]) => id);
+    if (running.length > 1) { fail("illustration", `${where} runs lines in ${running.join(" and ")} at once; clear one with null`); break; }
   }
 };
 
@@ -347,6 +362,9 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
 
   const total = totalFrames(parsed.data) / FPS; // frames, so pauses and rounding count exactly as rendered
   if (total > MAX_VIDEO_SECONDS) fail("length", `video is ${minutes(total)}, over the 6:00 limit`);
+  // The intro shows the topic as its title beside the 3-word wordmark: 9 words keeps the card within 12 (ADR 0012).
+  const topicWords = lesson.topic.trim().split(/\s+/).length;
+  if (topicWords > MAX_TITLE_WORDS) fail("title", `topic is ${topicWords} words; the intro shows it as the title, so keep it to ${MAX_TITLE_WORDS}`);
 
   const sourceIds = new Set(lesson.sources.map((s) => s.id));
   for (const scene of scenes) {

@@ -8,6 +8,9 @@ const text = z.string().min(1);
 // `audio` and `durationInSeconds` are filled in by scripts/tts.ts; storyboards are written without them.
 // `scale` grows or shrinks a part around its pivot, or its box's centre (a rising dough, a growing bubble); 1 is as drawn.
 const Move = z.record(id, z.object({ x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional(), scale: z.number().positive().max(10).optional() }));
+// The running line of a code trace (T26c): `{ "code-panel": 2 }` puts the code band and a pointer on line 2 (from 1)
+// of that part's code panel; it holds until changed, and `null` clears it. Not a highlight (SPEC, Guo 2013).
+const Run = z.record(id, z.number().int().positive().nullable());
 export const Beat = z.object({
   narration: text,
   // One thing lit up at a time (signaling): a diagram node id, a compare panel id, or a code line number.
@@ -26,7 +29,9 @@ export const Beat = z.object({
   hide: z.array(id).optional(),
   // Illustration parts only: more changes spread evenly across the narration, one after another, for a mechanism
   // that runs many times (a window striding across a grid). The beat's own move, show and hide land first.
-  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional(), hide: z.array(id).optional() })).min(1).optional(),
+  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional(), hide: z.array(id).optional(), run: Run.optional() })).min(1).optional(),
+  // Illustration parts only: the running line of a code panel; it holds until changed (T26c).
+  run: Run.optional(),
   // Illustration scenes with a `timeline` only: the mark the timeline's marker moves to on this beat; it holds (ADR 0009).
   time: text.optional(),
 });
@@ -173,8 +178,12 @@ export const beatSeconds = (beat: Beat) =>
 export const FPS = 30;
 export const beatFrames = (beat: Beat) => Math.ceil((beatSeconds(beat) + (beat.pauseSeconds ?? 0)) * FPS);
 export const sceneFrames = (scene: Scene) => scene.beats.reduce((frames, beat) => frames + beatFrames(beat), 0);
-export const totalFrames = (storyboard: Storyboard) =>
+// Every video opens and closes on a 3 s brand card the renderer adds (ADR 0012), so the lesson starts at INTRO_FRAMES.
+export const INTRO_FRAMES = 90;
+export const OUTRO_FRAMES = 90;
+export const lessonFrames = (storyboard: Storyboard) =>
   storyboard.video.scenes.reduce((frames, scene) => frames + sceneFrames(scene), 0);
+export const totalFrames = (storyboard: Storyboard) => INTRO_FRAMES + lessonFrames(storyboard) + OUTRO_FRAMES;
 
 // Which beat is on screen at a frame within its scene, and the frame it started on.
 export const beatAt = (beats: Beat[], frame: number) => {

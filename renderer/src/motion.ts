@@ -56,6 +56,13 @@ export const markAt = (beats: Beat[], index: number, marks: string[], start = 0)
   return mark;
 };
 
+// Which line of each code panel is running after beat `index` (T26c): the latest `run` for that part holds.
+export const runAt = (beats: Beat[], index: number) => {
+  const run: Record<string, number | null> = {};
+  for (const beat of beats.slice(0, Math.max(0, index + 1))) Object.assign(run, beat.run ?? {});
+  return run;
+};
+
 // Whether a part is on screen after beat `index` (-1: before the first beat). The latest `show` or `hide` holds.
 // Before either, a part whose first mention is a `show`, or that a reused drawing ended with hidden, is hidden;
 // any other part is visible.

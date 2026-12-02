@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, SHRINK, addPoses, crowdBeats, drawingOf, labelPlan, markAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, SHRINK, addPoses, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -273,14 +273,15 @@ test("review frames sample each beat (and each step) mid-change, half way and se
   const board = {
     lesson: { topic: "t", learner: { prior: "none", goal: "gist" }, objectives: ["o"], sources: [] },
     video: { scenes: [
-      { id: "a", role: "hook", primitive: "title", title: "A", beats: [beat(5)] }, // frames 0–59
-      { id: "b", role: "hook", primitive: "title", title: "B", beats: [beat(5), { ...beat(10), steps: [{ show: ["x"] }] }] }, // 60–119, then 120–179 and 180–239
+      { id: "a", role: "hook", primitive: "title", title: "A", beats: [beat(5)] }, // frames 90–149, after the 90-frame brand intro
+      { id: "b", role: "hook", primitive: "title", title: "B", beats: [beat(5), { ...beat(10), steps: [{ show: ["x"] }] }] }, // 150–209, then 210–269 and 270–329
     ] },
   } as any;
   const at = (start: number, frames: number) => [start + 7, start + frames / 2, start + frames - 1];
   const shots = (name: string, start: number, frames: number) =>
     ["start", "mid", "end"].map((when, i) => ({ name: `${name}-${when}`, frame: at(start, frames)[i] }));
-  assert.deepEqual(shotsFor(board), [...shots("a-1", 0, 60), ...shots("b-1", 60, 60), ...shots("b-2", 120, 60), ...shots("b-2-step1", 180, 60)]);
+  const bookends = [{ name: "intro", frame: 60 }, { name: "outro", frame: 90 + 240 + 90 - 1 }]; // the intro fully in, the outro's last frame
+  assert.deepEqual(shotsFor(board), [...bookends, ...shots("a-1", 90, 60), ...shots("b-1", 150, 60), ...shots("b-2", 210, 60), ...shots("b-2-step1", 270, 60)]);
   assert.deepEqual(shotsFor(board, "b").map((s) => s.name)[0], "b-1-start");
   assert.deepEqual(shotsFor(board, "missing"), []);
 });
@@ -710,4 +711,14 @@ test("crowdBeats (ADR 0011): on a crowded beat, parts out of focus shrink and gr
   assert.equal(tied[0].move.fan, undefined, "fan anchors a line's end");
   // Not crowded: nothing shrinks.
   assert.deepEqual(crowdBeats(parts.slice(0, 3), beats.slice(0, 1)), beats.slice(0, 1));
+});
+
+test("runAt: a running line holds until changed, steps included, and null clears it (T26c)", () => {
+  const beats = expandSteps([
+    { narration: "a", durationInSeconds: 3, run: { code: 1 } },
+    { narration: "b", durationInSeconds: 3 },
+    { narration: "c", durationInSeconds: 3, steps: [{ run: { code: 4 } }] },
+    { narration: "d", durationInSeconds: 3, run: { code: null } },
+  ]);
+  assert.deepEqual([-1, 0, 1, 2, 3, 4].map((i) => runAt(beats, i).code ?? null), [null, 1, 1, 1, 4, null]);
 });

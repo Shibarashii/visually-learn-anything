@@ -3,7 +3,7 @@
 // Usage: node scripts/captions.ts <dir>/storyboard.json   → <dir>/video.srt
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { FPS, Storyboard, beatFrames, beatSeconds } from "../renderer/src/storyboard.ts";
+import { FPS, INTRO_FRAMES, Storyboard, beatFrames, beatSeconds } from "../renderer/src/storyboard.ts";
 
 export type Cue = { startSeconds: number; endSeconds: number; text: string };
 
@@ -15,7 +15,7 @@ const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
 // ponytail: a very long sentence becomes one long cue; split at ~2 lines of 42 chars if that reads badly.
 export const captionCues = (storyboard: Storyboard): Cue[] => {
   const cues: Cue[] = [];
-  let beatStartFrame = 0;
+  let beatStartFrame = INTRO_FRAMES; // narration starts with scene 1, after the brand intro
   for (const beat of storyboard.video.scenes.flatMap((scene) => scene.beats)) {
     const parts = [...sentences.segment(beat.narration)].map((s) => s.segment.trim()).filter(Boolean);
     const totalChars = parts.reduce((n, p) => n + p.length, 0);

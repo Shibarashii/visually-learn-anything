@@ -350,7 +350,7 @@
           },
           {
             "id": "row-sum",
-            "label": "\u22121\u00b70 + 0\u00b70 + 1\u00b79 = 9",
+            "label": "−1·0 + 0·0 + 1·9 = 9",
             "labelAt": [
               890,
               540
@@ -1044,7 +1044,7 @@
           {
             "id": "relu",
             "color": "violet",
-            "label": "ReLU: negatives \u2192 0",
+            "label": "ReLU: negatives → 0",
             "labelAt": [
               300,
               150
@@ -1097,9 +1097,9 @@
           },
           {
             "id": "pool-arrow",
-            "label": "max of 2\u00d72",
+            "label": "max of 2×2",
             "labelAt": [
-              650,
+              630,
               350
             ],
             "shapes": [
@@ -1309,6 +1309,9 @@
             "sources": [
               "cs231n",
               "zeiler-fergus"
+            ],
+            "hide": [
+              "pool-window"
             ]
           },
           {

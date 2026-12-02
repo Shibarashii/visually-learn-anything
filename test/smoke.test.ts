@@ -31,11 +31,11 @@ const narrated = (): Storyboard => ({
   },
 });
 const audio = { "audio/a.wav": 3, "audio/b.wav": 2.5, "audio/c.wav": 1 } as Record<string, number>;
-// 3 s + 2.5 s + 1 s + 2 s pause = 8.5 s = 255 frames.
+// 3 s + 2.5 s + 1 s + 2 s pause = 8.5 s = 255 frames, plus the 3 s brand intro and outro (ADR 0012) = 14.5 s.
 const run = (board = narrated()) => ({
   board,
   srt: toSrt(captionCues(board)),
-  videoSeconds: 8.5,
+  videoSeconds: 14.5,
   audioSeconds: (path: string) => audio[path],
   sourcesMd: sourcesMarkdown(board),
 });
@@ -65,7 +65,7 @@ test("smoke: a stored duration that doesn't match its WAV fails", () => {
 });
 
 test("smoke: a video whose length doesn't match the storyboard fails", () => {
-  assert.match(smokeCheck({ ...run(), videoSeconds: 9.5 }).join("\n"), /video is 9\.50 s.*8\.50 s/);
+  assert.match(smokeCheck({ ...run(), videoSeconds: 9.5 }).join("\n"), /video is 9\.50 s.*14\.50 s/);
 });
 
 test("smoke: a video over 6:00 fails", () => {

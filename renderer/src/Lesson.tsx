@@ -1,6 +1,7 @@
 import { Audio } from "@remotion/media";
-import { AbsoluteFill, Series, staticFile } from "remotion";
-import { beatFrames, sceneFrames, type Scene, type Storyboard } from "./storyboard.ts";
+import { AbsoluteFill, Sequence, Series, staticFile } from "remotion";
+import { INTRO_FRAMES, OUTRO_FRAMES, beatFrames, lessonFrames, sceneFrames, type Scene, type Storyboard } from "./storyboard.ts";
+import { Intro, Outro, Watermark } from "./brand.tsx";
 import { Chart } from "./primitives/Chart.tsx";
 import { Code } from "./primitives/Code.tsx";
 import { Compare } from "./primitives/Compare.tsx";
@@ -33,9 +34,13 @@ const Primitive: React.FC<{ scenes: Scene[]; scene: Scene }> = ({ scenes, scene 
   }
 };
 
-export const Lesson: React.FC<Storyboard> = ({ video }) => (
+// Brand intro, the scenes, brand outro (ADR 0012); the watermark sits over the scenes only.
+export const Lesson: React.FC<Storyboard> = ({ lesson, video }) => (
   <AbsoluteFill data-geo-root style={{ backgroundColor: theme.background }}>
     <Series>
+      <Series.Sequence name="intro" durationInFrames={INTRO_FRAMES}>
+        <Intro title={lesson.topic} />
+      </Series.Sequence>
       {video.scenes.map((scene) => (
         <Series.Sequence key={scene.id} name={scene.id} durationInFrames={sceneFrames(scene)}>
           <Primitive scenes={video.scenes} scene={scene} />
@@ -48,7 +53,13 @@ export const Lesson: React.FC<Storyboard> = ({ video }) => (
           </Series>
         </Series.Sequence>
       ))}
+      <Series.Sequence name="outro" durationInFrames={OUTRO_FRAMES}>
+        <Outro />
+      </Series.Sequence>
     </Series>
+    <Sequence name="watermark" from={INTRO_FRAMES} durationInFrames={lessonFrames({ lesson, video })}>
+      <Watermark />
+    </Sequence>
     <Geometry />
   </AbsoluteFill>
 );

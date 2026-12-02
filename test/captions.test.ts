@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { captionCues, toSrt, type Cue } from "../scripts/captions.ts";
-import { FPS, totalFrames, type Storyboard } from "../renderer/src/storyboard.ts";
+import { FPS, INTRO_FRAMES, totalFrames, type Storyboard } from "../renderer/src/storyboard.ts";
 
 const storyboard: Storyboard = {
   lesson: { topic: "RAG", learner: { prior: "none", goal: "gist" }, objectives: ["Explain RAG"], sources: [] },
@@ -28,13 +28,15 @@ const storyboard: Storyboard = {
   },
 };
 
+const INTRO = INTRO_FRAMES / FPS;
+
 test("no caption covers a beat's silent pause", () => {
   const paused: Storyboard = structuredClone(storyboard);
   paused.video.scenes[0].beats[0].pauseSeconds = 3;
   const [first, second, third] = captionCues(paused);
-  assert.ok(second.endSeconds <= 2.01 + 1e-9, `first beat's speech ends at ${second.endSeconds}`);
-  assert.equal(third.startSeconds, Math.ceil(5.01 * FPS) / FPS);
-  assert.ok(first.startSeconds === 0);
+  assert.ok(second.endSeconds <= INTRO + 2.01 + 1e-9, `first beat's speech ends at ${second.endSeconds}`);
+  assert.equal(third.startSeconds, (INTRO_FRAMES + Math.ceil(5.01 * FPS)) / FPS);
+  assert.equal(first.startSeconds, INTRO);
 });
 
 const words = (text: string) => text.trim().split(/\s+/);
@@ -61,15 +63,15 @@ test("cues are in order and never overlap", () => {
 
 test("a beat's captions start on the frame where the video shows that beat", () => {
   const cues = captionCues(storyboard);
-  assert.equal(cues[0].startSeconds, 0);
-  assert.equal(cues[2].startSeconds, 61 / FPS);
+  assert.equal(cues[0].startSeconds, INTRO, "narration starts after the 3 s brand intro (ADR 0012)");
+  assert.equal(cues[2].startSeconds, (INTRO_FRAMES + 61) / FPS);
 });
 
 test("sentences inside a beat split its audio in proportion to their length", () => {
   const [first, second] = captionCues(storyboard);
   const ratio = (first.endSeconds - first.startSeconds) / (second.endSeconds - second.startSeconds);
   assert.ok(Math.abs(ratio - "Retrieval finds passages.".length / "Then the model answers.".length) < 1e-9);
-  assert.ok(Math.abs(second.endSeconds - 2.01) < 1e-9, "the last sentence ends when the beat's audio ends");
+  assert.ok(Math.abs(second.endSeconds - INTRO - 2.01) < 1e-9, "the last sentence ends when the beat's audio ends");
 });
 
 test("the last cue ends within the video's duration", () => {

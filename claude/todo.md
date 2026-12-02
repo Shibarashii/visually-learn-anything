@@ -564,3 +564,67 @@ To guard against overfitting, the build is checked on a **held-out set** it was 
 - [x] **T24c: Skill guidance and a check on real storyboards**
   - Acceptance: SKILL.md says to show each thing on the beat that names it, at most 2 per beat; the Tailscale storyboard is revised to pass, its stills reviewed.
   - Done 2026-12-02 (T24a–c): `reveal` check (`namedIn`, `checkReveal`), `crowdBeats` (also keeps parts a shown line ends on at full size), and placement now tries a label's hint before last beat's slot, so a label pushed aside returns home. Examples fixed (cnn, grid, pump, kit sheet). Bank: 61 `reveal` errors across all 13 storyboards; a sample of 3 found 2 real and 1 synonym miss (CO2 for "carbon dioxide"). Tailscale storyboard revised to pass; its stills show the shrink, and the tunnel's end stays on the server.
+
+### Brand bookends (added 2026-12-02; sub-spec claude/specs/brand-identity.md, ADR 0012)
+Goal: every video opens and closes with the blue owl and carries a grey watermark, all drawn by the renderer from theme tokens. The designs are approved (Figma file `yupSKQsxeW6tYGTssYaSbC`, page *Ready for development*). No schema change, no new dependency.
+
+- [x] **T25f: Record the decision**
+  - Done 2026-12-02: sub-spec moved to `claude/specs/brand-identity.md` (CLAUDE.md now names `claude/specs/` for sub-specs), SPEC → Look "Brand: owl mark and bookends", SPEC Open Questions 9, ADR 0012 (accepted the same day).
+
+- [x] **T25a: The owl and lockup in code**
+  - Done 2026-12-02: `renderer/src/brand.tsx` has `Owl` (light only; the dark owl is only for the README, T25e) and the lockup. The blue, ink and grey contrasts were already covered by the theme's contrast tests.
+  - Description: `renderer/src/brand.tsx` with `Owl` (light and dark paths from the sub-spec) and `Lockup`, coloured from `theme` tokens. Add `brandOnDark: "#8ab4f8"` to `theme.ts` only if the renderer draws on dark.
+  - Acceptance: contrast test for "Visually" blue (5.1:1), ink and grey on the background; the lockup renders in `npx remotion studio` and matches the Figma *Local components* frame.
+  - Verify: `node --test`, `npx tsc --noEmit`.
+  - Files: `renderer/src/brand.tsx`, `test/renderer.test.ts`
+  - Size: S · Depends on: ADR 0012 accepted
+
+- [x] **T25b: Watermark on lesson scenes**
+  - Done 2026-12-02: `Watermark` in `brand.tsx`, drawn by `Lesson` from `INTRO_FRAMES` for the scenes' length. It isn't tagged for geometry, and lint's off-canvas rule already flags anything a scene draws that low, so `lint.ts` didn't change.
+  - Description: overlay "Visually Learn Anything" (Medium 24, `textDim`) right-aligned at x 1760, centred at y 1030, on every scene frame; static.
+  - Acceptance: stills show it in the bottom margin, clear of the safe area and the timeline band; `lint.ts` doesn't flag it as off-canvas but flags anything drawn over it (test).
+  - Verify: `node --test`; `node scripts/stills.ts examples/rag/storyboard.json <out>` and `node scripts/lint.ts` on the same.
+  - Files: `renderer/src/Lesson.tsx`, `scripts/lint.ts`, `test/`
+  - Size: S · Depends on: T25a
+
+- [x] **T25c: Intro bookend**
+  - Done 2026-12-02: `INTRO_FRAMES`/`OUTRO_FRAMES` and `lessonFrames` in `storyboard.ts`; `Intro` in `brand.tsx`; captions start at `INTRO_FRAMES`; `stills.ts` offsets and adds `intro`/`outro` shots; validator rule `title` (topic ≤ 9 words). Tests updated for the 3 s shift. Stills of `examples/rag` checked by eye, lint clean. Full narrated render of the RAG example (its existing audio, merged into the current storyboard) passes `smoke.ts`: 162.6 s, captions start at 3.0 s.
+  - Description: `INTRO_FRAMES = 90` in `storyboard.ts`, counted by `totalFrames`; `Lesson` plays the intro (lockup, then `lesson.topic`, settle spring, cross-fade into scene 1) before the scenes. `captions.ts`, `stills.ts` and `lint.ts` offset their frames by `INTRO_FRAMES`. Validator: error when `lesson.topic` is over 9 words.
+  - Acceptance: captions test passes with cues shifted 3.0 s; validator 6:00 check includes the intro; a topic of 10 words fails with a test; stills of the intro match the Figma keyframes.
+  - Verify: `node --test`, `npx tsc --noEmit`, render one example and run `node scripts/smoke.ts <dir>`.
+  - Files: `renderer/src/storyboard.ts`, `renderer/src/Lesson.tsx`, `renderer/src/brand.tsx`, `scripts/captions.ts`, `scripts/stills.ts`, `scripts/lint.ts`, `scripts/validate.ts`, `test/`
+  - Size: M · Depends on: T25a, and the user confirming bookends aren't a "primitive" (SPEC Open Questions 9)
+
+- [x] **T25d: Outro bookend**
+  - Done 2026-12-02 with T25c: `Outro` in `brand.tsx`; `totalFrames` = intro + scenes + outro.
+  - Description: `OUTRO_FRAMES = 90`, counted by `totalFrames`; the lockup and "Sources are listed with this video" after the last scene, ending on the still.
+  - Acceptance: total length = scenes + 6 s; smoke passes; stills match the Figma keyframes.
+  - Verify: as T25c.
+  - Files: as T25c
+  - Size: S · Depends on: T25c
+
+- [x] **T25e: Brand files for the README**
+  - Done 2026-12-02: `docs/brand/` has `owl.svg`, `owl-dark.svg`, `lockup.svg`, `lockup-dark.svg` (text outlined, so no font needed) and `social-preview.png` (1280×640), exported from Figma. The README header is the lockup in a `<picture>`, dark on GitHub dark. Left for the user: upload the social preview in the repo's GitHub settings.
+  - Description: export `owl.svg`, `owl-dark.svg`, `lockup.svg`, `lockup-dark.svg` and `social-preview.png` from Figma; README header via `<picture>` with `prefers-color-scheme`.
+  - Acceptance: the README shows the light lockup on light GitHub and the dark one on dark; no personal data in the files.
+  - Files: `docs/brand/` (folder to confirm with the user), `README.md`
+  - Size: S · Depends on: nothing. Uploading the social preview in GitHub settings is the user's step (it publishes).
+
+### Code videos (added 2026-12-02, from the recursion test run)
+
+- [x] **T26a: Code-trace pattern**
+  - Done 2026-12-02: `skills/visually-learn/references/patterns/code-trace.md`, linked from SKILL.md's pattern table. It comes from user feedback on the recursion run: the stack showed which call was running but not which line, or how `fact(n - 1)` became `fact(2)` and then a value. The recipe has four parts: a pointer beside the code panel, each frame's line rewritten step by step, a returned value travelling down to its caller, and calls and returns as two scenes.
+
+- [x] **T26b: Lint `text` shapes for overlaps**
+  - Description: lint missed two `text` panels touching (a stack-frame key-terms scene) and a code panel over the stack (a prompt drawing) in the recursion run. Tag `text` shapes for geometry so the overlap rule sees them.
+  - Acceptance: a test with two overlapping `text` shapes gets a flag; the committed examples stay clean.
+  - Size: S
+  - Done: code panels are their own geometry kind (`text`). A new `text-overlap` rule flags a panel that crosses another panel or straddles a part's edge; a panel inside a part, or a part inside a panel, is fine. Root cause of the miss: lint skipped boxes below 50% opacity, and every part not highlighted is faded to 40% (`theme.fade`). The cut-off is now `theme.fade × 0.75`, so faded parts are judged and only parts mid-fade are skipped.
+
+- [x] **T26c: Running line in a code trace**
+  - Done 2026-12-03: `run` on beats and steps (`storyboard.ts`), `runAt` (`motion.ts`), band and pointer drawn above the parts at full strength so the faded panel's running line stays readable (`Illustration.tsx`, `runMarks` in `layout.ts`); validator checks part, line range, pointer room and one at a time. The recursion video and the code-trace pattern use it in place of the pointer polygon. A reused drawing (prompt, recap, quiz) starts with no running line.
+  - Description: a beat or step's `run: { part: line }` marks the line of a code panel that's executing: the code band on that line and a pointer in the panel's margin, held until changed (SPEC storyboard format; Guo 2013). Code lines lit by a highlight get the band, not a halo (done with T26b's follow-up).
+  - Acceptance: validator tests for unknown part, non-text part, line out of range; stills of the recursion video show the running line banded while the frame's line is highlighted; lint clean.
+  - Files: `renderer/src/storyboard.ts`, `renderer/src/motion.ts`, `renderer/src/primitives/Illustration.tsx`, `scripts/validate.ts`, `test/`, `skills/visually-learn/references/patterns/code-trace.md`
+  - Size: M
+

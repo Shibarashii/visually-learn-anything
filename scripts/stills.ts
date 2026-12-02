@@ -7,12 +7,14 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { Storyboard, beatFrames } from "../renderer/src/storyboard.ts";
+import { INTRO_FRAMES, Storyboard, beatFrames, totalFrames } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, expandSteps } from "../renderer/src/motion.ts";
 
 export const shotsFor = (board: Storyboard, sceneId?: string) => {
   const shots: { name: string; frame: number }[] = [];
-  let start = 0;
+  // The brand bookends get one frame each (fully in, before the intro fades) when the whole video is asked for.
+  if (sceneId === undefined) shots.push({ name: "intro", frame: INTRO_FRAMES - 30 }, { name: "outro", frame: totalFrames(board) - 1 });
+  let start = INTRO_FRAMES;
   for (const scene of board.video.scenes) {
     for (const [i, beat] of scene.beats.entries()) {
       // expandSteps splits a beat into its opening and one piece per step, with frame counts that add up to the beat's.

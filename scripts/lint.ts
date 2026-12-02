@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { SAFE_AREA, crosses } from "../renderer/src/layout.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
+import { theme } from "../renderer/src/theme.ts";
 import type { GeoBox } from "../renderer/src/geometry.tsx";
 
 export type Flag = { rule: string; at: string; ids: string[]; message: string };
@@ -13,7 +14,9 @@ type Frame = { name: string; boxes: GeoBox[] };
 type Rect = Pick<GeoBox, "x" | "y" | "width" | "height">;
 
 const TOUCH = 4; // px: edges this close only touch (antialiasing, rounding), they don't overlap
-const VISIBLE = 0.5; // a box fading in or out below this opacity isn't judged yet
+// A box fading in or out below this opacity isn't judged yet. Parts faded behind a highlight (theme.fade, 40%) are still
+// plainly visible, so they're judged too (T26b: two overlapping code panels went unseen while one was faded).
+const VISIBLE = theme.fade * 0.75;
 
 const overlap = (a: Rect, b: Rect) =>
   Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > TOUCH &&
@@ -29,7 +32,17 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
   const of = (kind: string) => boxes.filter((b) => b.kind === kind);
   const flags: Flag[] = [];
   const flag = (rule: string, ids: string[], message: string) => flags.push({ rule, at: name, ids, message });
-  const [parts, strokes, labels, halos] = [of("part"), of("stroke"), of("label"), of("halo")];
+  // Code panels (`text`) are parts for every rule below, and also have one of their own.
+  const [texts, strokes, labels, halos] = [of("text"), of("stroke"), of("label"), of("halo")];
+  const parts = [...of("part"), ...texts];
+
+  // Parts may overlap on purpose (a line inside its frame), but a code panel crossing another part hides code:
+  // it may sit inside a part, or have a part laid inside it, never straddle one. Two panels never overlap (T26b).
+  texts.forEach((t) => parts.forEach((o) => {
+    if (o === t || o.id === t.id || (o.kind === "text" && parts.indexOf(o) < parts.indexOf(t)) || !overlap(t, o)) return;
+    if (o.kind === "part" && (contains(o, t) || contains(t, o))) return;
+    flag("text-overlap", [t.id, o.id], `code panel "${t.id}" overlaps ${o.kind === "text" ? "code panel" : "part"} "${o.id}"`);
+  }));
 
   labels.forEach((a, i) => labels.slice(i + 1).forEach((b) => {
     if (overlap(a, b)) flag("label-overlap", [a.id, b.id], `labels "${a.id}" and "${b.id}" overlap`);

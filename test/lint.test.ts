@@ -153,3 +153,28 @@ test("an arrow crossing a box it doesn't join is flagged; one touching its own e
     box("part", "c", 500, 100, 200, 100), arrow("a>b", 400, 150, 600, 400, true))]);
   assert.deepEqual(clear, []);
 });
+
+test("text-overlap: two code panels that overlap are flagged", () => {
+  const flags = lintFrames([frame("s-1-end", box("text", "n", 500, 400, 200, 80), box("text", "back", 500, 470, 400, 80))]);
+  assert.deepEqual(rules(flags), ["text-overlap"]);
+  assert.deepEqual(flags[0].ids, ["n", "back"]);
+});
+
+test("text-overlap: a code panel across another part's edge is flagged, but one inside it is not", () => {
+  const across = lintFrames([frame("s-1-end", box("text", "code", 200, 150, 600, 250), box("part", "frame", 700, 300, 600, 120))]);
+  assert.deepEqual(rules(across), ["text-overlap"]);
+  assert.deepEqual(across[0].ids, ["code", "frame"]);
+  const inside = lintFrames([frame("s-1-end", box("part", "frame", 700, 300, 600, 120), box("text", "line", 740, 310, 500, 90))]);
+  assert.deepEqual(inside, []);
+});
+
+test("a code panel counts as a part for the other rules", () => {
+  const flags = lintFrames([frame("s-1-end", box("text", "code", 400, 300, 300, 200), box("label", "hint", 600, 350, 200, 60))]);
+  assert.deepEqual(rules(flags), ["label-on-part"]);
+});
+
+test("a part faded to 40% behind a highlight is still checked; one still fading in is not", () => {
+  const dimmed = lintFrames([frame("s-1-end", box("text", "n", 500, 400, 200, 80, 0.4), box("text", "back", 500, 470, 400, 80))]);
+  assert.deepEqual(rules(dimmed), ["text-overlap"]);
+  assert.deepEqual(lintFrames([frame("s-1-start", box("text", "n", 500, 400, 200, 80, 0.2), box("text", "back", 500, 470, 400, 80))]), []);
+});

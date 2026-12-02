@@ -72,6 +72,14 @@ test("length: a video over 6:00 fails", () => {
   assert.match(errorsFor(board, "length").join("\n"), /6:00/);
 });
 
+test("title: a topic over 9 words fails, since the intro shows it beside the wordmark", () => {
+  const board = validStoryboard();
+  board.lesson.topic = "How a single web request travels from a browser to a server";
+  assert.match(errorsFor(board, "title").join("\n"), /12 words/);
+  board.lesson.topic = "How a web request reaches a server";
+  assert.deepEqual(errorsFor(board, "title"), []);
+});
+
 test("scene-count: fewer than 4 scenes fails", () => {
   const board = validStoryboard();
   board.video.scenes = board.video.scenes.slice(0, 3);
@@ -709,4 +717,33 @@ test("reveal (ADR 0011): a labelled part appears no earlier than the beat that n
   mech.beats[1].steps = [{ show: ["gauge"] }, { show: ["hose"] }];
   mech.beats[1].narration = "The inlet valve opens, the GAUGES read it and the hosés fill.";
   assert.deepEqual(errorsFor(burst, "reveal"), []);
+});
+
+test("illustration: run marks a line of one code panel, in range, with room for its pointer, one at a time (T26c)", () => {
+  const withCode = () => {
+    const board = withPump();
+    scene(board, "mechanism").parts.push(
+      { id: "code", shapes: [{ shape: "text", x: 100, y: 600, size: 30, text: "a = 1\nb = 2" }] },
+      { id: "more", shapes: [{ shape: "text", x: 900, y: 600, size: 30, text: "c = 3" }] },
+    );
+    return board;
+  };
+  const ok = withCode();
+  scene(ok, "mechanism").beats[0].run = { code: 1 };
+  scene(ok, "mechanism").beats[1].run = { code: 2 };
+  assert.deepEqual(errorsFor(ok, "illustration"), []);
+  const runs = (run: object, beat = 1) => { const b = withCode(); scene(b, "mechanism").beats[beat].run = run; return errorsFor(b, "illustration").join("\n"); };
+  assert.match(runs({ smoke: 1 }), /runs a line of "smoke", which is not a drawn part/);
+  assert.match(runs({ valve: 1 }), /isn't one code panel/);
+  assert.match(runs({ code: 3 }), /runs line 3 of "code", which has 2 lines/);
+  const tight = withCode();
+  scene(tight, "mechanism").parts.at(-2).shapes[0].x = 20;
+  scene(tight, "mechanism").beats[1].run = { code: 1 };
+  assert.match(errorsFor(tight, "illustration").join("\n"), /pointer needs x ≥ 39/);
+  const two = withCode();
+  scene(two, "mechanism").beats[0].run = { code: 1 };
+  scene(two, "mechanism").beats[1].run = { more: 1 };
+  assert.match(errorsFor(two, "illustration").join("\n"), /runs lines in code and more at once/);
+  scene(two, "mechanism").beats[1].run = { code: null, more: 1 };
+  assert.deepEqual(errorsFor(two, "illustration"), []);
 });

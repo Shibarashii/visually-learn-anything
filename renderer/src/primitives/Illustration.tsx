@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { LABEL_FONT, SAFE_AREA, TIMELINE, arrowHead, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
-import { HOME, crowdBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { LABEL_FONT, SAFE_AREA, runMarks, TIMELINE, arrowHead, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
+import { HOME, runAt, crowdBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { tokenize } from "../syntax.ts";
@@ -56,7 +56,35 @@ const Art: React.FC<{ shape: Extract<Shape, { shape: "art" }>; paint: (p: Paint)
 // An icon's SVG comes from pinned icon packages (icons.ts), never from the storyboard.
 // `ink` turns a stroke paint into a colour, lit up when the part is highlighted.
 // `grow` widens every stroke by that many pixels: the halo is the part redrawn in one soft colour, thick and under every part.
-const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string; grow?: number }> = ({ shape, ink, paint, grow = 0 }) => {
+// `lit` (0–1) is how highlighted the part is; only a code panel uses it, for the code primitive's line band.
+// One line of a code panel, syntax-tinted in the theme's text colours (4.5:1 on the surface and on the code band).
+const CodeLine: React.FC<{ b: ReturnType<typeof textBlock>; i: number; line: string }> = ({ b, i, line }) => (
+  <tspan x={b.x + b.pad} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central">
+    {tokenize(line).map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
+  </tspan>
+);
+
+// A code trace's running line (T26c): the code band across that line and a pointer left of the panel, drawn above the
+// parts at full strength, so it stays readable while the panel is faded behind the highlight. It slides between lines.
+const Running: React.FC<{ shape: Shape; line: number; opacity: number }> = ({ shape, line, opacity }) => {
+  if (shape.shape !== "text") return null;
+  const b = textBlock(shape);
+  const { band, pointer } = runMarks(b, line);
+  const near = Math.min(b.lines.length - 1, Math.max(0, Math.round(line - 1)));
+  return (
+    <g opacity={opacity}>
+      <rect {...band} fill={theme.codeHighlight} />
+      <text style={{ fontFamily: theme.mono, fontSize: b.size, fontVariantLigatures: "none", whiteSpace: "pre" }}>
+        <CodeLine b={b} i={near} line={b.lines[near]} />
+      </text>
+      <polygon points={pointer} fill={theme.text} />
+    </g>
+  );
+};
+
+const isCode = (part: Part) => part.shapes.length > 0 && part.shapes.every((s) => s.shape === "text");
+
+const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string; grow?: number; lit?: number }> = ({ shape, ink, paint, grow = 0, lit = 0 }) => {
   if (shape.shape === "thing") {
     // A kit thing, scaled into place; strokes keep their kit width (6px by default, like icons) at any size.
     const thing = kit.get(shape.name);
@@ -103,13 +131,10 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
     const b = textBlock(shape);
     return (
       <g>
-        <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={16} fill={grow ? stroke : theme.surface} stroke={stroke} strokeWidth={(shape.strokeWidth ?? 3) + grow} />
+        <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={16} fill={grow ? stroke : interpolateColors(lit, [0, 1], [theme.surface, theme.codeHighlight])}
+          stroke={lit ? interpolateColors(lit, [0, 1], [stroke, theme.accent]) : stroke} strokeWidth={(shape.strokeWidth ?? 3) + grow} />
         <text x={b.x + b.pad} style={{ fontFamily: theme.mono, fontSize: b.size, fontVariantLigatures: "none", whiteSpace: "pre" }} fill={theme.text}>
-          {b.lines.map((line, i) => (
-            <tspan key={i} x={b.x + b.pad} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central">
-              {tokenize(line).map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
-            </tspan>
-          ))}
+          {b.lines.map((line, i) => <CodeLine key={i} b={b} i={i} line={line} />)}
         </text>
       </g>
     );
@@ -133,7 +158,9 @@ const geo = (shape: Shape, id: string, grow?: number) => {
   const open = shape.shape === "line" || shape.shape === "polyline" || (shape.shape === "path" && (shape.fill ?? "none") === "none");
   if (grow !== undefined && open) return {};
   const stroke = shape.shape === "thing" ? 6 : shape.shape === "icon" || shape.shape === "art" ? 0 : (shape.strokeWidth ?? (shape.shape === "grid" || shape.shape === "text" ? 3 : 4));
-  return { "data-geo": grow !== undefined ? "halo" : open ? "stroke" : "part", "data-geo-id": id, "data-geo-pad": (stroke + (grow ?? 0)) / 2 };
+  // A code panel (`text`) is its own kind, so lint can hold it to a stricter rule than other parts (T26b).
+  const kind = grow !== undefined ? "halo" : open ? "stroke" : shape.shape === "text" ? "text" : "part";
+  return { "data-geo": kind, "data-geo-id": id, "data-geo-pad": (stroke + (grow ?? 0)) / 2 };
 };
 
 // A simple line drawing (Butcher 2006) on the 1600×880 safe area. The highlighted part keeps its colour, a soft
@@ -153,6 +180,15 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   const { focus, readable, since } = useHighlight(beats);
   const { index } = beatAt(beats, frame);
   const [before, after] = [posesAt(beats, index - 1), posesAt(beats, index)];
+  const [ranBefore, ranAfter] = [runAt(beats, index - 1), runAt(beats, index)];
+  // Where a panel's running line is now: sliding from the last line, fading in from none or out to none.
+  const runOf = (id: string): { line: number; opacity: number } | undefined => {
+    const [a, b] = [ranBefore[id] ?? null, ranAfter[id] ?? null];
+    if (a === null && b === null) return undefined;
+    if (a === null) return { line: b!, opacity: t };
+    if (b === null) return { line: a, opacity: 1 - t };
+    return { line: a + (b - a) * t, opacity: 1 };
+  };
   const t = settle(since);
   const opacity = partOpacity(beats, index, since, hidden);
   const poseOf = (id: string): Pose => {
@@ -183,7 +219,9 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         {/* Halos first, in their own layer under every part, so a highlighted part's halo never covers a neighbour. */}
         {parts.map((part) => {
           const lit = focus(part.id);
-          if (lit <= 0) return null;
+          // A code panel lights up like the code primitive's line (a blue band and outline), not with a halo:
+          // the halo marks a thing in the picture, the band marks text being read (SPEC: Brand, Highlight).
+          if (lit <= 0 || isCode(part)) return null;
           const halo = (p: Paint) => (p === "none" ? p : theme.halo);
           // One filled path (a plume, a cell) glows along its outline: a box around a curve looks crude (SPEC, T23c).
           const [only] = part.shapes;
@@ -258,7 +296,15 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           const paint = paintFor(part.color);
           return (
             <g key={part.id} transform={transformOf(part)} opacity={opacity(part.id) * (theme.fade + (1 - theme.fade) * readable(part.id))}>
-              {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}><ShapeEl shape={shape} ink={paint} paint={paint} /></g>)}
+              {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}><ShapeEl shape={shape} ink={paint} paint={paint} lit={isCode(part) ? focus(part.id) : 0} /></g>)}
+            </g>
+          );
+        })}
+        {parts.map((part) => {
+          const run = runOf(part.id);
+          return run && (
+            <g key={`run-${part.id}`} transform={transformOf(part)} opacity={opacity(part.id)}>
+              <Running shape={part.shapes[0]} {...run} />
             </g>
           );
         })}
