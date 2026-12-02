@@ -1,10 +1,12 @@
-import { Composition, type CalculateMetadataFunction } from "remotion";
+import { Composition, staticFile, type CalculateMetadataFunction } from "remotion";
 import "./fonts.ts";
 import { Lesson } from "./Lesson.tsx";
-import { FPS, Storyboard, totalFrames } from "./storyboard.ts";
+import { FPS, Storyboard, totalFrames, withArtBoxes } from "./storyboard.ts";
 
-const calculateMetadata: CalculateMetadataFunction<Storyboard> = ({ props }) => ({
+// Fetched art's proportions come from its credit file in the public dir (ADR 0008), read once before rendering.
+const calculateMetadata: CalculateMetadataFunction<Storyboard> = async ({ props }) => ({
   durationInFrames: totalFrames(props),
+  props: await withArtBoxes(props, async (name) => (await (await fetch(staticFile(`art/${name}.json`))).json()).box),
 });
 
 export const RemotionRoot: React.FC = () => (

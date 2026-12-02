@@ -508,7 +508,7 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
   - Approved 2026-12-02: the schema change, and the `fast-xml-parser` dependency (MIT).
   - Acceptance: the five objects render in the bank's science topics, picked from a preview sheet; the validator fails a missing credit or a disallowed licence; `sources.md` credits each drawing; a test shows a file with `script`, `foreignObject` or an external link comes out clean, and one with text is refused.
   - Size: M · Depends on: T20e
-  - Done 2026-12-02: `art` shape, `scripts/art.ts` (search, sheet, save), validator and `sources.md` credits, skill guidance. Sheets for antibody, ribosome, lymphocyte, yeast and phospholipid all turn up usable candidates; the lymphocyte needs detailed mode. Not yet rerun through the bank's science topics.
+  - Done 2026-12-02: `art` shape, `scripts/art.ts` (search, sheet, save), validator and `sources.md` credits, skill guidance. Sheets for antibody, ribosome, lymphocyte, yeast and phospholipid all turn up usable candidates; the lymphocyte needs detailed mode. Bank rerun (claude/test-bank.md → T21a rerun): missing objects 10 → 5; protein's placement got slightly worse (the ribosome art covers the mRNA strand). Follow-ups found: thin lines on small simple art, square boxes larger than the drawing, and detailed art dropping colour coding.
 - [ ] **T21b: Growth** (3 topics): a `scale` on `move`, so a part can grow or shrink (bubbles, a rising dough, a plume). Schema change: ask first.
 - [ ] **T21c: Time** (2 topics): a timeline, or a second episode ("weeks later"). Design first.
 - [ ] **T21d: Arrows that point back or branch inside drawings** (2 topics): `arrows: "back"` on `arrange`, or reusing a flow diagram with `drawing.from`.

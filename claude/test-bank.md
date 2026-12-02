@@ -111,3 +111,34 @@ Same ten topics, same method (first draft that validates, two half-scale demonst
 | 5 | A free-standing label (a part with only a label) | 1 (inflation) | T21e |
 | – | `tree` | 0 | not proposed: no topic needed one |
 | – | Switching to Material Symbols | 2 of 10 missing objects | not proposed (todo T20e has the measurements) |
+
+## T21a rerun: fetched art (2026-12-02)
+
+Method: searched `scripts/art.ts` for every missing object, looked at each sheet, and swapped art into the T20e drafts where an accurate drawing existed. Nothing else was changed, so new placement problems are left in, like the baseline's.
+
+| Missing object | Search words | Result |
+|---|---|---|
+| ribosome (`protein`) | ribosome | Bioicons ribosome, simple mode: **swapped in** |
+| tRNA (`protein`) | trna | Bioicons cloverleaf exists (on a white backing); the draft never draws tRNA, so not counted |
+| yeast cell (`bread`) | yeast | Bioicons budding yeast, simple mode: **swapped in** |
+| antibody (`vaccines`) | antibody | game-icons antibody, simple mode: **swapped in** |
+| immune cell (`vaccines`) | lymphocyte, b cell | Servier B lymphocyte, **detailed** (restyled it's a blank circle): **swapped in** for the B cell and the memory cell |
+| soap molecule (`soap`) | phospholipid, lipid, fatty acid, surfactant, micelle, detergent, soap | none: every lipid drawing has two tails (a soap molecule has one), and the rest are bottles or skeletal formulas |
+| screw press, map of Europe (`printing-press`) | printing press, press, europe | none: "printing press" finds printers, "europe" finds globes and a honey bee |
+| ash plume (`volcano`) | volcano, eruption | only whole-volcano icons; the draft's cloud icon is as good |
+| House and Senate (`bill-to-law`) | — | not an art gap: two chambers need two distinct drawings of one kind of building |
+
+| Slug | Lint flags (T20e → now) | Placement | Missing object | Note |
+|---|---|---|---|---|
+| `protein` | 8 → 11 | 1 → 2 | 2 → 1 | the ribosome reads as a ribosome-like blob but now covers the mRNA strand that ran between the two ellipses, and the bigger drawing catches the "mRNA" label |
+| `bread` | 0 → 0 | 1 | 1 → 0 | yeast now look like budding yeast |
+| `vaccines` | 5 → 7 | 2 | 2 → 0 | antibodies are clearly antibodies and the B cell clearly a cell; three 100px antibodies cover more than the 44px Ys did, so the group now crowds the virus and its label |
+
+**What it says:**
+- **Missing objects 10 → 5.** Art fixed every object it had an accurate drawing of. The five left are absent from both libraries (soap molecule, screw press, map of Europe), not needed by the draft (tRNA), or not an art problem (House and Senate).
+- **Placement got slightly worse (+1, protein).** A drawn object has its own fixed shape, so a mechanism that ran *through* hand-drawn parts (mRNA between the ribosome's halves) no longer does. Lint +5, from drawings placed bigger than what they replaced (a first-draft swap, not re-laid out).
+- **Three costs showed up, each a candidate follow-up:**
+  1. **Thin lines at small sizes.** Simple art keeps its source's stroke widths, so 110px yeast draw about a 2px line against our 6px. *Fixed the same day: restyled strokes are rescaled so the thickest is 6px.*
+  2. **Square boxes.** A wide or tall drawing sits in a square, so its highlight tile and lint box run past it. *Fixed the same day: files are trimmed to their drawing and keep their proportions. Rerun: lint unchanged (protein 11, bread 0, vaccines 7), because these three drawings are near-square; bread's yeast tile now hugs the yeast.*
+  3. **Detailed art drops colour coding.** The B cell is pink and blue, not the green it shared with its antibodies; only its label carries the hue.
+- **Checkpoint F** counts placement and missing structure, which art doesn't target: 31 → 32. Still not met.

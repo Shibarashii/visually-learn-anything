@@ -2,7 +2,7 @@
 // Usage: node scripts/sources.ts <dir>/storyboard.json   → <dir>/sources.md
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Storyboard } from "../renderer/src/storyboard.ts";
+import { Storyboard, artShapes } from "../renderer/src/storyboard.ts";
 import type { Credit } from "./art.ts";
 
 // Sources in the order the video first cites them; a source nothing cites isn't listed.
@@ -20,10 +20,7 @@ export const sourcesMarkdown = (board: Storyboard, dir?: string) => {
     return source ? `${i + 1}. [${source.title}](${source.url}): cited in ${scenes.join(", ")}` : `${i + 1}. ${id} (not in lesson.sources)`;
   });
   // Fetched art (ADR 0008) is credited as its licence asks, from the credit scripts/art.ts saved with it.
-  const art = [...new Set(board.video.scenes.flatMap((scene) => {
-    const parts = scene.primitive === "illustration" ? scene.parts : "drawing" in scene ? (scene.drawing?.parts ?? []) : [];
-    return parts.flatMap((p) => p.shapes.flatMap((s) => (s.shape === "art" ? [s.name] : [])));
-  }))];
+  const art = [...new Set(artShapes(board).map((s) => s.name))];
   const credits = dir === undefined ? [] : art.map((name) => {
     const c = JSON.parse(readFileSync(join(dir, "art", `${name}.json`), "utf8")) as Credit;
     return `- [${c.title}](${c.url}) by ${c.author}, ${c.licence}`;

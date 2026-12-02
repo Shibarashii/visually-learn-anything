@@ -5,7 +5,7 @@ import { HOME, drawingOf, enter, expandSteps, partOpacity, partTransform, posesA
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { tokenize } from "../syntax.ts";
-import { beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
+import { artHeight, beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 // How far the halo reaches past a highlighted part's outline, in pixels: the tile's margin around a part, or the
@@ -23,7 +23,7 @@ const paintFor = (hue: Hue | undefined) => (paint: Paint): string => {
   return { none: "none", surface: theme.surface, fill: c?.tint ?? theme.fill, line: c?.ink ?? theme.line, text: c?.ink ?? theme.text }[paint];
 };
 
-// Fetched art (ADR 0008), from the video folder's art/ (the render's public dir). It loads as an image, so its file
+// Fetched art (ADR 0008), from the video folder's art/ (the render's public dir), `size` wide in its own proportions (Root fills in `box`). It loads as an image, so its file
 // never runs or links out. Simple mode draws each layer (scripts/art.ts) as a mask filled with the part's paint, so it
 // recolours like any shape; detailed mode draws the drawing as it is. Each frame waits until its files have loaded.
 const loading = new Map<string, Promise<unknown>>();
@@ -38,7 +38,7 @@ const Art: React.FC<{ shape: Extract<Shape, { shape: "art" }>; paint: (p: Paint)
   const hrefs = shape.detailed ? [url("")] : layers.map((l) => l.href);
   const [handle] = useState(() => delayRender(`art ${shape.name}`));
   useEffect(() => { Promise.all(hrefs.map(preload)).then(() => continueRender(handle)); }, [handle, hrefs.join()]);
-  const box = { x: shape.x, y: shape.y, width: shape.size, height: shape.size };
+  const box = { x: shape.x, y: shape.y, width: shape.size, height: artHeight(shape) };
   if (shape.detailed) return <image href={hrefs[0]} {...box} />;
   return (
     <g>

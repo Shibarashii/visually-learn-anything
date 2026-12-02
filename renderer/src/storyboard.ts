@@ -58,9 +58,14 @@ export const Shape = z.discriminatedUnion("shape", [
   // drawn once and reviewed instead of redrawn every run (the validator checks the name).
   z.object({ shape: z.literal("thing"), name: id, x: n, y: n, size: z.number().positive() }),
   // A fetched drawing of one object (ADR 0008), saved with its credit by scripts/art.ts in the video folder's art/,
-  // drawn in a size × size square at (x, y). Restyled into the part's line and tint, or with its own colours when
-  // `detailed`. Loaded as an image, so no fetched markup enters the page; the validator checks its files and licence.
-  z.object({ shape: z.literal("art"), name: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use a kebab-case name"), x: n, y: n, size: z.number().positive(), detailed: z.boolean().optional() }),
+  // drawn `size` wide with its top-left at (x, y), its height in proportion. Restyled into the part's paints, or with its
+  // own colours when `detailed`. Loaded as an image, so no fetched markup enters the page; the validator checks its
+  // files and licence. `box` (the drawing's width and height) is filled in from its credit file by the renderer and
+  // validator (withArtBoxes); storyboards are written without it.
+  z.object({
+    shape: z.literal("art"), name: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use a kebab-case name"), x: n, y: n, size: z.number().positive(),
+    detailed: z.boolean().optional(), box: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+  }),
   // A grid of values laid out by the renderer: pixels, weights, a feature map, an array. `null` leaves a cell empty;
   // `shade` darkens cells by value so the numbers also read as a picture
   // (`[min, max]` fixes the scale, so a one-cell part matches the grid it joins). Values are shown verbatim, like code.
@@ -135,6 +140,19 @@ export type Paint = z.infer<typeof Paint>;
 export type Hue = z.infer<typeof Hue>;
 export type Scene = z.infer<typeof Scene>;
 export type Storyboard = z.infer<typeof Storyboard>;
+
+// Every art shape in a storyboard, in its illustration and drawing parts.
+export const artShapes = (board: Storyboard) => board.video.scenes.flatMap((scene) =>
+  (scene.primitive === "illustration" ? scene.parts : "drawing" in scene ? (scene.drawing?.parts ?? []) : [])
+    .flatMap((p) => p.shapes.flatMap((s) => (s.shape === "art" ? [s] : []))));
+// A copy of the storyboard with each art shape's `box` read from its credit file (missing ones stay square).
+export const withArtBoxes = async (board: Storyboard, boxOf: (name: string) => Promise<[number, number] | undefined>): Promise<Storyboard> => {
+  const copy: Storyboard = structuredClone(board);
+  for (const s of artShapes(copy)) s.box = (await boxOf(s.name).catch(() => undefined)) ?? s.box;
+  return copy;
+};
+// An art shape's height: `size` wide, in the drawing's proportions.
+export const artHeight = (s: { size: number; box?: [number, number] }) => (s.box ? (s.size * s.box[1]) / s.box[0] : s.size);
 
 // Before narration exists, estimate at 150 words per minute (spec: the validator budgets with this too).
 export const WORDS_PER_SECOND = 2.5;

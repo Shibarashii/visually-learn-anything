@@ -1,6 +1,6 @@
 // Left-to-right diagram layout for 3–7 node explainers. Pure so it can be unit tested.
 import { theme } from "./theme.ts";
-import type { Arrangement, Shape } from "./storyboard.ts";
+import { artHeight, type Arrangement, type Shape } from "./storyboard.ts";
 export type Box = { x: number; y: number; width: number; height: number };
 
 // Remotion's video-layout guidance (80px sides, 100px top/bottom at 1080 wide), widened for 1920×1080.
@@ -332,7 +332,8 @@ export const tileBox = (shapes: Shape[], thingBox: (name: string) => [number, nu
       case "ellipse": add(s.cx - s.rx, s.cy - s.ry); add(s.cx + s.rx, s.cy + s.ry); break;
       case "polygon": pairs(numbers(s.points)); break;
       case "path": if (!/[a-df-zHVA]/.test(s.d)) pairs(numbers(s.d)); break;
-      case "icon": case "art": add(s.x, s.y); add(s.x + s.size, s.y + s.size); break;
+      case "icon": add(s.x, s.y); add(s.x + s.size, s.y + s.size); break;
+      case "art": add(s.x, s.y); add(s.x + s.size, s.y + artHeight(s)); break;
       case "thing": {
         const box = thingBox(s.name);
         if (box) { add(s.x, s.y); add(s.x + s.size, s.y + (s.size * box[1]) / box[0]); }

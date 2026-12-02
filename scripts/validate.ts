@@ -8,7 +8,7 @@ import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -270,6 +270,12 @@ export const validate = (input: unknown, dir?: string): string[] => {
   const parsed = Storyboard.safeParse(input);
   if (!parsed.success) {
     return parsed.error.issues.map((issue) => `[schema] ${issue.path.join(".") || "(root)"}: ${issue.message}`);
+  }
+  // Fetched art takes its proportions from its credit file, as in the renderer (Root.tsx), so boxes and layout match.
+  if (dir !== undefined) {
+    for (const s of artShapes(parsed.data)) {
+      try { s.box = JSON.parse(readFileSync(join(dir, "art", `${s.name}.json`), "utf8")).box ?? s.box; } catch { /* checkArt reports it */ }
+    }
   }
   const { lesson, video } = parsed.data;
   const errors: string[] = [];
