@@ -173,3 +173,7 @@ Method as before: swap the `timeline` into the drafts that faked time.
 
 `git-branches`: the parent arrows were a hand-drawn lines part (`parents`, `p4`); they are now `arrows` between commits, so they stay on the circles' edges and show with the commit they leave. Lint 0 → 0; missing structure 1 → 0 (the commit graph's nodes are still hand-placed, which reads fine for one row). `bill-to-law` is unchanged: its need is a flow diagram brought back with `drawing.from`, which wasn't built.
 
+## T21e rerun: free-standing labels (2026-12-02)
+
+`inflation`: "This year" and "Next year" are label-only parts, so the thin dummy bar under them is gone. Lint 0 → 0; missing structure 3 → 2 (a container that holds its items and a before/after comparison remain, and `arrange` could take the first).
+

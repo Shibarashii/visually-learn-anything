@@ -515,7 +515,8 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
   - Done 2026-12-02 (ADR 0009, approved): `timeline` marks on illustration scenes, drawn as a strip along the bottom; a beat's `time` slides the marker; the validator keeps the band clear and checks marks.
 - [x] **T21d: Arrows that point back or branch inside drawings** (2 topics): `arrows: "back"` on `arrange`, or reusing a flow diagram with `drawing.from`.
   - Done 2026-12-02 (user chose free arrows over both): `arrows: [[from, to], …]` on illustration scenes and drawings, drawn by the arrangement-arrow code, kept by `drawing.from`; validator fails unknown, self and lines-only ends. git-branches' hand-drawn parent arrows replaced (lint stays 0). bill-to-law's reusable flow diagram is not addressed.
-- [ ] **T21e: A free-standing label** (1 topic): a part with only a label and no shape.
+- [x] **T21e: A free-standing label** (1 topic): a part with only a label and no shape.
+  - Done 2026-12-02: `shapes` defaults to `[]`; a part needs shapes or a label (validator). The renderer parses props so the default applies. Inflation's year labels lost their dummy rects (the thin bar is gone; lint stays 0).
 
 ### Checkpoint F
 - [ ] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science. *(Not met at T20e: 36 → 31, in 4 of 10 fields. T21a–b target most of the rest.)*

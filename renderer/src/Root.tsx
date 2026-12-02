@@ -6,7 +6,7 @@ import { FPS, Storyboard, totalFrames, withArtBoxes } from "./storyboard.ts";
 // Fetched art's proportions come from its credit file in the public dir (ADR 0008), read once before rendering.
 const calculateMetadata: CalculateMetadataFunction<Storyboard> = async ({ props }) => ({
   durationInFrames: totalFrames(props),
-  props: await withArtBoxes(props, async (name) => (await (await fetch(staticFile(`art/${name}.json`))).json()).box),
+  props: await withArtBoxes(Storyboard.parse(props), async (name) => (await (await fetch(staticFile(`art/${name}.json`))).json()).box),
 });
 
 export const RemotionRoot: React.FC = () => (

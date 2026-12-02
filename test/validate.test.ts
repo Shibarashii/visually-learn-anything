@@ -644,6 +644,15 @@ test("free arrows (T21d): back and branching arrows between parts pass; unknown,
   assert.ok(errors.some((e) => /"ray", which has no solid shape/.test(e)), errors.join("\n"));
 });
 
+test("free labels (T21e): a part may be only a label; a part with neither shapes nor a label fails", () => {
+  const board = withPump();
+  const pump = scene(board, "mechanism");
+  pump.parts.push({ id: "note", label: "This year", labelAt: [1200, 200] });
+  assert.deepEqual(validate(board), []);
+  delete pump.parts.at(-1).label;
+  assert.ok(validate(board).some((e) => /needs shapes, a label, or both/.test(e)), validate(board).join("\n"));
+});
+
 test("timeline (T21c): beats name a mark, marks stay short, and the strip's band stays clear", () => {
   const board = withPump();
   const mech = scene(board, "mechanism");

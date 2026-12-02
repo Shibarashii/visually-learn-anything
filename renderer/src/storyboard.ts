@@ -94,7 +94,9 @@ export const Arrangement = z.object({
 // Free arrows between any two parts, [from, to], drawn like an arrangement's arrows: for arrows that point back
 // (a commit to its parent) or branch (two items from one), which a chain can't express. Both ends need a solid shape.
 const arrows = { arrows: z.array(z.tuple([id, id])).optional() };
-export const Part = z.object({ id, color: Hue.optional(), label: text.optional(), labelAt: xy.optional(), pivot: xy.optional(), shapes: z.array(Shape).min(1) });
+// A part with no shapes is a free-standing label (T21e): it shows, moves and highlights like any part.
+export const Part = z.object({ id, color: Hue.optional(), label: text.optional(), labelAt: xy.optional(), pivot: xy.optional(), shapes: z.array(Shape).default([]) })
+  .refine((p) => p.shapes.length > 0 || p.label !== undefined, "a part needs shapes, a label, or both");
 
 // Never leave the picture (SPEC "One example, told well"): a hook, prompt, recap or quiz can keep a drawing on
 // screen. `from` brings back an earlier illustration scene's parts as they ended; `parts` adds new ones (an answer
