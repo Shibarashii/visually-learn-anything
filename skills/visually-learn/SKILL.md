@@ -76,6 +76,7 @@ Write `vla-out/<slug>/storyboard.json`.
 | The mechanism… | Read first |
 |---|---|
 | Transforms a grid of numbers cell by cell (convolution, pooling, matrix multiply) | `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/patterns/grid-arithmetic.md` |
+| Is code running: calls, recursion, a loop, a variable changing | `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/references/patterns/code-trace.md` |
 
 **Narration:**
 - Plain text, conversational, second person ("your question…"). One idea per beat.
@@ -89,7 +90,7 @@ Write `vla-out/<slug>/storyboard.json`.
 
 **Every factual beat cites:** add `sources` ids to each beat in key-terms, demonstration and recap scenes, and to every beat of a chart. Cite hook and activation beats too when they state facts.
 
-**One highlight per beat:** `highlight` names the one thing the narration is talking about.
+**One highlight per beat:** `highlight` names the one thing the narration is talking about. A code trace also marks its running line with `run` (see the code-trace pattern); that is not a highlight.
 
 **Choosing the graphic for each scene.** A graphic must show the content; it never decorates.
 
