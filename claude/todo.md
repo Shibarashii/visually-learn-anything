@@ -535,7 +535,7 @@ To guard against overfitting, the build is checked on a **held-out set** it was 
   - Size: M · Depends on: T22a
 
 - [ ] **T22c: Check it on the bank and the held-out set**
-  - Description: rerun the bank and the held-out set to lint, unchanged except for removing nothing (no re-authoring). Then author the 3 fresh topics once, with the skill as it stands, and lint them.
+  - Description: rerun the bank and the held-out set to lint, with their storyboards unchanged (no re-authoring). Then author the 3 fresh topics once, with the skill as it stands, and lint them.
   - Acceptance, all of: label flags (`label-on-part`, `label-overlap`, label `off-canvas`, `halo-crowds` into a label) fall by at least half on the bank **and** on the held-out set; no storyboard in either gets more; placement failures in the bank fall in most fields; a look at the stills finds no label that reads as naming the wrong part. If the held-out set improves much less than the bank, that's overfitting: record it and stop before Checkpoint F.
   - Files: `claude/test-bank.md` (new section with both tables)
   - Size: M · Depends on: T22b
