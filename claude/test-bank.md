@@ -203,11 +203,11 @@ All ten topics rerun to lint with every T21 swap in place. Counts are per topic,
 
 ## T22 rerun: labels placed by the renderer (2026-12-02)
 
-Method: the same storyboards, not re-authored, linted with code from `main` (labels at `labelAt`) and with T22b (ADR 0010), both under the same lint. Lint itself changed in T22b: it now judges a line or polyline by its segments, not its box, so a label between a line's two arms isn't flagged. Both columns use that lint. "Label flags" counts `label-on-part`, `label-overlap`, `halo-crowds` and a label `off-canvas`.
+Method: the same storyboards, not re-authored, linted with the code before T22b (labels at `labelAt`) and after it, both under the final lint. Lint changed in T22b: it judges lines, polylines and curves by their points, not their box, so a label beside a line's bend or between its arms isn't flagged. "Label flags" counts `label-on-part`, `label-overlap`, `halo-crowds` and a label `off-canvas`. "Notes" are labels the validator reported as having no clear place.
 
 **Bank** (tuned on: the ADR was written from its failures)
 
-| Slug | Label flags (before → after) | All flags | Notes from the validator |
+| Slug | Label flags (before → after) | All flags | Notes |
 |---|---|---|---|
 | `protein` | 10 → 0 | 11 → 1 | 0 |
 | `rainbow` | 12 → 0 | 12 → 0 | 0 |
@@ -223,17 +223,29 @@ Method: the same storyboards, not re-authored, linted with code from `main` (lab
 
 **Held-out set** (never looked at while designing; the refrigerator was dropped because both its storyboards use icon names Phosphor no longer has)
 
-| Storyboard | Label flags (before → after) | All flags |
-|---|---|---|
-| `examples/cnn` | 3 → 1 | 4 → 2 |
-| dns lookup | 4 → 2 | 8 → 6 |
-| how LLMs work | 13 → 4 | 13 → 4 |
-| compilers | 3 → 0 | 4 → 1 |
-| **Total** | **23 → 7 (−70%)** | **29 → 13** |
+| Storyboard | Label flags (before → after) | All flags | Notes |
+|---|---|---|---|
+| `examples/cnn` | 3 → 1 | 4 → 2 | 2 |
+| dns lookup | 4 → 1 | 8 → 5 | 0 |
+| how LLMs work | 13 → 4 | 13 → 4 | 4 |
+| compilers | 3 → 0 | 4 → 1 | 0 |
+| **Total** | **23 → 6 (−74%)** | **29 → 12** | **6** |
+
+**Fresh first drafts** (T22c; written after the build, once, with the skill as it stands, no `labelAt` anywhere; gens in `vla-out/bank/{guitar,moon,curveball}`)
+
+| Topic | Field | Label flags | Notes | After acting on the notes |
+|---|---|---|---|---|
+| How a guitar string makes sound (`guitar`) | Music | 11 | 9 | 0 (hand moved lower, "Sound waves" → "Waves") |
+| Why the Moon has phases (`moon`) | Astronomy | 0 | 1 | — |
+| How a curveball curves (`curveball`) | Sport | 0 | 0 | — |
+
+**The fresh drafts found three bugs, each general, all fixed:**
+- A label could land on an icon, art or kit drawing, because a picture's box counted as a container (moon's "Sunlight" on the sun, curveball's "Ball" on the pitcher). Pictures now block labels, unless the author's hint puts a label wholly inside one (a laptop screen).
+- Placement read a curve through its control points (curveball's "Without spin" crossed the real curve). Curves are now sampled along their length, in placement and in lint.
+- A label could sit inside any part that held it, so it read as naming that part (guitar's "String" inside the soundboard). It may now sit inside another part only if its own part is inside that part too (a token in a box). This made guitar's first draft worse on lint (5 → 11), but every one of those flags is reported by the validator, not left silent; one revision acting on the notes cleared them.
 
 **What it says:**
-- **It generalises.** Label flags fell by more than half on both sets, and no storyboard in either got more. The held-out set improved less (70% against 92%). Its remaining flags are mostly two labels crossing for a moment while their parts move (dns), and labels the validator reported as having no clear place in crowded scenes (cnn's pooling arrow, llms' bars and loop). Those are drawings with too little room, which is what the validator note is for.
-- **Stills:** no label reads as naming the wrong part. The one problem found was a label switching sides as its part grew (bread's dough), sliding across the part; labels now fade out and in when they change slot instead.
-- **Left:** vaccines' "Real virus" sits on the antibodies, because the antibodies are drawn on top of the virus. That is placement of parts, not of labels.
-- **Not done yet (T22c):** the 3 fresh first drafts in new fields (music, astronomy, sport).
+- **It generalises.** Label flags fell by more than half on the bank and the held-out set (92% and 74%), and no storyboard in either got more. On fresh drafts, labels are clean, or reported so the author can make room.
+- **Stills:** after the fixes, no label reads as naming the wrong part. One slid across its part while switching sides (bread's dough); labels now fade out and in when they change slot.
+- **Left:** vaccines' "Real virus" sits on the antibodies, which are drawn on top of the virus (part placement, not labels). An outline-only shape (moon's orbit ring) is treated as a solid box by placement and lint alike, so a label near the ring is pushed further out than it needs to be; a follow-up if it recurs.
 

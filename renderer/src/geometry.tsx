@@ -16,13 +16,15 @@ export const GEOMETRY = process.env.REMOTION_GEOMETRY === "1";
 export type GeoBox = { kind: string; id: string; x: number; y: number; width: number; height: number; opacity: number; broken?: boolean; rising?: boolean; points?: [number, number][] };
 
 const pointsOf = (el: Element, root: DOMRect): [number, number][] | undefined => {
-  const line = el.matches("line, polyline") ? el : el.querySelector("line, polyline");
-  if (!(line instanceof SVGLineElement || line instanceof SVGPolylineElement)) return undefined;
+  const line = el.matches("line, polyline, path") ? el : el.querySelector("line, polyline, path");
+  if (!(line instanceof SVGLineElement || line instanceof SVGPolylineElement || line instanceof SVGPathElement)) return undefined;
   const ctm = line.getScreenCTM();
   if (!ctm) return undefined;
+  // A curve is sampled along its length, 32 points, so a label beside its bend isn't judged by its box.
   const raw = line instanceof SVGLineElement
     ? [[line.x1.baseVal.value, line.y1.baseVal.value], [line.x2.baseVal.value, line.y2.baseVal.value]]
-    : [...line.points].map((p) => [p.x, p.y]);
+    : line instanceof SVGPolylineElement ? [...line.points].map((p) => [p.x, p.y])
+    : Array.from({ length: 33 }, (_, i) => { const p = line.getPointAtLength((line.getTotalLength() * i) / 32); return [p.x, p.y]; });
   return raw.map(([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(ctm); return [Math.round(q.x - root.x), Math.round(q.y - root.y)]; });
 };
 

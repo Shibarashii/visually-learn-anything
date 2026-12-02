@@ -536,12 +536,12 @@ To guard against overfitting, the build is checked on a **held-out set** it was 
   - Size: M · Depends on: T22a
   - Done 2026-12-02: `placeLabels` (layout.ts) and `labelPlan` (motion.ts), used by the renderer and the validator, which prints a `[label]` note for a label with no clear place. A label that changes slot fades out and in, not slides. Lint now judges lines and polylines by their segments (geometry.tsx measures points), as placement does.
 
-- [ ] **T22c: Check it on the bank and the held-out set**
+- [x] **T22c: Check it on the bank and the held-out set**
   - Description: rerun the bank and the held-out set to lint, with their storyboards unchanged (no re-authoring). Then author the 3 fresh topics once, with the skill as it stands, and lint them.
   - Acceptance, all of: label flags (`label-on-part`, `label-overlap`, label `off-canvas`, `halo-crowds` into a label) fall by at least half on the bank **and** on the held-out set; no storyboard in either gets more; placement failures in the bank fall in most fields; a look at the stills finds no label that reads as naming the wrong part. If the held-out set improves much less than the bank, that's overfitting: record it and stop before Checkpoint F.
   - Files: `claude/test-bank.md` (new section with both tables)
   - Size: M · Depends on: T22b
-  - In part 2026-12-02 (claude/test-bank.md → T22 rerun): label flags 49 → 4 on the bank, 23 → 7 on the held-out set, none worse, no mislabelled part in the stills. Left: the 3 fresh first drafts.
+  - Done 2026-12-02 (claude/test-bank.md → T22 rerun): label flags 49 → 4 on the bank, 23 → 6 on the held-out set, none worse. The fresh drafts (music, astronomy, sport) found three general bugs, all fixed: labels on pictures, curves read through control points, and labels inside unrelated parts. After that, two drafts lint clean and the third's flags are all validator notes, cleared by one revision. Follow-up if it recurs: outline-only shapes count as solid boxes.
 
 ### Checkpoint F
 - [ ] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science. *(Not met at T20e: 36 → 31, in 4 of 10 fields. T21a–b target most of the rest.)* *(Checked 2026-12-02 after T21a–e: 36 → 27, down in 8 of 10 fields, but all of it missing structure (20 → 12); placement is flat (16 → 15). Met for structure, not for placement; claude/test-bank.md → Checkpoint F check.)*

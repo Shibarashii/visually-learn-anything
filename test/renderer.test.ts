@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, addPoses, drawingOf, labelPlan, markAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -631,6 +631,10 @@ test("placeLabels (ADR 0010): a clear hint is kept, a blocked one moves to the n
   assert.deepEqual(moved.unplaced, []);
   assert.ok(moved.at.a[1] < 400 && moved.at.a[0] < 560, `moved above-left, near the hint: ${moved.at.a}`);
   // A label wholly inside a container is fine; across a line is not.
+  // A label may sit inside a part that also holds its own part (a token in a box), never inside an unrelated one.
+  const elsewhere = { id: "e", boxes: [{ x: 620, y: 380, width: 300, height: 200 }], segments: [] };
+  const besides = placeLabels([{ ...part, hint: undefined }, elsewhere], area).at.a;
+  assert.ok(!(besides[0] > 620 && besides[0] < 920 && besides[1] > 380 && besides[1] < 580), `not inside the unrelated part: ${besides}`);
   const cell = { id: "c", boxes: [{ x: 0, y: 0, width: 1600, height: 880 }], segments: [] };
   const line = { id: "l", boxes: [], segments: [[{ x: 400, y: 300 }, { x: 700, y: 300 }]] as any };
   const r = placeLabels([{ ...part, hint: [550, 300] }, cell, line], area);
@@ -658,4 +662,22 @@ test("labelPlan: labels sit in drawn coordinates, follow moves, and keep last be
   assert.deepEqual(next.at[1].a, [50, 560]);
   assert.notDeepEqual(next.at[1].b, [450, 560], "b's label gives way to a's, which now sits on it");
   assert.deepEqual(next.unplaced, []);
+});
+
+test("placeLabels: a label never lands on an icon, art or kit thing unless the author's hint puts it there", () => {
+  const area = { x: 0, y: 0, width: 1600, height: 880 };
+  const rays = { id: "rays", text: "Sunlight", box: { x: 240, y: 380, width: 140, height: 120 }, boxes: [], segments: [] };
+  const sun = { id: "sun", boxes: [], pictures: [{ x: 0, y: 300, width: 230, height: 280 }], segments: [] };
+  const { at } = placeLabels([{ ...rays, hint: undefined }, sun], area);
+  assert.ok(at.rays[0] - textWidth("Sunlight", 40) / 2 - 16 >= 226, `kept off the sun: ${at.rays}`);
+  // An author's hint wholly inside a picture (a label on a laptop screen) is kept; one across its edge is moved.
+  assert.deepEqual(placeLabels([{ ...rays, hint: [115, 440] }, sun], area).at.rays, [115, 440]);
+  assert.notDeepEqual(placeLabels([{ ...rays, hint: [215, 440] }, sun], area).at.rays, [215, 440]);
+});
+
+test("shapeSegments: a quadratic path is sampled along its curve, not through its control point", () => {
+  const segs = shapeSegments({ shape: "path", d: "M 0,0 Q 100,100 200,0" } as any);
+  assert.equal(segs.length, 8);
+  const mid = segs[3][1]; // t = 0.5: (100, 50), half way to the control point
+  assert.deepEqual([mid.x, mid.y], [100, 50]);
 });

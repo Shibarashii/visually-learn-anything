@@ -405,7 +405,8 @@ const EDGE_TOUCH = 4; // px: edges this close only touch, as in lint
 export type Segment = [Point, Point];
 // One labelled (or obstructing) thing at a beat's end, already posed: its shapes' boxes, its lines, its whole box,
 // and its halo if it's the highlighted part. `previous` is where its label sat last beat, `hint` the author's labelAt.
-export type LabelItem = { id: string; text?: string; hint?: [number, number]; previous?: [number, number]; box?: Box; boxes: Box[]; segments: Segment[]; halo?: Box };
+// `pictures` are icons, art and kit things: a label never lands on one, unless the author's hint puts it wholly inside (a screen).
+export type LabelItem = { id: string; text?: string; hint?: [number, number]; previous?: [number, number]; box?: Box; boxes: Box[]; pictures?: Box[]; segments: Segment[]; halo?: Box };
 const overlaps = (a: Box, b: Box) =>
   Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > EDGE_TOUCH && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > EDGE_TOUCH;
 const holds = (outer: Box, inner: Box) =>
@@ -420,7 +421,8 @@ const slotsAround = (b: Box, w: number, h: number, ring: number): [number, numbe
 };
 // Greedy candidate-position placement (Christensen, Marks & Shieber 1995), in the items' order: last beat's slot if still
 // clear, then the hint, then 16 slots around the part (nearest the hint first). Clear means inside `area`, off every
-// placed label, and not across any shape's edge, line or halo (lying wholly inside one is fine: a token in a box).
+// placed label, and not across any shape's edge, line or halo (lying wholly inside its own part, or a part that holds its
+// part, is fine: a token in a box).
 // Nothing clear: the label keeps its previous slot or hint and is reported, never hidden.
 // ponytail: greedy, not simulated annealing; drawings hold 3–15 labels. Upgrade if many come back unplaced.
 export const placeLabels = (items: LabelItem[], area: Box) => {
@@ -431,8 +433,10 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
     if (!item.text) continue;
     const { width, height } = labelSize(item.text);
     const boxAt = ([x, y]: [number, number]): Box => ({ x: x - width / 2, y: y - height / 2, width, height });
-    const clear = (l: Box) => holds(area, l) && !taken.some((t) => overlaps(t, l)) && items.every((o) =>
-      o.boxes.every((b) => !overlaps(l, b) || holds(b, l)) &&
+    const clear = (l: Box, hinted: boolean) => holds(area, l) && !taken.some((t) => overlaps(t, l)) && items.every((o) =>
+      // Inside another part only when its own part is inside that one too (a token in a box); otherwise it names the wrong part.
+      o.boxes.every((b) => !overlaps(l, b) || (holds(b, l) && (o.id === item.id || (!!item.box && holds(b, item.box))))) &&
+      (o.pictures ?? []).every((b) => !overlaps(l, b) || (hinted && holds(b, l))) &&
       o.segments.every(([p, q]) => !crosses(p, q, l, -EDGE_TOUCH)) &&
       (!o.halo || o.id === item.id || !overlaps(l, o.halo) || holds(o.halo, l)));
     const around = item.box ?? (item.hint && { x: item.hint[0], y: item.hint[1], width: 0, height: 0 });
@@ -442,7 +446,7 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
       return hint ? slots.sort((a, b) => Math.hypot(a[0] - hint[0], a[1] - hint[1]) - Math.hypot(b[0] - hint[0], b[1] - hint[1])) : slots;
     };
     const candidates = [item.previous, item.hint, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
-    const pick = candidates.find((c) => clear(boxAt(c)));
+    const pick = candidates.find((c) => clear(boxAt(c), c === item.hint));
     const chosen = pick ?? item.previous ?? item.hint ?? candidates[0];
     if (!pick) unplaced.push(item.id);
     if (!chosen) continue;
@@ -451,13 +455,33 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
   }
   return { at, unplaced };
 };
-// An open shape's lines as point-to-point segments (a path's absolute points in order, like tileBox reads them).
-export const shapeSegments = (s: Shape): Segment[] => {
-  const nums = s.shape === "line" ? [s.x1, s.y1, s.x2, s.y2]
-    : s.shape === "polyline" ? (s.points.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) ?? []).map(Number)
-    : s.shape === "path" && (s.fill ?? "none") === "none" && !/[a-df-zHVA]/.test(s.d) ? (s.d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) ?? []).map(Number)
-    : [];
+// An open shape's lines as point-to-point segments. A path's absolute M/L/Q/C curves are sampled along the curve
+// (8 points each), so a label beside a bend isn't judged by the control points; other commands read as point pairs.
+const NUM = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
+const pathPoints = (d: string): Point[] => {
   const pts: Point[] = [];
-  for (let i = 0; i + 1 < nums.length; i += 2) pts.push({ x: nums[i], y: nums[i + 1] });
+  for (const [, cmd, args] of d.matchAll(/([MLQCSTZ])([^MLQCSTZ]*)/g)) {
+    const n = (args.match(NUM) ?? []).map(Number);
+    const from = pts.at(-1) ?? { x: 0, y: 0 };
+    const at = (i: number) => ({ x: n[i], y: n[i + 1] });
+    if (cmd === "Q" && n.length >= 4) {
+      const [c, e] = [at(0), at(2)];
+      for (let k = 1; k <= 8; k++) { const t = k / 8, u = 1 - t; pts.push({ x: u * u * from.x + 2 * u * t * c.x + t * t * e.x, y: u * u * from.y + 2 * u * t * c.y + t * t * e.y }); }
+    } else if (cmd === "C" && n.length >= 6) {
+      const [c1, c2, e] = [at(0), at(2), at(4)];
+      for (let k = 1; k <= 8; k++) {
+        const t = k / 8, u = 1 - t;
+        pts.push({ x: u ** 3 * from.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t ** 3 * e.x, y: u ** 3 * from.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t ** 3 * e.y });
+      }
+    } else for (let i = 0; i + 1 < n.length; i += 2) pts.push(at(i));
+  }
+  return pts;
+};
+export const shapeSegments = (s: Shape): Segment[] => {
+  const pairs = (text: string) => { const n = (text.match(NUM) ?? []).map(Number); return Array.from({ length: Math.floor(n.length / 2) }, (_, i) => ({ x: n[2 * i], y: n[2 * i + 1] })); };
+  const pts: Point[] = s.shape === "line" ? [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }]
+    : s.shape === "polyline" ? pairs(s.points)
+    : s.shape === "path" && (s.fill ?? "none") === "none" && !/[a-df-zHVA]/.test(s.d) ? pathPoints(s.d)
+    : [];
   return pts.slice(1).map((q, i): Segment => [pts[i], q]);
 };

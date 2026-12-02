@@ -187,6 +187,7 @@ export const recapReveal = (points: number, beats: Beat[]) => {
 // with the part and lands on its slot as the part settles. Placed from the beat's end poses, among the parts shown then.
 // ponytail: rotation is ignored when measuring a part (boxes are moved and scaled, not turned).
 const HALO_REACH = 36; // Illustration.tsx's HALO
+const PICTURE = new Set(["icon", "art", "thing"]);
 export const labelPlan = (
   parts: Part[], beats: Beat[], base: Record<string, Pose> = {}, hidden: string[] = [], arrows: [string, string][] = [], timeline = false,
 ) => {
@@ -216,7 +217,8 @@ export const labelPlan = (
       const xy = (q: { x: number; y: number }): [number, number] => [q.x, q.y];
       return {
         id: p.id, text: p.label, box, segments, halo,
-        boxes: p.shapes.flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }), // open shapes have no box
+        boxes: p.shapes.filter((s) => !PICTURE.has(s.shape)).flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }), // open shapes have no box
+        pictures: p.shapes.filter((s) => PICTURE.has(s.shape)).flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }),
         hint: p.labelAt && xy(pt(p.id, p.labelAt)), previous: prev && xy(pt(p.id, prev)),
       };
     });
