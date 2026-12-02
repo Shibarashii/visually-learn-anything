@@ -627,3 +627,28 @@ test("arrange: parts placed by the renderer pass; unknown ids, a part in two gro
   pump.arrange = [{ parts: ["b1", "b2"] }];
   assert.match(errorsFor(board, "arrange")[0], /needs `in` .* or `at`/);
 });
+
+test("timeline (T21c): beats name a mark, marks stay short, and the strip's band stays clear", () => {
+  const board = withPump();
+  const mech = scene(board, "mechanism");
+  mech.timeline = ["Before", "After"];
+  mech.parts[0].shapes[0].height = 400; // the cylinder ends at y 700, above the band
+  mech.parts[2].labelAt = [400, 700];
+  mech.parts[3].shapes[0].cy = 700;
+  mech.beats[1].time = "After";
+  assert.deepEqual(validate(board), []);
+  mech.beats[1].time = "Later";
+  assert.match(errorsFor(board, "timeline")[0], /time "Later" is not a mark; use one of "Before", "After"/);
+  mech.beats[1].time = "After";
+  mech.parts[0].shapes[0].height = 500;
+  assert.match(errorsFor(board, "timeline")[0], /part "cylinder" reaches y 800, into the timeline's band/);
+  mech.parts[0].shapes[0].height = 400;
+  mech.parts[1].labelAt = [900, 750];
+  assert.match(errorsFor(board, "timeline")[0], /part "piston": its label .* into the timeline's band/);
+  mech.parts[1].labelAt = [900, 560];
+  mech.timeline = ["Before", "A long while after that"];
+  mech.beats[1].time = "Before";
+  assert.match(errorsFor(board, "timeline")[0], /over 3 words/);
+  delete mech.timeline;
+  assert.match(errorsFor(board, "timeline")[0], /sets time "Before", but its drawing has no timeline/);
+});

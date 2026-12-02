@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { SAFE_AREA, arrowHead, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
-import { HOME, drawingOf, enter, expandSteps, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { SAFE_AREA, TIMELINE, arrowHead, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
+import { HOME, drawingOf, enter, expandSteps, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { tokenize } from "../syntax.ts";
@@ -144,7 +144,9 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 // (representational animation, Höffler & Leutner 2007).
 // `base` is where reused parts start and `hidden` which of them start hidden: an earlier scene's drawing as it
 // ended (drawingOf in motion.ts).
-export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[]; arrows?: [string, string][] }> = ({ parts, beats: written, base = {}, hidden = [], arrows = [] }) => {
+export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[]; arrows?: [string, string][]; timeline?: string[]; mark?: number }> = (
+  { parts, beats: written, base = {}, hidden = [], arrows = [], timeline, mark = 0 },
+) => {
   const beats = expandSteps(written);
   const frame = useCurrentFrame();
   const { focus, readable, since } = useHighlight(beats);
@@ -218,6 +220,28 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
             </g>
           );
         })}
+        {/* The timeline strip (ADR 0009): marks evenly along the bottom band, a marker sliding to each beat's `time`. */}
+        {timeline && (() => {
+          const marks = timelineMarks(timeline);
+          const [from, to] = [markAt(beats, index - 1, timeline, mark), markAt(beats, index, timeline, mark)];
+          const x = marks[from].x + (marks[to].x - marks[from].x) * t;
+          return (
+            <g>
+              <line data-geo="stroke" data-geo-id="timeline" data-geo-pad={2} x1={TIMELINE.left} y1={TIMELINE.lineY} x2={TIMELINE.right} y2={TIMELINE.lineY}
+                stroke={theme.line} strokeWidth={4} strokeLinecap="round" />
+              {marks.map((m, i) => (
+                <g key={i}>
+                  <line x1={m.x} y1={TIMELINE.lineY - 12} x2={m.x} y2={TIMELINE.lineY + 12} stroke={theme.line} strokeWidth={4} strokeLinecap="round" />
+                  <text data-geo="label" data-geo-id={`timeline-${i}`} x={m.x} y={TIMELINE.labelY} textAnchor="middle" dominantBaseline="central"
+                    fill={i === to ? theme.text : theme.textDim} style={{ fontFamily: theme.font, fontSize: TIMELINE.fontSize, fontWeight: i === to ? 700 : 500 }}>
+                    {m.label}
+                  </text>
+                </g>
+              ))}
+              <circle cx={x} cy={TIMELINE.lineY} r={16} fill={theme.text} />
+            </g>
+          );
+        })()}
         {parts.map((part) => {
           const paint = paintFor(part.color);
           return (
@@ -263,6 +287,6 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
 };
 
 export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) => {
-  const { base, arrows } = drawingOf([scene], scene);
-  return <Canvas parts={scene.parts} beats={scene.beats} base={base} arrows={arrows} />;
+  const { base, arrows, timeline, mark } = drawingOf([scene], scene);
+  return <Canvas parts={scene.parts} beats={scene.beats} base={base} arrows={arrows} timeline={timeline} mark={mark} />;
 };

@@ -157,3 +157,14 @@ Method as before: swap `scale` into the drafts where they faked growth, change n
 - **Missing structure (growth) fixed in 2 of 3 topics**: bread and volcano now show the change the narration describes. Soap's case is a different need (a part changing shape).
 - **Two authoring rules came out of it**, now in the skill: a part grows as a whole, so things that grow in place need a part each; and a label moves out with its part, so leave room for the grown size.
 - ponytail: strokes scale with the part (the risen dough's outline is 9px, not 6). Fine at the sizes used here; keep strokes constant (`non-scaling-stroke`) if bigger scales look heavy.
+
+## T21c rerun: time (2026-12-02)
+
+Method as before: swap the `timeline` into the drafts that faked time.
+
+| Slug | Lint flags (before → now) | What changed |
+|---|---|---|
+| `printing-press` | 2 → 1 | the hand-drawn line, ticks, date parts and moved triangle are one `timeline: ["1440", "1470", "1500"]`, with `time` on the beats that reach 1470 and 1500; the `remnant` flag on the triangle went with it |
+| `vaccines` | 7 → 7 | the second episode is `timeline: ["Vaccine", "Weeks later"]`, and the real virus arrives as the marker moves to "Weeks later". The B cell and memory cell moved up out of the strip's band (the validator caught both) |
+
+**What it says:** missing structure (time) fixed in both topics. The strip also shows in the reused drawings (recap, quiz) where the scene ended, so the recap keeps the dates. Its labels were raised from 32 to 36px, so they stay over 24px when a reused drawing is shown at 71%.

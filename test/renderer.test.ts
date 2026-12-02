@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, addPoses, drawingOf, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, addPoses, drawingOf, markAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -598,4 +598,15 @@ test("growth (T21b): a scale holds like any move, grows from the pivot or box ce
   assert.deepEqual(placed({ x: 10, y: 0, rotate: 0, scale: 2 }, [200, 150], [200, 250]), [210, 350]);
   assert.deepEqual(addPoses({ x: 1, y: 2, rotate: 0, scale: 2 }, { x: 1, y: 0, rotate: 0, scale: 1.5 }), { x: 2, y: 2, rotate: 0, scale: 3 });
   assert.deepEqual(addPoses({ x: 1, y: 2, rotate: 0 }, { x: 1, y: 0, rotate: 0 }), { x: 2, y: 2, rotate: 0 }, "unscaled poses stay unscaled");
+});
+
+test("timeline (T21c): the marker holds the latest beat's mark, and a reused drawing keeps where it ended", () => {
+  const marks = ["1440", "1470", "1500"];
+  const beats = [{ narration: "a" }, { narration: "b", time: "1470" }, { narration: "c" }, { narration: "d", time: "1500" }] as any;
+  assert.deepEqual([0, 1, 2, 3].map((i) => markAt(beats, i, marks)), [0, 1, 1, 2]);
+  assert.equal(markAt(beats, -1, marks, 1), 1, "before any beat, the start mark");
+  const drawn = { id: "spread", primitive: "illustration", role: "demonstration", timeline: marks, beats, parts: [{ id: "a", shapes: [{ shape: "circle", cx: 0, cy: 0, r: 1 }] }] };
+  const recap = { id: "recap", primitive: "recap", role: "integration", points: ["x"], drawing: { from: "spread" }, beats: [{ narration: "e" }] };
+  const reused = drawingOf([drawn, recap] as any, recap as any);
+  assert.deepEqual([reused.timeline, reused.mark], [marks, 2]);
 });

@@ -49,6 +49,13 @@ export const posesAt = (beats: Beat[], index: number) => {
   return poses;
 };
 
+// Which timeline mark the marker sits on after beat `index` (ADR 0009): the latest `time` holds; before any, `start`.
+export const markAt = (beats: Beat[], index: number, marks: string[], start = 0) => {
+  let mark = start;
+  for (const beat of beats.slice(0, Math.max(0, index + 1))) if (beat.time !== undefined && marks.includes(beat.time)) mark = marks.indexOf(beat.time);
+  return mark;
+};
+
 // Whether a part is on screen after beat `index` (-1: before the first beat). The latest `show` or `hide` holds.
 // Before either, a part whose first mention is a `show`, or that a reused drawing ended with hidden, is hidden;
 // any other part is visible.
@@ -138,8 +145,9 @@ const arranged = (scene: Arranged | undefined): Record<string, Pose> => {
 };
 const arrowsOf = (scene: { arrange?: Arrangement[] } | undefined): [string, string][] =>
   (scene?.arrange ?? []).filter((g) => g.arrows).flatMap((g) => g.parts.slice(1).map((to, i): [string, string] => [g.parts[i], to]));
-export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base: Record<string, Pose>; hidden: string[]; arrows: [string, string][] } => {
-  if (scene.primitive === "illustration") return { parts: scene.parts, base: arranged(scene), hidden: [], arrows: arrowsOf(scene) };
+type Drawn = { parts: Part[]; base: Record<string, Pose>; hidden: string[]; arrows: [string, string][]; timeline?: string[]; mark?: number };
+export const drawingOf = (scenes: Scene[], scene: Scene): Drawn => {
+  if (scene.primitive === "illustration") return { parts: scene.parts, base: arranged(scene), hidden: [], arrows: arrowsOf(scene), timeline: scene.timeline, mark: 0 };
   const drawing = "drawing" in scene ? scene.drawing : undefined;
   const from = scenes.find((s) => s.id === drawing?.from);
   const reused = from?.primitive === "illustration" ? from : undefined;
@@ -153,6 +161,9 @@ export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base:
     base: Object.fromEntries([...new Set([...Object.keys(start), ...Object.keys(end)])].map((id) => [id, addPoses(start[id], end[id])])),
     hidden: (reused?.parts ?? []).map((p) => p.id).filter((id) => !shown(id, ended.length - 1)),
     arrows: [...arrowsOf(reused), ...arrowsOf(drawing)],
+    // A reused timeline shows as the scene ended.
+    timeline: reused?.timeline,
+    mark: reused?.timeline ? markAt(ended, ended.length - 1, reused.timeline) : undefined,
   };
 };
 

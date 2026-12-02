@@ -5,6 +5,13 @@ export type Box = { x: number; y: number; width: number; height: number };
 
 // Remotion's video-layout guidance (80px sides, 100px top/bottom at 1080 wide), widened for 1920×1080.
 export const SAFE_AREA = { x: 160, y: 100, width: 1600, height: 880 };
+
+// A drawing's timeline strip (ADR 0009): it owns the bottom `band` px of the canvas; marks sit evenly on a line, their
+// labels below it.
+// 36px labels stay over the 24px minimum when a reused drawing is shown at 71%.
+export const TIMELINE = { band: 120, lineY: 800, labelY: 850, left: 160, right: 1440, fontSize: 36 };
+export const timelineMarks = (marks: string[]) =>
+  marks.map((label, i) => ({ label, x: TIMELINE.left + (i * (TIMELINE.right - TIMELINE.left)) / Math.max(1, marks.length - 1) }));
 const GAP_X = { min: 40, max: 160 }; // arrows grow into spare width so the moving token visibly travels
 const GAP_Y = 48;
 const MAX_BOX = { width: 320, height: 180 };

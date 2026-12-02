@@ -27,6 +27,8 @@ export const Beat = z.object({
   // Illustration parts only: more changes spread evenly across the narration, one after another, for a mechanism
   // that runs many times (a window striding across a grid). The beat's own move, show and hide land first.
   steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional(), hide: z.array(id).optional() })).min(1).optional(),
+  // Illustration scenes with a `timeline` only: the mark the timeline's marker moves to on this beat; it holds (ADR 0009).
+  time: text.optional(),
 });
 
 // Merrill (2002): problem-centred hook → activation → demonstration → application → integration,
@@ -108,7 +110,8 @@ export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("prompt"), question: text, answer: text, ...drawing }),
   z.object({ ...scene, primitive: z.literal("quiz"), items: z.array(z.object({ question: text, answer: text })).min(1), ...drawing }),
   z.object({ ...scene, primitive: z.literal("recap"), points: z.array(text).min(1).max(4), ...drawing }),
-  z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1), arrange: z.array(Arrangement).optional() }),
+  // `timeline`: marks drawn as a strip along the bottom of the canvas, which beats' `time` moves a marker along (ADR 0009).
+  z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1), arrange: z.array(Arrangement).optional(), timeline: z.array(text).min(2).max(6).optional() }),
   z.object({ ...scene, primitive: z.literal("cycle"), nodes: z.array(labelled).min(3).max(6) }),
   z.object({ ...scene, primitive: z.literal("stack"), layers: z.array(labelled).min(2).max(6) }),
   // Numbers are facts: every beat of a chart scene cites a source (validator).

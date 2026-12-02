@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
-import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
+import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
@@ -113,7 +113,16 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
       fail("illustration", `${where}: drawing.from "${drawing.from}" must name an earlier illustration scene`);
     }
   }
-  const { parts, base } = drawingOf(scenes, scene);
+  const { parts, base, timeline } = drawingOf(scenes, scene);
+  // Timeline (ADR 0009): marks are short, beats name a mark, and the strip's band at the bottom stays clear.
+  for (const mark of scene.primitive === "illustration" ? (scene.timeline ?? []) : []) {
+    if (mark.trim().split(/\s+/).length > 3) fail("timeline", `${where}: timeline mark "${mark}" is over 3 words`);
+  }
+  for (const [i, beat] of scene.beats.entries()) {
+    if (beat.time === undefined) continue;
+    if (!timeline) fail("timeline", `${where} beat ${i + 1} sets time "${beat.time}", but its drawing has no timeline`);
+    else if (!timeline.includes(beat.time)) fail("timeline", `${where} beat ${i + 1}: time "${beat.time}" is not a mark; use one of ${timeline.map((m) => `"${m}"`).join(", ")}`);
+  }
   if (scene.primitive === "illustration") checkArrange(scene.id, scene.parts, scene.arrange, fail);
   else if (drawing?.parts) checkArrange(scene.id, drawing.parts, drawing.arrange, fail);
   // Reused parts were checked in their own scene; only this scene's parts get the label and grid checks.
@@ -124,6 +133,11 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
     if (seen.has(part.id)) fail("illustration", `${where}: part "${part.id}" is drawn twice; part ids must be unique`);
     seen.add(part.id);
     if (!own.has(part)) continue;
+    if (scene.primitive === "illustration" && scene.timeline) {
+      const [box, o, bandTop] = [tileBox(part.shapes, thingBox), base[part.id] ?? { x: 0, y: 0 }, SAFE_AREA.height - TIMELINE.band];
+      if (box && box.y + box.height + o.y > bandTop) fail("timeline", `${at} reaches y ${Math.round(box.y + box.height + o.y)}, into the timeline's band (below ${bandTop}); draw it higher`);
+      if (part.labelAt && part.labelAt[1] + o.y + LABEL.height / 2 > bandTop) fail("timeline", `${at}: its label at y ${part.labelAt[1]} runs into the timeline's band (below ${bandTop}); move it up`);
+    }
     for (const shape of part.shapes) {
       if (shape.shape === "art" && dir !== undefined) checkArt(dir, shape.name, shape.detailed, at, fail);
       if (shape.shape === "thing" && !kit.has(shape.name)) {
@@ -229,7 +243,7 @@ const onScreenText = (scene: Scene): string[] => {
     case "prompt": return [scene.question, scene.answer, ...drawnLabels(scene)];
     case "quiz": return [...scene.items.flatMap((item) => [item.question, item.answer]), ...drawnLabels(scene)];
     case "recap": return [...scene.points, ...drawnLabels(scene)];
-    case "illustration": return scene.parts.flatMap((p) => (p.label ? [p.label] : []));
+    case "illustration": return [...scene.parts.flatMap((p) => (p.label ? [p.label] : [])), ...(scene.timeline ?? [])];
     case "cycle": return scene.nodes.map((n) => n.label);
     case "stack": return scene.layers.map((l) => l.label);
     case "chart": return scene.points.map((p) => p.label);
