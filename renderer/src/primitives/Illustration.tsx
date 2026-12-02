@@ -1,7 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { SAFE_AREA, TIMELINE, arrowHead, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
-import { HOME, drawingOf, enter, expandSteps, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { LABEL_FONT, SAFE_AREA, TIMELINE, arrowHead, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
+import { HOME, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { tokenize } from "../syntax.ts";
@@ -162,6 +162,14 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   // Where each part grows from when scaled (its pivot, or its box's centre).
   const centres = Object.fromEntries(parts.map((p) => [p.id, partCentre(p)]));
   const transformOf = (part: Part) => partTransform(poseOf(part.id), part.pivot, centres[part.id]);
+  // Labels placed by the renderer (ADR 0010): each beat's slot, in the part's coordinates, so it rides with the part.
+  // A label that changes slot fades out at the old one and in at the new one; sliding would drag it across parts.
+  const plan = useMemo(() => labelPlan(parts, beats, base, hidden, arrows, Boolean(timeline)).at, [parts, written, base, hidden, arrows, timeline]);
+  const labelAt = (id: string): { at?: [number, number]; fade: number } => {
+    const [a, b] = [plan[index - 1]?.[id], plan[index]?.[id]];
+    if (!a || !b || (a[0] === b[0] && a[1] === b[1])) return { at: b ?? a, fade: 1 };
+    return t < 0.5 ? { at: a, fade: 1 - 2 * t } : { at: b, fade: 2 * t - 1 };
+  };
 
   return (
     <AbsoluteFill style={enter(frame)}>
@@ -252,7 +260,8 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         })}
       </svg>
       {parts.map((part) => {
-        if (!part.label || !part.labelAt) return null;
+        const { at, fade } = labelAt(part.id);
+        if (!part.label || !at) return null;
         const pose = poseOf(part.id);
         const lit = focus(part.id);
         const color = interpolateColors(lit, [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]), theme.surface]);
@@ -263,17 +272,17 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
             data-geo-id={part.id}
             style={{
               position: "absolute",
-              left: SAFE_AREA.x + placed(pose, centres[part.id], part.labelAt)[0],
-              top: SAFE_AREA.y + placed(pose, centres[part.id], part.labelAt)[1],
+              left: SAFE_AREA.x + placed(pose, centres[part.id], at)[0],
+              top: SAFE_AREA.y + placed(pose, centres[part.id], at)[1],
               transform: "translate(-50%, -50%)",
-              opacity: opacity(part.id),
+              opacity: opacity(part.id) * fade,
               padding: "6px 16px",
               borderRadius: 999,
               // At rest the backing matches the background, so the label reads as plain text but still masks a line under it.
               backgroundColor: interpolateColors(lit, [0, 1], [theme.background, theme.accent]), // text contrast is tested on both ends
               color,
               fontFamily: theme.font,
-              fontSize: 40,
+              fontSize: LABEL_FONT,
               fontWeight: 600,
               whiteSpace: "nowrap",
             }}

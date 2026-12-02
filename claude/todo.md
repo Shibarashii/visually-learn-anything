@@ -524,21 +524,24 @@ Why this is general, not tuned to the bank: 39 of the bank's 40 lint flags invol
 
 To guard against overfitting, the build is checked on a **held-out set** it was never tuned on: `examples/cnn`, and the dns, llms, refrigerator (its round-1 baseline) and compilers storyboards (about 130 labelled parts), plus 3 fresh first drafts in fields the bank lacks (music, astronomy, sport), authored after the build.
 
-- [ ] **T22a: Decide how labels get placed (ADR 0010)**
+- [x] **T22a: Decide how labels get placed (ADR 0010)**
   - Description: design renderer-owned label placement. Starting point: `labelAt` becomes a hint. For each beat's end pose, the renderer tries the hint, then candidate slots around the part's box (below, above, right, left; inside only for a container with room), and takes the first that clears other parts, labels, halos and the safe area, within a set distance of its part (spatial contiguity). A label holds its slot through a beat and eases between beats only when its part moves. One placement function in `layout.ts`, used by the renderer, the validator and stills, so all three agree. Settle: what wins when nothing clears (flag it, don't hide it); whether `labelAt` stays required (a schema-semantics change: ask); a label that names a group (left as a free label, T21e).
   - Acceptance: ADR 0010 with the options and the choice, and a SPEC note citing the source above; the user approves before T22b.
   - Size: S · Depends on: Checkpoint F check
+  - Done 2026-12-02: approved with `labelAt` optional.
 
-- [ ] **T22b: Build label placement**
+- [x] **T22b: Build label placement**
   - Description: implement T22a. A label whose hint already clears stays exactly where it is, so reviewed examples don't shift without reason.
   - Acceptance: unit tests for the placement function (a hint that clears is kept; a collision moves to the nearest clear slot; nothing clear is reported, not hidden); `node --test`; the validator reports labels it couldn't place.
   - Size: M · Depends on: T22a
+  - Done 2026-12-02: `placeLabels` (layout.ts) and `labelPlan` (motion.ts), used by the renderer and the validator, which prints a `[label]` note for a label with no clear place. A label that changes slot fades out and in, not slides. Lint now judges lines and polylines by their segments (geometry.tsx measures points), as placement does.
 
 - [ ] **T22c: Check it on the bank and the held-out set**
   - Description: rerun the bank and the held-out set to lint, with their storyboards unchanged (no re-authoring). Then author the 3 fresh topics once, with the skill as it stands, and lint them.
   - Acceptance, all of: label flags (`label-on-part`, `label-overlap`, label `off-canvas`, `halo-crowds` into a label) fall by at least half on the bank **and** on the held-out set; no storyboard in either gets more; placement failures in the bank fall in most fields; a look at the stills finds no label that reads as naming the wrong part. If the held-out set improves much less than the bank, that's overfitting: record it and stop before Checkpoint F.
   - Files: `claude/test-bank.md` (new section with both tables)
   - Size: M · Depends on: T22b
+  - In part 2026-12-02 (claude/test-bank.md → T22 rerun): label flags 49 → 4 on the bank, 23 → 7 on the held-out set, none worse, no mislabelled part in the stills. Left: the 3 fresh first drafts.
 
 ### Checkpoint F
 - [ ] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science. *(Not met at T20e: 36 → 31, in 4 of 10 fields. T21a–b target most of the rest.)* *(Checked 2026-12-02 after T21a–e: 36 → 27, down in 8 of 10 fields, but all of it missing structure (20 → 12); placement is flat (16 → 15). Met for structure, not for placement; claude/test-bank.md → Checkpoint F check.)*

@@ -1,8 +1,8 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, addPoses, drawingOf, markAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { SETTLE_FRAMES, addPoses, drawingOf, labelPlan, markAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -618,4 +618,44 @@ test("timeline (T21c): the marker holds the latest beat's mark, and a reused dra
   const recap = { id: "recap", primitive: "recap", role: "integration", points: ["x"], drawing: { from: "spread" }, beats: [{ narration: "e" }] };
   const reused = drawingOf([drawn, recap] as any, recap as any);
   assert.deepEqual([reused.timeline, reused.mark], [marks, 2]);
+});
+
+test("placeLabels (ADR 0010): a clear hint is kept, a blocked one moves to the nearest clear slot, and nothing clear is reported", () => {
+  const area = { x: 0, y: 0, width: 1600, height: 880 };
+  const box = { x: 500, y: 400, width: 100, height: 100 };
+  const part = { id: "a", text: "Pump", box, boxes: [box], segments: [] };
+  assert.deepEqual(placeLabels([{ ...part, hint: [550, 300] }], area).at.a, [550, 300], "clear hint kept exactly");
+  // Hint on a neighbour's edge: the nearest clear slot to the hint wins (above the part, where the author aimed).
+  const wall = { id: "w", boxes: [{ x: 560, y: 280, width: 300, height: 40 }], segments: [] };
+  const moved = placeLabels([{ ...part, hint: [550, 300] }, wall], area);
+  assert.deepEqual(moved.unplaced, []);
+  assert.ok(moved.at.a[1] < 400 && moved.at.a[0] < 560, `moved above-left, near the hint: ${moved.at.a}`);
+  // A label wholly inside a container is fine; across a line is not.
+  const cell = { id: "c", boxes: [{ x: 0, y: 0, width: 1600, height: 880 }], segments: [] };
+  const line = { id: "l", boxes: [], segments: [[{ x: 400, y: 300 }, { x: 700, y: 300 }]] as any };
+  const r = placeLabels([{ ...part, hint: [550, 300] }, cell, line], area);
+  assert.notEqual(r.at.a[1], 300, "moved off the line");
+  // Boxed in on all sides: keeps its hint and is reported.
+  const tiny = { x: 0, y: 0, width: 200, height: 70 };
+  const stuck = placeLabels([{ id: "a", text: "A very long label", hint: [100, 35], box: { x: 90, y: 30, width: 10, height: 10 }, boxes: [], segments: [] }], tiny);
+  assert.deepEqual(stuck, { at: { a: [100, 35] }, unplaced: ["a"] });
+  // Two labels never overlap: the second moves.
+  const two = placeLabels([{ ...part, hint: [550, 300] }, { id: "b", text: "Pump", hint: [560, 300], box, boxes: [], segments: [] }], area);
+  assert.notDeepEqual(two.at.b, [560, 300]);
+});
+
+test("labelPlan: labels sit in drawn coordinates, follow moves, and keep last beat's slot while it stays clear", () => {
+  const rect = (x: number) => ({ shape: "rect", x, y: 400, width: 100, height: 100 });
+  const parts = [{ id: "a", label: "A", labelAt: [50, 560], shapes: [rect(0)] }, { id: "b", label: "B", labelAt: [450, 560], shapes: [rect(400)] }] as any;
+  const beats = [{ narration: "x" }, { narration: "y", move: { a: { x: 200 } } }] as any;
+  const { at, unplaced } = labelPlan(parts, beats);
+  assert.deepEqual(unplaced, []);
+  assert.deepEqual(at[0].a, [50, 560], "clear hint kept");
+  assert.deepEqual(at[1].a, [50, 560], "drawn coordinates: the label rides with the move");
+  // b's label moves into a's path: b gets nudged once a arrives, a keeps its slot.
+  const crowd = [{ narration: "x" }, { narration: "y", move: { a: { x: 400 } } }] as any;
+  const next = labelPlan(parts, crowd);
+  assert.deepEqual(next.at[1].a, [50, 560]);
+  assert.notDeepEqual(next.at[1].b, [450, 560], "b's label gives way to a's, which now sits on it");
+  assert.deepEqual(next.unplaced, []);
 });

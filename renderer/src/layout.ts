@@ -396,3 +396,68 @@ export const arrangeParts = (
   }
   return offsets;
 };
+
+// Renderer-placed labels (ADR 0010). A label's box at 40px with the pill's padding (Illustration.tsx draws it so).
+export const LABEL_FONT = 40;
+export const labelSize = (text: string) => ({ width: textWidth(text, LABEL_FONT) + 32, height: Math.round(LABEL_FONT * 1.3) + 12 });
+const LABEL_GAP = 12;
+const EDGE_TOUCH = 4; // px: edges this close only touch, as in lint
+export type Segment = [Point, Point];
+// One labelled (or obstructing) thing at a beat's end, already posed: its shapes' boxes, its lines, its whole box,
+// and its halo if it's the highlighted part. `previous` is where its label sat last beat, `hint` the author's labelAt.
+export type LabelItem = { id: string; text?: string; hint?: [number, number]; previous?: [number, number]; box?: Box; boxes: Box[]; segments: Segment[]; halo?: Box };
+const overlaps = (a: Box, b: Box) =>
+  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > EDGE_TOUCH && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > EDGE_TOUCH;
+const holds = (outer: Box, inner: Box) =>
+  inner.x >= outer.x - EDGE_TOUCH && inner.y >= outer.y - EDGE_TOUCH &&
+  inner.x + inner.width <= outer.x + outer.width + EDGE_TOUCH && inner.y + inner.height <= outer.y + outer.height + EDGE_TOUCH;
+// Candidate centres around a box: below, above, right, left, then the corners; `ring` 1 sits one label-height further out.
+const slotsAround = (b: Box, w: number, h: number, ring: number): [number, number][] => {
+  const g = LABEL_GAP + ring * h;
+  const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
+  const [below, above, right, left] = [b.y + b.height + g + h / 2, b.y - g - h / 2, b.x + b.width + g + w / 2, b.x - g - w / 2];
+  return [[cx, below], [cx, above], [right, cy], [left, cy], [right, below], [left, below], [right, above], [left, above]];
+};
+// Greedy candidate-position placement (Christensen, Marks & Shieber 1995), in the items' order: last beat's slot if still
+// clear, then the hint, then 16 slots around the part (nearest the hint first). Clear means inside `area`, off every
+// placed label, and not across any shape's edge, line or halo (lying wholly inside one is fine: a token in a box).
+// Nothing clear: the label keeps its previous slot or hint and is reported, never hidden.
+// ponytail: greedy, not simulated annealing; drawings hold 3–15 labels. Upgrade if many come back unplaced.
+export const placeLabels = (items: LabelItem[], area: Box) => {
+  const at: Record<string, [number, number]> = {};
+  const unplaced: string[] = [];
+  const taken: Box[] = [];
+  for (const item of items) {
+    if (!item.text) continue;
+    const { width, height } = labelSize(item.text);
+    const boxAt = ([x, y]: [number, number]): Box => ({ x: x - width / 2, y: y - height / 2, width, height });
+    const clear = (l: Box) => holds(area, l) && !taken.some((t) => overlaps(t, l)) && items.every((o) =>
+      o.boxes.every((b) => !overlaps(l, b) || holds(b, l)) &&
+      o.segments.every(([p, q]) => !crosses(p, q, l, -EDGE_TOUCH)) &&
+      (!o.halo || o.id === item.id || !overlaps(l, o.halo) || holds(o.halo, l)));
+    const around = item.box ?? (item.hint && { x: item.hint[0], y: item.hint[1], width: 0, height: 0 });
+    const near = (ring: number) => {
+      const slots = around ? slotsAround(around, width, height, ring) : [];
+      const hint = item.hint;
+      return hint ? slots.sort((a, b) => Math.hypot(a[0] - hint[0], a[1] - hint[1]) - Math.hypot(b[0] - hint[0], b[1] - hint[1])) : slots;
+    };
+    const candidates = [item.previous, item.hint, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
+    const pick = candidates.find((c) => clear(boxAt(c)));
+    const chosen = pick ?? item.previous ?? item.hint ?? candidates[0];
+    if (!pick) unplaced.push(item.id);
+    if (!chosen) continue;
+    at[item.id] = chosen;
+    taken.push(boxAt(chosen));
+  }
+  return { at, unplaced };
+};
+// An open shape's lines as point-to-point segments (a path's absolute points in order, like tileBox reads them).
+export const shapeSegments = (s: Shape): Segment[] => {
+  const nums = s.shape === "line" ? [s.x1, s.y1, s.x2, s.y2]
+    : s.shape === "polyline" ? (s.points.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) ?? []).map(Number)
+    : s.shape === "path" && (s.fill ?? "none") === "none" && !/[a-df-zHVA]/.test(s.d) ? (s.d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) ?? []).map(Number)
+    : [];
+  const pts: Point[] = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) pts.push({ x: nums[i], y: nums[i + 1] });
+  return pts.slice(1).map((q, i): Segment => [pts[i], q]);
+};

@@ -1,6 +1,6 @@
 # ADR 0010: Labels placed by the renderer, with `labelAt` as a hint
 
-- **Status:** Proposed (2026-12-02)
+- **Status:** Accepted (2026-12-02; `labelAt` optional)
 - **Date:** 2026-12-02
 
 ## Context
@@ -38,7 +38,7 @@ A part that is only a label (T21e) has no box. Its candidates are the hint and t
 **Order and stability.**
 - Labels are placed greedily, in the order parts are drawn. A label whose hint is clear keeps it, so a drawing that lints clean today renders exactly as before.
 - Placement runs at each beat's end pose, with the parts shown at that point. A label keeps the previous beat's slot while it stays clear. Labels don't wander from beat to beat.
-- During a beat the label rides with its part, at the slot's offset from the part. When the slot changes between beats, the label eases to the new one with the settle spring, like a move.
+- During a beat the label rides with its part, at the slot's offset from the part. When the slot changes between beats, the label fades out at the old one and in at the new one over the settle spring. *(Built that way in T22b: an eased slide dragged a label across its own part when it switched sides.)*
 
 **When nothing is clear.** The label stays at its hint and is drawn as now. The validator reports it ("label "x" has no clear place in scene y, beat n"), so the author makes room: a smaller part, a shorter label, or a gap. A crowded drawing is never fixed by hiding a label.
 

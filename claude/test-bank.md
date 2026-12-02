@@ -201,3 +201,39 @@ All ten topics rerun to lint with every T21 swap in place. Counts are per topic,
 - The bank keeps first drafts with swaps only. Protein's bead chain and inflation's basket could use `arrange` but weren't redrawn, so a re-authored bank would score somewhat better.
 - What placement now needs most: labels that stay clear of art and grown parts (5 topics have a label over or off a part). That is a lint-to-fix or label-placement piece, not new structure.
 
+## T22 rerun: labels placed by the renderer (2026-12-02)
+
+Method: the same storyboards, not re-authored, linted with code from `main` (labels at `labelAt`) and with T22b (ADR 0010), both under the same lint. Lint itself changed in T22b: it now judges a line or polyline by its segments, not its box, so a label between a line's two arms isn't flagged. Both columns use that lint. "Label flags" counts `label-on-part`, `label-overlap`, `halo-crowds` and a label `off-canvas`.
+
+**Bank** (tuned on: the ADR was written from its failures)
+
+| Slug | Label flags (before → after) | All flags | Notes from the validator |
+|---|---|---|---|
+| `protein` | 10 → 0 | 11 → 1 | 0 |
+| `rainbow` | 12 → 0 | 12 → 0 | 0 |
+| `printing-press` | 1 → 1 | 1 → 1 | 1 |
+| `inflation` | 0 → 0 | 0 → 0 | 0 |
+| `bread` | 4 → 0 | 4 → 0 | 0 |
+| `bill-to-law` | 0 → 0 | 0 → 0 | 0 |
+| `volcano` | 5 → 0 | 5 → 0 | 0 |
+| `git-branches` | 3 → 0 | 3 → 0 | 0 |
+| `soap` | 7 → 0 | 7 → 0 | 0 |
+| `vaccines` | 7 → 3 | 7 → 3 | 2 |
+| **Total** | **49 → 4 (−92%)** | **50 → 5** | **3** |
+
+**Held-out set** (never looked at while designing; the refrigerator was dropped because both its storyboards use icon names Phosphor no longer has)
+
+| Storyboard | Label flags (before → after) | All flags |
+|---|---|---|
+| `examples/cnn` | 3 → 1 | 4 → 2 |
+| dns lookup | 4 → 2 | 8 → 6 |
+| how LLMs work | 13 → 4 | 13 → 4 |
+| compilers | 3 → 0 | 4 → 1 |
+| **Total** | **23 → 7 (−70%)** | **29 → 13** |
+
+**What it says:**
+- **It generalises.** Label flags fell by more than half on both sets, and no storyboard in either got more. The held-out set improved less (70% against 92%). Its remaining flags are mostly two labels crossing for a moment while their parts move (dns), and labels the validator reported as having no clear place in crowded scenes (cnn's pooling arrow, llms' bars and loop). Those are drawings with too little room, which is what the validator note is for.
+- **Stills:** no label reads as naming the wrong part. The one problem found was a label switching sides as its part grew (bread's dough), sliding across the part; labels now fade out and in when they change slot instead.
+- **Left:** vaccines' "Real virus" sits on the antibodies, because the antibodies are drawn on top of the virus. That is placement of parts, not of labels.
+- **Not done yet (T22c):** the 3 fresh first drafts in new fields (music, astronomy, sport).
+

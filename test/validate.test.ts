@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { validate } from "../scripts/validate.ts";
+import { check, validate } from "../scripts/validate.ts";
 
 // A small but complete lesson for a novice: hook, activation, key terms, mechanism, prompt, recap, quiz.
 // Each test breaks exactly one rule and checks the error names that rule and where it happened.
@@ -270,14 +270,26 @@ test("illustration: rotating a part needs a pivot", () => {
   assert.match(errorsFor(board, "illustration")[0], /part "valve".*pivot/);
 });
 
-test("illustration: a label needs a place, and that place must be on the canvas", () => {
+test("illustration: labelAt is a hint (ADR 0010), but a hint must be on the canvas and a lone label needs one", () => {
   const board = withPump();
   delete scene(board, "mechanism").parts[1].labelAt;
+  assert.deepEqual(validate(board), [], "the renderer places a label with no hint");
   scene(board, "mechanism").parts[2].labelAt = [1700, 760];
+  scene(board, "mechanism").parts.push({ id: "note", label: "Here" });
   const errors = errorsFor(board, "illustration");
   assert.equal(errors.length, 2, errors.join("\n"));
-  assert.match(errors[0], /part "piston".*labelAt/);
-  assert.match(errors[1], /part "valve".*1600×880/);
+  assert.match(errors[0], /part "valve".*1600×880/);
+  assert.match(errors[1], /part "note" is only a label, so it needs labelAt/);
+});
+
+test("label notes (ADR 0010): a label with no clear place is reported, not failed", () => {
+  const board = withPump();
+  const mech = scene(board, "mechanism");
+  // A label wider than the canvas fits nowhere.
+  mech.parts.push({ id: "dot", label: "W".repeat(45), labelAt: [800, 100], shapes: [{ shape: "circle", cx: 800, cy: 40, r: 5 }] });
+  const { errors, notes } = check(board);
+  assert.deepEqual(errors, []);
+  assert.ok(notes.some((n) => /label "dot" has no clear place/.test(n)), notes.join("\n"));
 });
 
 test("illustration: part ids must be unique within the scene", () => {
@@ -668,8 +680,6 @@ test("timeline (T21c): beats name a mark, marks stay short, and the strip's band
   mech.parts[0].shapes[0].height = 500;
   assert.match(errorsFor(board, "timeline")[0], /part "cylinder" reaches y 800, into the timeline's band/);
   mech.parts[0].shapes[0].height = 400;
-  mech.parts[1].labelAt = [900, 750];
-  assert.match(errorsFor(board, "timeline")[0], /part "piston": its label .* into the timeline's band/);
   mech.parts[1].labelAt = [900, 560];
   mech.timeline = ["Before", "A long while after that"];
   mech.beats[1].time = "Before";

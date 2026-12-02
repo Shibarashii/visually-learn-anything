@@ -9,7 +9,7 @@ import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, drawingOf, expandSteps, partCentre, shownAfter } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, drawingOf, expandSteps, labelPlan, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
@@ -145,7 +145,6 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
     if (scene.primitive === "illustration" && scene.timeline) {
       const [box, o, bandTop] = [tileBox(part.shapes, thingBox), base[part.id] ?? { x: 0, y: 0 }, SAFE_AREA.height - TIMELINE.band];
       if (box && box.y + box.height + o.y > bandTop) fail("timeline", `${at} reaches y ${Math.round(box.y + box.height + o.y)}, into the timeline's band (below ${bandTop}); draw it higher`);
-      if (part.labelAt && part.labelAt[1] + o.y + LABEL.height / 2 > bandTop) fail("timeline", `${at}: its label at y ${part.labelAt[1]} runs into the timeline's band (below ${bandTop}); move it up`);
     }
     for (const shape of part.shapes) {
       if (shape.shape === "art" && dir !== undefined) checkArt(dir, shape.name, shape.detailed, at, fail);
@@ -165,7 +164,8 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
         fail("illustration", `${at}: grid cells of ${shape.cell}px are too small for "${longest}" (text would be under ${MIN_GRID_FONT}px); make cells bigger or values shorter`);
       }
     }
-    if (part.label && !part.labelAt) fail("illustration", `${at} has a label but no labelAt to place it`);
+    // labelAt is a hint (ADR 0010); the renderer places a label beside its part. Only a label on its own needs one.
+    if (part.label && !part.labelAt && part.shapes.length === 0) fail("illustration", `${at} is only a label, so it needs labelAt to place it`);
     if (part.labelAt) {
       const [x, y] = part.labelAt;
       const [lx, ly] = [x + (base[part.id]?.x ?? 0), y + (base[part.id]?.y ?? 0)]; // an arranged part's label moves with it
@@ -290,10 +290,12 @@ const checkArt = (dir: string, name: string, detailed: boolean | undefined, at: 
 };
 
 // `dir` is the storyboard's folder; without it, art files aren't checked.
-export const validate = (input: unknown, dir?: string): string[] => {
+export const validate = (input: unknown, dir?: string): string[] => check(input, dir).errors;
+// Notes don't fail the storyboard: a label the renderer found no clear place for (ADR 0010) still renders at its hint.
+export const check = (input: unknown, dir?: string): { errors: string[]; notes: string[] } => {
   const parsed = Storyboard.safeParse(input);
   if (!parsed.success) {
-    return parsed.error.issues.map((issue) => `[schema] ${issue.path.join(".") || "(root)"}: ${issue.message}`);
+    return { errors: parsed.error.issues.map((issue) => `[schema] ${issue.path.join(".") || "(root)"}: ${issue.message}`), notes: [] };
   }
   // Fetched art takes its proportions from its credit file, as in the renderer (Root.tsx), so boxes and layout match.
   if (dir !== undefined) {
@@ -384,7 +386,20 @@ export const validate = (input: unknown, dir?: string): string[] => {
   const quizItems = scenes.reduce((n, s) => n + (s.primitive === "quiz" ? s.items.length : 0), 0);
   if (quizItems < QUIZ_ITEMS.min || quizItems > QUIZ_ITEMS.max) fail("quiz", `${quizItems} recall questions; use ${QUIZ_ITEMS.min}–${QUIZ_ITEMS.max}`);
 
-  return errors;
+  const notes: string[] = [];
+  if (!errors.length) {
+    for (const scene of scenes) {
+      if (scene.primitive !== "illustration" && !("drawing" in scene && scene.drawing)) continue;
+      const d = drawingOf(scenes, scene);
+      const reported = new Set<string>();
+      for (const { beat, id } of labelPlan(d.parts, expandSteps(scene.beats), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
+        if (reported.has(id)) continue;
+        reported.add(id);
+        notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" has no clear place beside its part; make room (move or shrink a neighbour, or shorten the label)`);
+      }
+    }
+  }
+  return { errors, notes };
 };
 
 if (import.meta.main) {
@@ -400,7 +415,8 @@ if (import.meta.main) {
     console.error(`Can't read ${path}: ${(error as Error).message}`);
     process.exit(1);
   }
-  const errors = validate(input, dirname(path));
+  const { errors, notes } = check(input, dirname(path));
+  if (notes.length) console.error(notes.join("\n"));
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exit(1);
