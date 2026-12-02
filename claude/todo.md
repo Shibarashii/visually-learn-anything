@@ -466,12 +466,13 @@ Goal: halve a run's tokens without letting more bugs through. Idea and prior art
 
 Goal: drawings that look deliberate in any field, not only programming, built from renderer pieces for kinds of structure (chains, groups, trees, text-like objects) that lay themselves out, instead of hand-placed coordinates or domain kits. Idea, prior art and "Not doing": [ideas/visual-vocabulary.md](ideas/visual-vocabulary.md). A cross-domain test bank decides what gets built and checks it didn't overfit.
 
-- [ ] **T20a: Cross-domain test bank and baseline**
+- [x] **T20a: Cross-domain test bank and baseline**
   - Description: fix 10 topics, one per field, each picked to stress a different structure. Run each through the skill up to lint (research, storyboard, validate, stills at `--scale=0.5`, lint), with no critic, mute test or TTS. While authoring, log every place the vocabulary forced a workaround (code drawn as a grid, a container faked with a rect, a tree hand-placed). Sort every failure into placement, missing structure, missing object or meaning.
   - Topics (learner "Some", goal "Gist"): cell makes a protein (biology), rainbow forms (physics), printing press spread (history), inflation (economics), bread rises (cooking), a bill becomes law in the US (civics), volcano erupts (earth science), git branches (computer science), soap removes grease (chemistry), vaccines train immunity (medicine).
   - Acceptance: `claude/test-bank.md` lists the topics and a baseline table: per topic, lint flag count, workarounds, and failures by category. It names the structures the most topics needed.
   - Files: `claude/test-bank.md`; runs in `vla-out/bank/<slug>/` (gitignored)
   - Size: M (about 10 storyboards; no ElevenLabs cost)
+  - Done 2026-12-02: all 10 topics validate and render (1:28–2:07 each). Baseline: 97 lint flags; 58 judged failures: 20 missing structure, 16 placement, 12 meaning, 10 missing object (all science-specific objects, so icons stay last). Top structures, 3 topics each: text inside drawings, growth or shape change, arranged groups; nodes-with-arrows and time, 2 each. Also found: lint doesn't check flow-diagram arrows, and the flow layout draws a column-skipping edge through the box between. Details in `claude/test-bank.md`.
 
 - [ ] **T20b: Text-block shape inside drawings** *(schema change: ask before starting)*
   - Description: a drawing shape that shows a few lines of verbatim text in the `code` primitive's look (surface panel, JetBrains Mono, syntax tint from `syntax.ts` for code), placed by its top-left and sized from its text, so it moves, shows and highlights with its part like any shape. Settle the open question first: plain text and code as one shape with a `kind`, or code only.
