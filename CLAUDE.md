@@ -45,7 +45,7 @@ claude --plugin-dir .                          # load plugin locally
 - `renderer/src/storyboard.ts` (zod) is the only definition of the storyboard format. Never copy it elsewhere. Keep the `lesson` block free of anything video-specific (ADR 0001).
 - Scripts and tests are `.ts` run by plain `node` (ADR 0003). Import with explicit `.ts` extensions, use `import type` for type-only imports, and use no `enum`, `namespace` or parameter properties.
 - Inside SKILL.md, refer to plugin files as `${CLAUDE_PLUGIN_ROOT}/...`. That variable is filled in when the skill text loads; it isn't set in Bash.
-- Narration is plain text. On-screen text comes only from `label`, `title` or `term` fields and is never copied from narration.
+- Narration is plain text. On-screen text comes only from `label`, `title` or `term` fields (or verbatim code and `text` shapes) and is never copied from narration.
 - Pin exact dependency versions.
 
 ## Instructional-design rules (product requirements, not suggestions)

@@ -145,6 +145,16 @@ export const codeFontSize = (code: string) => {
   return Math.floor(Math.min(48, byWidth, byHeight));
 };
 
+// A text block in a drawing (storyboard `text` shape): monospace lines on a padded panel, sized from the text.
+export const TEXT_SIZE = 36;
+export const textBlock = (s: { x: number; y: number; text: string; size?: number }) => {
+  const size = s.size ?? TEXT_SIZE;
+  const lines = s.text.split("\n");
+  const [pad, lineHeight] = [0.6 * size, CODE_LINE_HEIGHT * size];
+  const columns = Math.max(...lines.map((l) => [...l].length));
+  return { x: s.x, y: s.y, width: columns * MONO_EM_PER_CHAR * size + 2 * pad, height: lines.length * lineHeight + 2 * pad, lines, size, pad, lineHeight };
+};
+
 // How many lines a label wraps to, breaking between words like the browser does (measured glyph widths).
 export const wrapLines = (label: string, fontSize: number, width: number) => {
   const space = textWidth(" ", fontSize);
@@ -329,6 +339,7 @@ export const tileBox = (shapes: Shape[], thingBox: (name: string) => [number, nu
         break;
       }
       case "grid": for (const c of layoutGrid(s)) { add(c.x, c.y); add(c.x + c.size, c.y + c.size); } break;
+      case "text": { const b = textBlock(s); add(b.x, b.y); add(b.x + b.width, b.y + b.height); break; }
     }
   }
   if (!xs.length) return undefined;

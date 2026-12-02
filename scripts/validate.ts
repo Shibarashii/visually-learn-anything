@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
-import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textWidth } from "../renderer/src/layout.ts";
+import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, shownAfter } from "../renderer/src/motion.ts";
 
@@ -45,6 +45,7 @@ const inside = (shape: Shape, x: number, y: number): boolean => {
     case "circle": return (x - shape.cx) ** 2 + (y - shape.cy) ** 2 <= shape.r ** 2;
     case "ellipse": return ((x - shape.cx) / shape.rx) ** 2 + ((y - shape.cy) / shape.ry) ** 2 <= 1;
     case "grid": return x >= shape.x && x <= shape.x + shape.cell * shape.values[0].length && y >= shape.y && y <= shape.y + shape.cell * shape.values.length;
+    case "text": { const b = textBlock(shape); return x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height; }
     case "thing": { // only its label box holds a label (a laptop's screen)
       const box = labelRect(shape);
       return box !== undefined && inside({ shape: "rect", ...box }, x, y);
@@ -79,6 +80,13 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
     for (const shape of part.shapes) {
       if (shape.shape === "thing" && !kit.has(shape.name)) {
         fail("kit", `"${shape.name}" in ${at} is not a kit thing; the kit has ${[...kit.keys()].join(", ")}`);
+      }
+      if (shape.shape === "text") {
+        const b = textBlock(shape);
+        if (b.x < 0 || b.y < 0 || b.x + b.width > SAFE_AREA.width || b.y + b.height > SAFE_AREA.height) {
+          fail("illustration", `${at}: its text block (about ${Math.round(b.width)}×${Math.round(b.height)}px at [${b.x}, ${b.y}]) runs off the ${SAFE_AREA.width}×${SAFE_AREA.height} canvas; move it, shorten the lines or lower size (default ${TEXT_SIZE})`);
+        }
+        if (b.size < MIN_GRID_FONT) fail("illustration", `${at}: text size ${b.size}px is under ${MIN_GRID_FONT}px, too small to read`);
       }
       if (shape.shape !== "grid") continue;
       const longest = shape.values.flat().map((v) => (v === null ? "" : String(v))).reduce((a, b) => (b.length > a.length ? b : a), "");

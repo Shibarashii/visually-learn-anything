@@ -585,3 +585,14 @@ test("layout: a word too wide for its box even at the smallest font is flagged",
   assert.deepEqual(errorsFor(board, "layout"), []);
 });
 
+
+test("text blocks: verbatim text sits in drawings, but must fit the canvas and stay readable", () => {
+  const board = withPump();
+  const pump = scene(board, "mechanism");
+  pump.parts.push({ id: "cmd", shapes: [{ shape: "text", x: 900, y: 600, text: "git commit -m \"fix the pump\"" }] });
+  assert.deepEqual(validate(board), [], "long verbatim text isn't counted as on-screen words");
+  pump.parts.at(-1).shapes[0].x = 1300;
+  assert.match(errorsFor(board, "illustration")[0], /part "cmd".*runs off the 1600×880 canvas/);
+  pump.parts.at(-1).shapes[0] = { shape: "text", x: 0, y: 0, text: "AUG", size: 16 };
+  assert.match(errorsFor(board, "illustration")[0], /under 24px/);
+});

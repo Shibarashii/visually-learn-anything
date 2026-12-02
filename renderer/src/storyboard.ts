@@ -65,6 +65,10 @@ export const Shape = z.discriminatedUnion("shape", [
     values: z.array(z.array(z.union([z.number(), z.string().max(6), z.null()])).min(1).max(16)).min(1).max(16),
     shade: z.union([z.boolean(), z.tuple([n, n])]).optional(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional(),
   }).refine((g) => g.values.every((row) => row.length === g.values[0].length), "every row needs the same number of values"),
+  // Verbatim text in a drawing (code, a command, codons, a formula): a small code panel in the `code` primitive's look,
+  // sized from its text with its top-left at (x, y). `size` is the font size. Shown verbatim like code, so its words
+  // aren't counted against the on-screen limit (the validator checks it fits and stays readable).
+  z.object({ shape: z.literal("text"), x: n, y: n, text, size: z.number().positive().optional(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional() }),
   z.object({ shape: z.literal("path"), d: z.string().regex(/^\s*[Mm][\sMmLlHhVvCcSsQqTtAaZz\d,.eE+-]*$/, "use only SVG path commands and numbers"), ...paint }),
 ]);
 const xy = z.tuple([n, n]);

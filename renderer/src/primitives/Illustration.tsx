@@ -1,8 +1,9 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
-import { SAFE_AREA, layoutGrid, shadeColors, tileBox } from "../layout.ts";
+import { SAFE_AREA, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
 import { HOME, enter, expandSteps, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
+import { tokenize } from "../syntax.ts";
 import { beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
@@ -65,6 +66,23 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
       </g>
     );
   }
+  if (shape.shape === "text") {
+    // The code primitive's look at drawing scale: a surface panel outlined in the part's line, monospace and syntax-tinted
+    // in the theme's text colours (which pass 4.5:1 on the surface), so it reads as text, not as cells.
+    const b = textBlock(shape);
+    return (
+      <g>
+        <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={16} fill={grow ? stroke : theme.surface} stroke={stroke} strokeWidth={(shape.strokeWidth ?? 3) + grow} />
+        <text x={b.x + b.pad} style={{ fontFamily: theme.mono, fontSize: b.size, fontVariantLigatures: "none", whiteSpace: "pre" }} fill={theme.text}>
+          {b.lines.map((line, i) => (
+            <tspan key={i} x={b.x + b.pad} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central">
+              {tokenize(line).map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
+            </tspan>
+          ))}
+        </text>
+      </g>
+    );
+  }
   const style = { fill: paint(shape.fill ?? "none"), stroke, strokeWidth: (shape.strokeWidth ?? 4) + grow, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (shape.shape) {
     case "rect": return <rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} rx={shape.rx} {...style} />;
@@ -83,7 +101,7 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
 const geo = (shape: Shape, id: string, grow?: number) => {
   const open = shape.shape === "line" || shape.shape === "polyline" || (shape.shape === "path" && (shape.fill ?? "none") === "none");
   if (grow !== undefined && open) return {};
-  const stroke = shape.shape === "thing" ? 6 : shape.shape === "icon" ? 0 : (shape.strokeWidth ?? (shape.shape === "grid" ? 3 : 4));
+  const stroke = shape.shape === "thing" ? 6 : shape.shape === "icon" ? 0 : (shape.strokeWidth ?? (shape.shape === "grid" || shape.shape === "text" ? 3 : 4));
   return { "data-geo": grow !== undefined ? "halo" : open ? "stroke" : "part", "data-geo-id": id, "data-geo-pad": (stroke + (grow ?? 0)) / 2 };
 };
 

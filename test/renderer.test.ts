@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -530,4 +530,14 @@ test("icons: Phosphor duotone, its outline weight picked so the line stays near 
   assert.ok(big && small.outline !== big.outline);
   assert.equal(iconArt("shopping-basket", 120), undefined); // a Lucide name: Phosphor calls it "basket"
   assert.equal(iconArt("no-such-icon", 120), undefined);
+});
+
+test("text block: sized from its longest line and line count, and the highlight tile covers it", () => {
+  // 36px JetBrains Mono: 0.6em per character, 1.5 line height, padding 0.6em on every side.
+  const block = textBlock({ x: 100, y: 50, text: "git commit\ngit push" });
+  assert.deepEqual(block.lines, ["git commit", "git push"]);
+  assert.equal(block.width, 10 * 0.6 * 36 + 2 * 0.6 * 36);
+  assert.equal(block.height, 2 * 1.5 * 36 + 2 * 0.6 * 36);
+  assert.deepEqual(tileBox([{ shape: "text", x: 100, y: 50, text: "AUG", size: 48 }], () => undefined),
+    { x: 100, y: 50, width: 3 * 0.6 * 48 + 2 * 0.6 * 48, height: 1.5 * 48 + 2 * 0.6 * 48 });
 });

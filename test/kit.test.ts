@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CATALOGUE, catalogue } from "../scripts/kit.ts";
 import { kit, type KitShape } from "../renderer/src/kit.ts";
+import { textBlock } from "../renderer/src/layout.ts";
 import { Shape } from "../renderer/src/storyboard.ts";
 
 // Every point a shape draws through, so the test can check it stays inside its thing's box.
@@ -20,6 +21,7 @@ const pointsOf = (s: KitShape): number[][] => {
     case "grid": return [[s.x, s.y], [s.x + s.cell * s.values[0].length, s.y + s.cell * s.values.length]];
     case "polyline": case "polygon": return pairs(s.points);
     case "path": return pairs(s.d);
+    case "text": { const b = textBlock(s); return [[b.x, b.y], [b.x + b.width, b.y + b.height]]; }
   }
 };
 
