@@ -519,4 +519,4 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
   - Done 2026-12-02: `shapes` defaults to `[]`; a part needs shapes or a label (validator). The renderer parses props so the default applies. Inflation's year labels lost their dummy rects (the thin bar is gone; lint stays 0).
 
 ### Checkpoint F
-- [ ] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science. *(Not met at T20e: 36 → 31, in 4 of 10 fields. T21a–b target most of the rest.)*
+- [ ] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science. *(Not met at T20e: 36 → 31, in 4 of 10 fields. T21a–b target most of the rest.)* *(Checked 2026-12-02 after T21a–e: 36 → 27, down in 8 of 10 fields, but all of it missing structure (20 → 12); placement is flat (16 → 15). Met for structure, not for placement; claude/test-bank.md → Checkpoint F check.)*

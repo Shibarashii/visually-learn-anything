@@ -177,3 +177,27 @@ Method as before: swap the `timeline` into the drafts that faked time.
 
 `inflation`: "This year" and "Next year" are label-only parts, so the thin dummy bar under them is gone. Lint 0 → 0; missing structure 3 → 2 (a container that holds its items and a before/after comparison remain, and `arrange` could take the first).
 
+## Checkpoint F check (2026-12-02, after T21a–e)
+
+All ten topics rerun to lint with every T21 swap in place. Counts are per topic, from the reruns above, plus a fresh look at volcano's stills (its growth rerun changed which placement problems it has, not how many).
+
+| Slug | Field | Lint (baseline → T20e → now) | Placement (baseline → now) | Missing structure (baseline → now) | P + MS |
+|---|---|---|---|---|---|
+| `protein` | Biology | 19 → 8 → 11 | 2 → 2 | 2 → 1 | 4 → 3 |
+| `rainbow` | Physics | 9 → 8 → 8 | 2 → 2 | 2 → 2 | 4 → 4 |
+| `printing-press` | History | 4 → 2 → 1 | 1 → 1 | 2 → 1 | 3 → 2 |
+| `inflation` | Economics | 0 → 0 → 0 | 1 → 1 | 3 → 2 | 4 → 3 |
+| `bread` | Cooking | 16 → 0 → 4 | 2 → 2 | 2 → 1 | 4 → 3 |
+| `bill-to-law` | Civics | 0 → 0 → 0 | 1 → 0 | 1 → 1 | 2 → 1 |
+| `volcano` | Earth science | 29 → 9 → 2 | 3 → 3 | 2 → 1 | 5 → 4 |
+| `git-branches` | Computer science | 1 → 0 → 0 | 0 → 0 | 2 → 0 | 2 → 0 |
+| `soap` | Chemistry | 14 → 7 → 7 | 2 → 2 | 2 → 2 | 4 → 4 |
+| `vaccines` | Medicine | 5 → 4 → 7 | 2 → 2 | 2 → 1 | 4 → 3 |
+| **Total** | | **97 → 38 → 40** | **16 → 15** | **20 → 12** | **36 → 27** |
+
+**Verdict: met for missing structure, not for placement.**
+- Placement and missing structure together fell 36 → 27 (25%), down in 8 of 10 fields; only physics (rainbow) and chemistry (soap) didn't move. Both fail on geometry (rays and an angle; a part changing shape), which no piece built so far covers.
+- All of that drop is missing structure (20 → 12). Placement is flat (16 → 15): new pieces fixed some placement problems and caused others. Fetched art covers protein's mRNA strand; grown parts carry labels off the canvas (bread) or out of the cone (volcano). Lint agrees: 38 → 40.
+- The bank keeps first drafts with swaps only. Protein's bead chain and inflation's basket could use `arrange` but weren't redrawn, so a re-authored bank would score somewhat better.
+- What placement now needs most: labels that stay clear of art and grown parts (5 topics have a label over or off a part). That is a lint-to-fix or label-placement piece, not new structure.
+
