@@ -25,7 +25,7 @@ Research on diagram structure finds that graphics are built from a small set of 
 | Grouping (a cell holds a nucleus, a country holds regions) | – | a container that lays out its contents |
 | Text-like objects (code, terminal, equation, recipe step, clause) | `code` (a whole scene) | a text-block shape inside drawings |
 | Time | `chart` | a timeline |
-| Objects | Lucide icons, kit | a second icon set, only if the test bank shows missing objects |
+| Objects | Phosphor icons, kit | Material Symbols, only if the test bank shows missing objects |
 
 **Every new piece lays itself out.** Recent work on generated teaching videos converges on the same split: the model plans what goes in the picture, and layout templates decide where. ALGOGEN (arXiv 2605.12159) uses safe layout templates because direct scripts jitter and overlap. EcoVid (arXiv 2611.40472) targets layout collisions with a fixed runtime template. DiagrammerGPT (arXiv 2310.12128) plans the layout first and then draws labels so they stay readable. This is what Figma's auto-layout gives the sketches and what freehand drawings lack.
 
@@ -65,4 +65,4 @@ Research on diagram structure finds that graphics are built from a small set of 
 
 ## Done alongside (2026-12-02)
 
-Parts no longer turn grey while something else is highlighted: every part keeps its colour, and the halo and pill alone mark the focus (SPEC → Brand identity → Highlight).
+Parts no longer turn grey while something else is highlighted: every part keeps its colour, and the halo and pill alone mark the focus (SPEC → Brand identity → Highlight). Later the same day, sketch F replaced this: other parts fade to 40%, the halo is one rounded tile behind the object, and icons are Phosphor duotone. Lucide was dropped, and Tabler (below) was never installed. Material Symbols was measured as the alternative and deferred to T20e (claude/todo.md).

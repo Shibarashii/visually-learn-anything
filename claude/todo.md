@@ -495,7 +495,8 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
 
 - [ ] **T20e: Rerun the bank and choose what's next**
   - Description: rerun the T20a topics with T20b and T20d in place; compare against the baseline, per topic and per category. A piece that helped one field and hurt another is a finding.
-  - Acceptance: the `claude/test-bank.md` table has a second column of results; the next pieces (`tree`, timeline, the Tabler icon set) are ranked by how many topics need them, each as a proposed task.
+  - Acceptance: the `claude/test-bank.md` table has a second column of results; the next pieces (`tree`, timeline, a switch to Material Symbols) are ranked by how many topics need them, each as a proposed task.
+  - Icon decision (deferred here on 2026-12-02): count the bank's missing-object failures that neither Phosphor nor the kit can fix. If there are real gaps, propose switching to Material Symbols (about 3,900 icons against Phosphor's 1,500). Measured: the `@material-symbols/svg-100`…`svg-400` packages (Apache-2.0, 0.49.0, 13–20 MB each, with filled versions for the tint) have lines of 2.3%, 3.2%, 4.7% and 6.25% of the icon's size, so picking the weight by size keeps the line near 6px from about 60px to 330px (Phosphor: 50–240px). The cost is four dependencies and a step that copies a storyboard's icons into its folder, because the browser bundle can't read SVG files from disk.
   - Size: S · Depends on: T20b, T20d
 
 ### Checkpoint F
