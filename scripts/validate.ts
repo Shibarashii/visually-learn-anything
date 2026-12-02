@@ -5,8 +5,8 @@
 import { readFileSync } from "node:fs";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
-import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
+import { FPS, Storyboard, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -58,6 +58,49 @@ const boxFits = (shape: Shape, [x, y]: [number, number], label: string) => {
   return [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([dx, dy]) => inside(shape, x + (dx * w) / 2, y + (dy * h) / 2));
 };
 
+// Renderer-owned layout (ADR 0007): every arranged part exists, sits in one group and has a box to place, and each
+// group fits its container (or the canvas).
+const thingBox = (name: string) => kit.get(name)?.box;
+const checkArrange = (sceneId: string, parts: Part[], arrange: Arrangement[] | undefined, fail: (rule: string, message: string) => void) => {
+  const where = `scene "${sceneId}"`;
+  const groups = arrange ?? [];
+  const scene = { parts };
+  const ids = new Set(parts.map((p) => p.id));
+  const placed = new Set<string>();
+  for (const [g, group] of groups.entries()) {
+    const at = `${where} arrangement ${g + 1}`;
+    if (group.in === undefined && group.at === undefined) fail("arrange", `${at} needs \`in\` (a container part) or \`at\` (its centre)`);
+    if (group.in !== undefined && !ids.has(group.in)) fail("arrange", `${at}: \`in\` names "${group.in}", which is not a part`);
+    if (group.in !== undefined && group.parts.includes(group.in)) fail("arrange", `${at}: "${group.in}" can't be inside itself`);
+    for (const id of group.parts) {
+      if (!ids.has(id)) { fail("arrange", `${at} names "${id}", which is not a part`); continue; }
+      if (placed.has(id)) fail("arrange", `${at}: "${id}" is in two arrangements; a part can be in one only`);
+      placed.add(id);
+      if (!tileBox(scene.parts.find((p) => p.id === id)!.shapes, thingBox)) fail("arrange", `${at}: "${id}" has no solid shape to place (only lines)`);
+    }
+  }
+  const offsets = arrangeParts(parts, groups, thingBox);
+  const boxOf = (id: string) => {
+    const box = tileBox(scene.parts.find((p) => p.id === id)?.shapes ?? [], thingBox);
+    const o = offsets[id] ?? { x: 0, y: 0 };
+    return box && { ...box, x: box.x + o.x, y: box.y + o.y };
+  };
+  for (const [g, group] of groups.entries()) {
+    const boxes = group.parts.filter((id) => ids.has(id)).map(boxOf).filter((b) => b !== undefined);
+    if (!boxes.length) continue;
+    const [x0, y0] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
+    const [x1, y1] = [Math.max(...boxes.map((b) => b.x + b.width)), Math.max(...boxes.map((b) => b.y + b.height))];
+    const size = `${Math.round(x1 - x0)}×${Math.round(y1 - y0)}px`;
+    const box = group.in !== undefined && ids.has(group.in) ? boxOf(group.in) : undefined;
+    if (box && (x0 < box.x || y0 < box.y || x1 > box.x + box.width || y1 > box.y + box.height)) {
+      fail("arrange", `${where} arrangement ${g + 1}: its parts (${size}) don't fit inside "${group.in}" (${Math.round(box.width)}×${Math.round(box.height)}px); shrink them, lower \`gap\`, or enlarge the container`);
+    }
+    if (x0 < 0 || y0 < 0 || x1 > SAFE_AREA.width || y1 > SAFE_AREA.height) {
+      fail("arrange", `${where} arrangement ${g + 1}: its parts (${size}) run off the ${SAFE_AREA.width}×${SAFE_AREA.height} canvas; move \`at\`, lower \`gap\` or shrink the parts`);
+    }
+  }
+};
+
 // Drawn parts: labels need a place on the canvas, and moves must name a drawn part (rotating needs a pivot).
 const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void) => {
   const where = `scene "${scene.id}"`;
@@ -68,7 +111,9 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
       fail("illustration", `${where}: drawing.from "${drawing.from}" must name an earlier illustration scene`);
     }
   }
-  const parts = drawingOf(scenes, scene).parts;
+  const { parts, base } = drawingOf(scenes, scene);
+  if (scene.primitive === "illustration") checkArrange(scene.id, scene.parts, scene.arrange, fail);
+  else if (drawing?.parts) checkArrange(scene.id, drawing.parts, drawing.arrange, fail);
   // Reused parts were checked in their own scene; only this scene's parts get the label and grid checks.
   const own = new Set(scene.primitive === "illustration" ? scene.parts : (drawing?.parts ?? []));
   const seen = new Set<string>();
@@ -97,7 +142,8 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
     if (part.label && !part.labelAt) fail("illustration", `${at} has a label but no labelAt to place it`);
     if (part.labelAt) {
       const [x, y] = part.labelAt;
-      if (x < 0 || y < 0 || x > SAFE_AREA.width || y > SAFE_AREA.height) {
+      const [lx, ly] = [x + (base[part.id]?.x ?? 0), y + (base[part.id]?.y ?? 0)]; // an arranged part's label moves with it
+      if (lx < 0 || ly < 0 || lx > SAFE_AREA.width || ly > SAFE_AREA.height) {
         fail("illustration", `${at}: labelAt [${x}, ${y}] is off the ${SAFE_AREA.width}×${SAFE_AREA.height} canvas`);
       }
       // A label sitting in its own part's shape must fit, or its backing covers the outline.

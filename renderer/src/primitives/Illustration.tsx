@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
-import { SAFE_AREA, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
-import { HOME, enter, expandSteps, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { SAFE_AREA, arrowHead, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
+import { HOME, drawingOf, enter, expandSteps, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { tokenize } from "../syntax.ts";
@@ -113,7 +113,7 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 // (representational animation, Höffler & Leutner 2007).
 // `base` is where reused parts start and `hidden` which of them start hidden: an earlier scene's drawing as it
 // ended (drawingOf in motion.ts).
-export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[] }> = ({ parts, beats: written, base = {}, hidden = [] }) => {
+export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[]; arrows?: [string, string][] }> = ({ parts, beats: written, base = {}, hidden = [], arrows = [] }) => {
   const beats = expandSteps(written);
   const frame = useCurrentFrame();
   const { focus, readable, since } = useHighlight(beats);
@@ -149,6 +149,34 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
               ) : part.shapes.map((shape, i) => (
                 <g key={i} {...geo(shape, part.id, pad)}><ShapeEl shape={shape} ink={halo} paint={halo} grow={pad} /></g>
               ))}
+            </g>
+          );
+        })}
+        {/* An arrangement's arrows (ADR 0007): straight from box edge to box edge, shown while both ends are, under the parts. */}
+        {arrows.map(([from, to]) => {
+          const ends = [from, to].map((id) => {
+            const part = parts.find((p) => p.id === id);
+            const box = part && tileBox(part.shapes, thingBox);
+            const pose = poseOf(id);
+            return box && { cx: box.x + box.width / 2 + pose.x, cy: box.y + box.height / 2 + pose.y, hw: box.width / 2, hh: box.height / 2 };
+          });
+          const [a, b] = ends;
+          if (!a || !b) return null;
+          const [dx, dy] = [b.cx - a.cx, b.cy - a.cy];
+          const length = Math.hypot(dx, dy);
+          // Where the centre line leaves each box (plus a 12px gap), as a fraction of the way from a to b.
+          const exit = (e: typeof a) => Math.min(dx ? e.hw / Math.abs(dx) : Infinity, dy ? e.hh / Math.abs(dy) : Infinity) + 12 / length;
+          const [t0, t1] = [exit(a), 1 - exit(b)];
+          if (!(length > 0) || t1 <= t0) return null;
+          const angle = Math.atan2(dy, dx);
+          const [x1, y1, x2, y2] = [a.cx + dx * t0, a.cy + dy * t0, a.cx + dx * t1, a.cy + dy * t1];
+          // Shown while both ends are, and faded only when both ends are (an arrow into the highlighted part stays readable).
+          const shown = Math.min(opacity(from), opacity(to)) * (theme.fade + (1 - theme.fade) * Math.max(readable(from), readable(to)));
+          return (
+            <g key={`${from}>${to}`} opacity={shown}>
+              <line data-geo="arrow" data-geo-id={`${from}>${to}`} x1={x1} y1={y1} x2={x2 - 10 * Math.cos(angle)} y2={y2 - 10 * Math.sin(angle)}
+                stroke={theme.line} strokeWidth={5} strokeLinecap="round" />
+              <polygon points={arrowHead(x2, y2, angle)} fill={theme.line} />
             </g>
           );
         })}
@@ -196,4 +224,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   );
 };
 
-export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) => <Canvas parts={scene.parts} beats={scene.beats} />;
+export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) => {
+  const { base, arrows } = drawingOf([scene], scene);
+  return <Canvas parts={scene.parts} beats={scene.beats} base={base} arrows={arrows} />;
+};

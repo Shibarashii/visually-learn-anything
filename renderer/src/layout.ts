@@ -1,6 +1,6 @@
 // Left-to-right diagram layout for 3–7 node explainers. Pure so it can be unit tested.
 import { theme } from "./theme.ts";
-import type { Shape } from "./storyboard.ts";
+import type { Arrangement, Shape } from "./storyboard.ts";
 export type Box = { x: number; y: number; width: number; height: number };
 
 // Remotion's video-layout guidance (80px sides, 100px top/bottom at 1080 wide), widened for 1920×1080.
@@ -345,4 +345,46 @@ export const tileBox = (shapes: Shape[], thingBox: (name: string) => [number, nu
   if (!xs.length) return undefined;
   const [x, y] = [Math.min(...xs), Math.min(...ys)];
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+};
+
+// Renderer-owned layout in drawings (ADR 0007): the offset that moves each arranged part's box onto its slot.
+// Arrangements apply in order, so a group can sit inside a container that an earlier arrangement placed.
+// A part with no solid shapes has no box and is left where it is (the validator rejects it).
+export const ARRANGE_GAP = 40;
+export const arrangeParts = (
+  parts: { id: string; shapes: Shape[] }[], arrange: Arrangement[], thingBox: (name: string) => [number, number] | undefined,
+): Record<string, { x: number; y: number }> => {
+  const offsets: Record<string, { x: number; y: number }> = {};
+  const boxOf = (id: string): Box | undefined => {
+    const part = parts.find((p) => p.id === id);
+    const box = part && tileBox(part.shapes, thingBox);
+    const o = offsets[id] ?? { x: 0, y: 0 };
+    return box && { ...box, x: box.x + o.x, y: box.y + o.y };
+  };
+  for (const group of arrange) {
+    const container = group.in === undefined ? undefined : boxOf(group.in);
+    const [cx, cy] = container ? [container.x + container.width / 2, container.y + container.height / 2] : (group.at ?? [NaN, NaN]);
+    if (Number.isNaN(cx)) continue;
+    const items = group.parts.map((id) => ({ id, box: boxOf(id) })).filter((i): i is { id: string; box: Box } => i.box !== undefined);
+    const gap = group.gap ?? ARRANGE_GAP;
+    const along = group.as === "column" ? "height" : "width";
+    const total = items.reduce((sum, i) => sum + i.box[along], 0) + gap * (items.length - 1);
+    let cursor = -total / 2;
+    // A ring's radius is the one whose circumference holds every item (its larger side) plus a gap after each.
+    const radius = items.reduce((sum, i) => sum + Math.max(i.box.width, i.box.height) + gap, 0) / (2 * Math.PI);
+    items.forEach(({ id, box }, k) => {
+      let [x, y] = [cx, cy];
+      if (group.as === "ring") {
+        const angle = -Math.PI / 2 + (2 * Math.PI * k) / items.length;
+        [x, y] = [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+      } else {
+        const centre = cursor + box[along] / 2;
+        cursor += box[along] + gap;
+        if (along === "width") x += centre; else y += centre;
+      }
+      const o = offsets[id] ?? { x: 0, y: 0 };
+      offsets[id] = { x: o.x + x - (box.x + box.width / 2), y: o.y + y - (box.y + box.height / 2) };
+    });
+  }
+  return offsets;
 };

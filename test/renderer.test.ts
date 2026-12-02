@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -439,7 +439,7 @@ test("drawingOf brings back an earlier drawing as it ended, plus the scene's own
   const { parts, base } = drawingOf([drawn, prompt] as any, prompt as any);
   assert.deepEqual(parts.map((p) => p.id), ["a", "b", "c"]);
   assert.deepEqual(base, { a: { x: 100, y: 50, rotate: 0 }, b: { x: 5, y: 0, rotate: 0 } });
-  assert.deepEqual(drawingOf([drawn] as any, drawn as any).base, {}, "an illustration starts from its own drawn positions");
+  assert.deepEqual(drawingOf([drawn] as any, drawn as any).base, {}, "an illustration without `arrange` starts from its own drawn positions");
 });
 
 test("expandSteps spreads a beat's steps evenly across its narration and keeps the total length", () => {
@@ -540,4 +540,48 @@ test("text block: sized from its longest line and line count, and the highlight 
   assert.equal(block.height, 2 * 1.5 * 36 + 2 * 0.6 * 36);
   assert.deepEqual(tileBox([{ shape: "text", x: 100, y: 50, text: "AUG", size: 48 }], () => undefined),
     { x: 100, y: 50, width: 3 * 0.6 * 48 + 2 * 0.6 * 48, height: 1.5 * 48 + 2 * 0.6 * 48 });
+});
+
+test("arrange: a row centres each part's box on its slot, in order, `gap` apart", () => {
+  const parts = [
+    { id: "a", shapes: [{ shape: "rect", x: 900, y: 700, width: 100, height: 50 }] },
+    { id: "b", shapes: [{ shape: "rect", x: 0, y: 0, width: 200, height: 50 }] },
+  ] as const;
+  // Total width 100 + 40 + 200 = 340, centred on x = 500 (330 to 670): a's centre at 380, b's at 570.
+  assert.deepEqual(arrangeParts(parts as any, [{ parts: ["a", "b"], at: [500, 300] }], () => undefined),
+    { a: { x: 380 - 950, y: 300 - 725 }, b: { x: 570 - 100, y: 300 - 25 } });
+});
+
+test("arrange: `in` centres the group in a container part's box; a ring keeps its items equally far from the centre", () => {
+  const square = (id: string) => ({ id, shapes: [{ shape: "rect", x: 0, y: 0, width: 60, height: 60 }] });
+  const cell = { id: "cell", shapes: [{ shape: "ellipse", cx: 800, cy: 400, rx: 500, ry: 300 }] };
+  const column = arrangeParts([cell, square("n")] as any, [{ parts: ["n"], in: "cell" }], () => undefined);
+  assert.deepEqual(column.n, { x: 770, y: 370 }, "a single item sits at the container's centre");
+  const ring = arrangeParts(["a", "b", "c", "d"].map(square) as any, [{ parts: ["a", "b", "c", "d"], as: "ring", at: [500, 500] }], () => undefined);
+  const radii = Object.values(ring).map((o) => Math.round(Math.hypot(o.x + 30 - 500, o.y + 30 - 500)));
+  assert.ok(radii.every((r) => r === radii[0] && r > 0), `equal radii: ${radii}`);
+  assert.ok(Math.abs(ring.a.x + 30 - 500) < 1e-9 && ring.a.y + 30 < 500, "the first item sits at the top");
+});
+
+test("drawingOf: an illustration's arranged parts start at their slots, with their arrows, and a reused drawing keeps them", () => {
+  const rect = { shape: "rect", x: 0, y: 0, width: 10, height: 10 } as const;
+  const drawn = { id: "d", role: "demonstration", primitive: "illustration", parts: [{ id: "a", shapes: [rect] }, { id: "b", shapes: [rect] }],
+    arrange: [{ parts: ["a", "b"], at: [100, 100], gap: 20, arrows: true }],
+    beats: [{ narration: "x", move: { a: { y: 50 } } }] } as const;
+  const own = drawingOf([drawn] as any, drawn as any);
+  assert.deepEqual(own.base, { a: { x: 80, y: 95, rotate: 0 }, b: { x: 110, y: 95, rotate: 0 } });
+  assert.deepEqual(own.arrows, [["a", "b"]]);
+  const prompt = { id: "p", role: "application", primitive: "prompt", question: "q", answer: "a", drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
+  const reused = drawingOf([drawn, prompt] as any, prompt as any);
+  assert.deepEqual(reused.base.a, { x: 80, y: 145, rotate: 0 });
+  assert.deepEqual(reused.arrows, [["a", "b"]]);
+});
+
+test("drawingOf: a scene's own drawing can arrange its parts, with arrows", () => {
+  const rect = { shape: "rect", x: 0, y: 0, width: 10, height: 10 } as const;
+  const hook = { id: "h", role: "hook", primitive: "title", title: "t", beats: [{ narration: "z" }],
+    drawing: { parts: [{ id: "a", shapes: [rect] }, { id: "b", shapes: [rect] }], arrange: [{ parts: ["a", "b"], at: [100, 100], gap: 20, arrows: true }] } } as const;
+  const { base, arrows } = drawingOf([hook] as any, hook as any);
+  assert.deepEqual(base, { a: { x: 80, y: 95, rotate: 0 }, b: { x: 110, y: 95, rotate: 0 } });
+  assert.deepEqual(arrows, [["a", "b"]]);
 });

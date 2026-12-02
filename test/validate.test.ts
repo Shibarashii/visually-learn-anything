@@ -596,3 +596,22 @@ test("text blocks: verbatim text sits in drawings, but must fit the canvas and s
   pump.parts.at(-1).shapes[0] = { shape: "text", x: 0, y: 0, text: "AUG", size: 16 };
   assert.match(errorsFor(board, "illustration")[0], /under 24px/);
 });
+
+test("arrange: parts placed by the renderer pass; unknown ids, a part in two groups and a group too big for its container fail", () => {
+  const board = withPump();
+  const pump = scene(board, "mechanism");
+  const bead = (id: string) => ({ id, color: "green", shapes: [{ shape: "circle", cx: 0, cy: 0, r: 30, fill: "fill" }] });
+  pump.parts.push(bead("b1"), bead("b2"), bead("b3"));
+  pump.arrange = [{ parts: ["b1", "b2", "b3"], at: [1200, 300], arrows: true }];
+  assert.deepEqual(validate(board), []);
+  pump.arrange = [{ parts: ["b1", "b9"], at: [1200, 300] }, { parts: ["b1", "b2"], at: [1200, 500] }];
+  const errors = errorsFor(board, "arrange");
+  assert.ok(errors.some((e) => /"b9", which is not a part/.test(e)), errors.join("\n"));
+  assert.ok(errors.some((e) => /"b1" is in two arrangements/.test(e)), errors.join("\n"));
+  pump.arrange = [{ parts: ["b1", "b2", "b3"], in: "piston" }];
+  assert.match(errorsFor(board, "arrange")[0], /don't fit inside "piston"/);
+  pump.arrange = [{ parts: ["b1", "b2", "b3"], at: [1580, 300] }];
+  assert.match(errorsFor(board, "arrange")[0], /off the 1600×880 canvas/);
+  pump.arrange = [{ parts: ["b1", "b2"] }];
+  assert.match(errorsFor(board, "arrange")[0], /needs `in` .* or `at`/);
+});

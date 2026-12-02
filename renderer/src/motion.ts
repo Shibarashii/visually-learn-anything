@@ -1,5 +1,7 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
-import { FPS, beatAt, beatFrames, beatSeconds, type Beat, type Part, type Scene } from "./storyboard.ts";
+import { kit } from "./kit.ts";
+import { arrangeParts } from "./layout.ts";
+import { FPS, beatAt, beatFrames, beatSeconds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -108,17 +110,31 @@ export const expandSteps = (beats: Beat[]): Beat[] =>
 // The parts a scene draws, and where each starts. An illustration starts from its own drawn positions. A scene
 // with a `drawing` brings back its `from` scene's parts as that scene ended (build the picture up and keep it),
 // then adds its own parts. Its beats move parts on from there; parts hidden by the end stay hidden.
-export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base: Record<string, Pose>; hidden: string[] } => {
-  if (scene.primitive === "illustration") return { parts: scene.parts, base: {}, hidden: [] };
+// An illustration's `arrange` (ADR 0007) sets where its arranged parts start, and which pairs an arrow joins.
+// A scene's `drawing` may arrange its own parts the same way.
+type Arranged = { parts: Part[]; arrange?: Arrangement[] };
+const arranged = (scene: Arranged | undefined): Record<string, Pose> => {
+  const offsets = arrangeParts(scene?.parts ?? [], scene?.arrange ?? [], (name) => kit.get(name)?.box);
+  return Object.fromEntries(Object.entries(offsets).map(([id, o]) => [id, { ...o, rotate: 0 }]));
+};
+const arrowsOf = (scene: { arrange?: Arrangement[] } | undefined): [string, string][] =>
+  (scene?.arrange ?? []).filter((g) => g.arrows).flatMap((g) => g.parts.slice(1).map((to, i): [string, string] => [g.parts[i], to]));
+export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base: Record<string, Pose>; hidden: string[]; arrows: [string, string][] } => {
+  if (scene.primitive === "illustration") return { parts: scene.parts, base: arranged(scene), hidden: [], arrows: arrowsOf(scene) };
   const drawing = "drawing" in scene ? scene.drawing : undefined;
   const from = scenes.find((s) => s.id === drawing?.from);
   const reused = from?.primitive === "illustration" ? from : undefined;
   const ended = reused ? expandSteps(reused.beats) : [];
   const shown = shownAfter(ended);
+  const own = drawing?.parts ? arranged({ parts: drawing.parts, arrange: drawing.arrange }) : {};
+  const start = { ...(reused ? arranged(reused) : {}), ...own };
+  const end = reused ? posesAt(ended, ended.length - 1) : {};
+  const add = (a: Pose = HOME, b: Pose = HOME): Pose => ({ x: a.x + b.x, y: a.y + b.y, rotate: a.rotate + b.rotate });
   return {
     parts: [...(reused?.parts ?? []), ...(drawing?.parts ?? [])],
-    base: reused ? posesAt(ended, ended.length - 1) : {},
+    base: Object.fromEntries([...new Set([...Object.keys(start), ...Object.keys(end)])].map((id) => [id, add(start[id], end[id])])),
     hidden: (reused?.parts ?? []).map((p) => p.id).filter((id) => !shown(id, ended.length - 1)),
+    arrows: [...arrowsOf(reused), ...arrowsOf(drawing)],
   };
 };
 

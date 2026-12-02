@@ -72,12 +72,19 @@ export const Shape = z.discriminatedUnion("shape", [
   z.object({ shape: z.literal("path"), d: z.string().regex(/^\s*[Mm][\sMmLlHhVvCcSsQqTtAaZz\d,.eE+-]*$/, "use only SVG path commands and numbers"), ...paint }),
 ]);
 const xy = z.tuple([n, n]);
+// Renderer-owned layout (ADR 0007): parts named in order are placed in a row, column or ring, centred in the `in`
+// part's box or around `at`, `gap` apart. Each part is drawn in its own coordinates and moved there, label and all.
+// `arrows` joins each item to the next (a chain or sequence).
+export const Arrangement = z.object({
+  parts: z.array(id).min(1), as: z.enum(["row", "column", "ring"]).optional(), in: id.optional(), at: z.tuple([z.number(), z.number()]).optional(),
+  gap: z.number().nonnegative().optional(), arrows: z.boolean().optional(),
+});
 export const Part = z.object({ id, color: Hue.optional(), label: text.optional(), labelAt: xy.optional(), pivot: xy.optional(), shapes: z.array(Shape).min(1) });
 
 // Never leave the picture (SPEC "One example, told well"): a hook, prompt, recap or quiz can keep a drawing on
 // screen. `from` brings back an earlier illustration scene's parts as they ended; `parts` adds new ones (an answer
 // drawn onto the picture). Beats' show, move and highlight work on both. The scene's text moves to a top band.
-const Drawing = z.object({ from: id.optional(), parts: z.array(Part).optional() })
+const Drawing = z.object({ from: id.optional(), parts: z.array(Part).optional(), arrange: z.array(Arrangement).optional() })
   .refine((d) => d.from !== undefined || (d.parts?.length ?? 0) > 0, "a drawing needs `from` or `parts`");
 const drawing = { drawing: Drawing.optional() };
 
@@ -91,7 +98,7 @@ export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("prompt"), question: text, answer: text, ...drawing }),
   z.object({ ...scene, primitive: z.literal("quiz"), items: z.array(z.object({ question: text, answer: text })).min(1), ...drawing }),
   z.object({ ...scene, primitive: z.literal("recap"), points: z.array(text).min(1).max(4), ...drawing }),
-  z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1) }),
+  z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1), arrange: z.array(Arrangement).optional() }),
   z.object({ ...scene, primitive: z.literal("cycle"), nodes: z.array(labelled).min(3).max(6) }),
   z.object({ ...scene, primitive: z.literal("stack"), layers: z.array(labelled).min(2).max(6) }),
   // Numbers are facts: every beat of a chart scene cites a source (validator).
@@ -119,6 +126,7 @@ export const Storyboard = z.object({
 export type Beat = z.infer<typeof Beat>;
 export type Shape = z.infer<typeof Shape>;
 export type Part = z.infer<typeof Part>;
+export type Arrangement = z.infer<typeof Arrangement>;
 export type Paint = z.infer<typeof Paint>;
 export type Hue = z.infer<typeof Hue>;
 export type Scene = z.infer<typeof Scene>;
