@@ -1,4 +1,9 @@
-# Visually Learn Anything
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup-dark.svg">
+    <img src="docs/brand/lockup.svg" alt="Visually Learn Anything" width="410">
+  </picture>
+</h1>
 
 A Claude Code plugin that turns "how does X work?" into a short narrated explainer video. You get an MP4, closed captions (`video.srt`) and a list of the sources it was built from.
 
