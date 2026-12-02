@@ -1,6 +1,6 @@
 # A visual vocabulary that works in any domain
 
-Idea one-pager, 2026-12-02. Status: proposed, not planned yet.
+Idea one-pager, 2026-12-02. Status: planned as Phase 8 (T20a–e).
 
 ## Problem statement
 

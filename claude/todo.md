@@ -461,3 +461,41 @@ Goal: halve a run's tokens without letting more bugs through. Idea and prior art
   - Acceptance: total review tokens are at most half the baseline's ~530k.
   - Size: S · Depends on: T19a, T19c
   - Done 2026-12-01: the critic got 46 half-res frames instead of 99. **Opus** caught 5/5 FAILs with identical rulings and 6/7 issues (missed only "hook too small", a renderer finding) in 119k tokens, against 250k. **Sonnet** caught 3/5 and 4/7 in 118k: it ruled the two brief mid-move overlaps PASS and missed the heat cutting across the loop, the open "closed loop" and the heat already above the head. The Sonnet mute test on 33 half-res `-end` frames caught 3/3 (flow direction, valve cooling, sweat to fridge) in 99k, against 160k. Decision: the critic stays on the session's model and the mute test runs on Sonnet. Sonnet costs the same tokens on the same images, so it lowers price, not tokens. Critic round 1 plus the mute test went from 410k to 218k (47% fewer). Round 2, now limited to changed beats ± 1, wasn't measured, so the whole-run figure is an estimate of about half. Recorded in SPEC, ADR 0006 and the one-pager.
+
+## Phase 8: A visual vocabulary for any domain (added 2026-12-02)
+
+Goal: drawings that look deliberate in any field, not only programming, built from renderer pieces for kinds of structure (chains, groups, trees, text-like objects) that lay themselves out, instead of hand-placed coordinates or domain kits. Idea, prior art and "Not doing": [ideas/visual-vocabulary.md](ideas/visual-vocabulary.md). A cross-domain test bank decides what gets built and checks it didn't overfit.
+
+- [ ] **T20a: Cross-domain test bank and baseline**
+  - Description: fix 10 topics, one per field, each picked to stress a different structure. Run each through the skill up to lint (research, storyboard, validate, stills at `--scale=0.5`, lint), with no critic, mute test or TTS. While authoring, log every place the vocabulary forced a workaround (code drawn as a grid, a container faked with a rect, a tree hand-placed). Sort every failure into placement, missing structure, missing object or meaning.
+  - Topics (learner "Some", goal "Gist"): cell makes a protein (biology), rainbow forms (physics), printing press spread (history), inflation (economics), bread rises (cooking), a bill becomes law in the US (civics), volcano erupts (earth science), git branches (computer science), soap removes grease (chemistry), vaccines train immunity (medicine).
+  - Acceptance: `claude/test-bank.md` lists the topics and a baseline table: per topic, lint flag count, workarounds, and failures by category. It names the structures the most topics needed.
+  - Files: `claude/test-bank.md`; runs in `vla-out/bank/<slug>/` (gitignored)
+  - Size: M (about 10 storyboards; no ElevenLabs cost)
+
+- [ ] **T20b: Text-block shape inside drawings** *(schema change: ask before starting)*
+  - Description: a drawing shape that shows a few lines of verbatim text in the `code` primitive's look (surface panel, JetBrains Mono, syntax tint from `syntax.ts` for code), placed by its top-left and sized from its text, so it moves, shows and highlights with its part like any shape. Settle the open question first: plain text and code as one shape with a `kind`, or code only.
+  - Acceptance: the validator fails text that doesn't fit the safe area; lint measures the block; the compilers storyboard redrawn with it shows a code block, not a grid; any bank topic that logged a text workaround is redrawn too.
+  - Verify: `node --test`; stills of the compilers hook and compile scenes.
+  - Files: `renderer/src/storyboard.ts`, `renderer/src/primitives/Illustration.tsx`, `renderer/src/layout.ts`, `scripts/validate.ts`, tests, `claude/SPEC.md` (schema note), `skills/visually-learn/SKILL.md` (one line on when to use it)
+  - Size: M · Depends on: T20a (confirms the need)
+
+- [ ] **T20c: Decide how drawings get renderer-owned layout (ADR 0007)**
+  - Description: from the T20a failures, design the smallest way for a drawing to say what goes where while the renderer picks the coordinates: a `sequence` (things in a row with arrows) and a container (a group that holds and lays out its children). Compare a new shape inside drawings with a layout field on parts. Check ALGOGEN's and EcoVid's layout templates first, and what Remotion or an installed package already gives (no new dependency without asking).
+  - Acceptance: ADR 0007 with the options and the choice; a SPEC schema note; the user approves before T20d.
+  - Files: `claude/adr/0007-*.md`, `claude/SPEC.md`
+  - Size: S · Depends on: T20a
+
+- [ ] **T20d: Build renderer-owned layout**
+  - Description: implement T20c's choice: layout in `layout.ts`, drawing in `Illustration.tsx`, checks in the validator, and the skill told to prefer it over hand placement.
+  - Acceptance: at least two bank topics from different fields use it, and their lint flags drop.
+  - Verify: `node --test`; stills and lint on those topics.
+  - Size: M · Depends on: T20c
+
+- [ ] **T20e: Rerun the bank and choose what's next**
+  - Description: rerun the T20a topics with T20b and T20d in place; compare against the baseline, per topic and per category. A piece that helped one field and hurt another is a finding.
+  - Acceptance: the `claude/test-bank.md` table has a second column of results; the next pieces (`tree`, timeline, the Tabler icon set) are ranked by how many topics need them, each as a proposed task.
+  - Size: S · Depends on: T20b, T20d
+
+### Checkpoint F
+- [ ] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science.
