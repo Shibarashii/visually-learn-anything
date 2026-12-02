@@ -127,6 +127,7 @@ Validation and stills let layout bugs through: the DNS run had crowded labels, s
    - `halo-crowds`: a highlight glow reaches into a neighbouring part or label (a part laid on a container may glow past its edge);
    - `off-canvas`: a part or label leaves the safe area;
    - `text-overflow`: a label centred on its own part is bigger than it; `word-break`: a word is split across two lines;
+   - `arrow-through-part`: a flow-diagram arrow runs through a box it doesn't join (each arrow segment is measured as its own line);
    - `remnant`: a part moved somewhere and then left there, unnamed, for 2 or more beats to the end of its scene (OmniManim's term).
    A problem that lasts is reported once per scene. Tuned on the DNS, LLM, RAG, CNN and hello runs (T15d).
 4. **Critic.** A fresh subagent gets every beat's sampled frames, that beat's narration, highlight and on-screen text, and the lint flags. It rules each flag FAIL, PASS or INTENTIONAL (a message meant to cover a server), and adds what geometry can't measure: empty or faint marks, small drawings on an empty canvas, unreadable text, and a picture or highlight that contradicts the narration or the beat before. Output is JSON in Code2Video's shape, plus the rulings: `{ "has_issues", "flags": [{ "flag", "ruling" }], "issues": [{ "beat", "part", "problem", "fix" }] }`. The brief is `skills/visually-learn/references/critic.md`. The mute test stays as it is: it checks a different thing (the pictures alone teach).

@@ -9,8 +9,9 @@ export const GEOMETRY = process.env.REMOTION_GEOMETRY === "1";
 
 // Primitives tag what they draw: `data-geo="part|stroke|halo|label"`, `data-geo-id` (the storyboard id) and
 // `data-geo-pad`, how far ink reaches past the element's box (getBoundingClientRect leaves SVG strokes out).
-// Labels also carry `broken`: a word in them is split across two lines.
-export type GeoBox = { kind: string; id: string; x: number; y: number; width: number; height: number; opacity: number; broken?: boolean };
+// Labels also carry `broken`: a word in them is split across two lines. Arrows (`data-geo="arrow"`, id `from>to`) are
+// one straight segment each: its box's diagonal, rising (bottom-left to top-right) when `data-geo-rising` is set.
+export type GeoBox = { kind: string; id: string; x: number; y: number; width: number; height: number; opacity: number; broken?: boolean; rising?: boolean };
 
 // Whether any word of the element's text sits on more than one line: a Range over the word gets one rect per line.
 const splitsAWord = (el: Element) => {
@@ -41,6 +42,7 @@ const measure = (): GeoBox[] => {
     const round = (n: number) => Math.round(n);
     return [{
       ...(el.dataset.geo === "label" ? { broken: splitsAWord(el) } : {}),
+      ...(el.dataset.geoRising ? { rising: true } : {}),
       kind: el.dataset.geo!, id: el.dataset.geoId!, opacity: Math.round(opacity * 100) / 100,
       x: round(r.x - root.x - pad), y: round(r.y - root.y - pad), width: round(r.width + 2 * pad), height: round(r.height + 2 * pad),
     }];

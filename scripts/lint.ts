@@ -4,7 +4,7 @@
 // Usage: node scripts/lint.ts <storyboard.json> <frames-dir>   (the folder stills.ts wrote) → exit 1 with flags
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { SAFE_AREA } from "../renderer/src/layout.ts";
+import { SAFE_AREA, crosses } from "../renderer/src/layout.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 import type { GeoBox } from "../renderer/src/geometry.tsx";
 
@@ -60,6 +60,16 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
   for (const label of labels) {
     const own = parts.find((p) => p.id === label.id && centreIn(label, p));
     if (own && !contains(own, label)) flag("text-overflow", [label.id], `label "${label.id}" is wider or taller than its part`);
+  }
+  // A flow arrow drawn through a box it doesn't join reads as passing through that step.
+  for (const arrow of of("arrow")) {
+    const ends = arrow.id.split(">");
+    const [y1, y2] = arrow.rising ? [arrow.y + arrow.height, arrow.y] : [arrow.y, arrow.y + arrow.height];
+    for (const part of parts) {
+      if (!ends.includes(part.id) && crosses({ x: arrow.x, y: y1 }, { x: arrow.x + arrow.width, y: y2 }, part, TOUCH)) {
+        flag("arrow-through-part", [arrow.id, part.id], `arrow "${arrow.id}" runs through part "${part.id}"`);
+      }
+    }
   }
   for (const label of labels) {
     if (label.broken) flag("word-break", [label.id], `label "${label.id}" breaks a word across lines`);

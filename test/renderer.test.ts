@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrowBetween, codeFontSize, cycleArc, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textWidth, tokenEdge, tokenPosition, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -120,23 +120,36 @@ test("short diagrams spread out so the token has a visible distance to travel", 
   for (const n of [2, 3, 4]) {
     const nodes = Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: "Retriever" }));
     const { boxes } = layoutFlow(nodes, nodes.slice(1).map((node, i) => [nodes[i].id, node.id] as [string, string]));
-    const { x1, x2 } = arrowBetween(boxes.n0, boxes.n1);
+    const [{ x: x1 }, { x: x2 }] = flowRoute(boxes, "n0", "n1");
     assert.ok(x2 - x1 >= 100, `${n} nodes: the arrow is only ${x2 - x1}px long`);
   }
 });
 
 test("the token starts where the arrow leaves its source and ends at the arrowhead", () => {
-  const from: Box = { x: 0, y: 0, width: 100, height: 50 };
-  const to: Box = { x: 300, y: 0, width: 100, height: 50 };
-  assert.deepEqual(tokenPosition(from, to, 0), { x: 100, y: 25 });
-  assert.deepEqual(tokenPosition(from, to, 1), { x: 300, y: 25 });
-  assert.deepEqual(tokenPosition(from, to, 0.5), { x: 200, y: 25 });
+  const boxes: Record<string, Box> = { a: { x: 0, y: 0, width: 100, height: 50 }, b: { x: 300, y: 0, width: 100, height: 50 } };
+  const route = flowRoute(boxes, "a", "b");
+  assert.deepEqual(pointAlong(route, 0), { x: 100, y: 25 });
+  assert.deepEqual(pointAlong(route, 1), { x: 300, y: 25 });
+  assert.deepEqual(pointAlong(route, 0.5), { x: 200, y: 25 });
 });
 
 test("an arrow runs from the source's edge to the target's edge, not centre to centre", () => {
-  const from: Box = { x: 0, y: 0, width: 100, height: 50 };
-  const to: Box = { x: 300, y: 0, width: 100, height: 50 };
-  assert.deepEqual(arrowBetween(from, to), { x1: 100, y1: 25, x2: 300, y2: 25 });
+  const boxes: Record<string, Box> = { a: { x: 0, y: 0, width: 100, height: 50 }, b: { x: 300, y: 0, width: 100, height: 50 } };
+  assert.deepEqual(flowRoute(boxes, "a", "b"), [{ x: 100, y: 25 }, { x: 300, y: 25 }]);
+});
+
+test("an arrow that skips a column goes around the box in between, not through it", () => {
+  // bill-to-law's desk scene: "override" sits in the column between "wait" and "law", on their row.
+  const ids = ["desk", "sign", "wait", "veto", "override", "law"];
+  const edges: [string, string][] = [["desk", "sign"], ["desk", "wait"], ["desk", "veto"], ["veto", "override"], ["sign", "law"], ["wait", "law"], ["override", "law"]];
+  const { boxes } = layoutFlow(ids.map((id) => ({ id, label: id })), edges);
+  for (const [from, to] of edges) {
+    const route = flowRoute(boxes, from, to);
+    for (const id of ids.filter((id) => id !== from && id !== to)) {
+      route.slice(1).forEach((q, i) => assert.ok(!crosses(route[i], q, boxes[id]), `${from} → ${to} runs through ${id}`));
+    }
+  }
+  assert.ok(flowRoute(boxes, "wait", "law").length > 2, "wait → law bends");
 });
 
 test("beatAt switches beats exactly on the boundary frame", () => {

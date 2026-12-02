@@ -130,3 +130,18 @@ test("a part hidden on a step of the beat that last moved it is not a remnant", 
   } as any;
   assert.deepEqual(remnants(board), []);
 });
+
+test("an arrow crossing a box it doesn't join is flagged; one touching its own ends is not", () => {
+  // Measured arrow segments are boxes; `rising` says which diagonal is the line (geometry.tsx).
+  const arrow = (id: string, x: number, y: number, width: number, height: number, rising = false) => ({ ...box("arrow", id, x, y, width, height), rising });
+  const flags = lintFrames([frame("desk-3-end",
+    box("part", "wait", 400, 500, 200, 100), box("part", "override", 800, 500, 200, 100), box("part", "law", 1200, 500, 200, 100),
+    arrow("wait>law", 600, 550, 600, 0),
+    // Its bounding box covers "override", but the line runs up the other diagonal, clear of it.
+    box("part", "sign", 400, 100, 200, 100), arrow("sign>law", 600, 150, 600, 400), box("part", "corner", 600, 450, 100, 100))]);
+  assert.deepEqual(rules(flags), ["arrow-through-part"]);
+  assert.deepEqual(flags[0].ids, ["wait>law", "override"]);
+  const clear = lintFrames([frame("desk-3-end", box("part", "a", 200, 500, 200, 100), box("part", "b", 1000, 100, 200, 100),
+    box("part", "c", 500, 100, 200, 100), arrow("a>b", 400, 150, 600, 400, true))]);
+  assert.deepEqual(clear, []);
+});
