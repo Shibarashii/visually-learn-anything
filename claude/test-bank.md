@@ -249,3 +249,25 @@ Method: the same storyboards, not re-authored, linted with the code before T22b 
 - **Stills:** after the fixes, no label reads as naming the wrong part. One slid across its part while switching sides (bread's dough); labels now fade out and in when they change slot.
 - **Left:** vaccines' "Real virus" sits on the antibodies, which are drawn on top of the virus (part placement, not labels). An outline-only shape (moon's orbit ring) is treated as a solid box by placement and lint alike, so a label near the ring is pushed further out than it needs to be; a follow-up if it recurs.
 
+## Checkpoint F rescore (2026-12-02, after T22)
+
+The same counting as the Checkpoint F check, on the current bank (T22 placed labels; storyboards unchanged), from a fresh look at the stills. Missing structure is unchanged by T22.
+
+| Slug | Field | Placement (baseline → F check → now) | Missing structure (baseline → now) | P + MS (baseline → now) | What changed |
+|---|---|---|---|---|---|
+| `protein` | Biology | 2 → 2 → 1 | 2 → 1 | 4 → 2 | "mRNA" no longer caught by the ribosome art; the art still covers the strand |
+| `rainbow` | Physics | 2 → 2 → 0 | 2 → 2 | 4 → 2 | "Red" and "42°" no longer overlap; "You" back on the canvas |
+| `printing-press` | History | 1 → 1 → 1 | 2 → 1 | 3 → 2 | the halo now crowds "20 million copies" instead of "Mainz" |
+| `inflation` | Economics | 1 → 1 → 1 | 3 → 2 | 4 → 3 | scattered groups (not labels) |
+| `bread` | Cooking | 2 → 2 → 1 | 2 → 1 | 4 → 2 | the grown dough's label stays on the canvas; a leader line still misses the circle |
+| `bill-to-law` | Civics | 1 → 0 → 0 | 1 → 1 | 2 → 1 | — |
+| `volcano` | Earth science | 3 → 3 → 3 | 2 → 1 | 5 → 4 | labels now clear the chamber and gas; bubbles still drift outside the cone, lava sits inside it, the ground ends in a box |
+| `git-branches` | Computer science | 0 → 0 → 0 | 2 → 0 | 2 → 0 | — |
+| `soap` | Chemistry | 2 → 2 → 2 | 2 → 2 | 4 → 4 | rinse lines still cross the micelle; left of the canvas empty |
+| `vaccines` | Medicine | 2 → 2 → 2 | 2 → 1 | 4 → 3 | antibodies drawn on the virus; drawing scattered |
+| **Total** | | **16 → 15 → 11** | **20 → 12** | **36 → 23** | |
+
+**Verdict: Checkpoint F is met.** Placement and missing structure together are down 36% (36 → 23), in 9 of 10 fields; only chemistry (soap) didn't move. Placement alone is now down too (16 → 11), in 4 fields (biology, physics, cooking, civics).
+
+**What's left is placement of parts, not labels:** art covering another part (protein, vaccines), groups scattered over a mostly empty canvas (inflation, soap, vaccines), and a cross-section's geometry (volcano's lava, bubbles and ground). Rainbow and soap still miss geometry pieces (an angle between rays; a part changing shape).
+
