@@ -81,7 +81,7 @@ export const layoutFlow = (nodes: Labelled[], edges: [string, string][]) => {
   return { boxes, fontSize, iconSize };
 };
 
-// Where the line between two box centres crosses each box's border, so arrows touch the boxes.
+// Where a line from a box's centre heading (dx, dy) crosses its border, so arrows touch the boxes.
 const exitPoint = (box: Box, dx: number, dy: number) => {
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
@@ -93,12 +93,43 @@ const exitPoint = (box: Box, dx: number, dy: number) => {
   return { x: cx + (dx * hh) / Math.abs(dy), y: cy + Math.sign(dy) * hh };
 };
 
-export const arrowBetween = (from: Box, to: Box) => {
-  const dx = to.x + to.width / 2 - (from.x + from.width / 2);
-  const dy = to.y + to.height / 2 - (from.y + from.height / 2);
-  const start = exitPoint(from, dx, dy);
-  const end = exitPoint(to, -dx, -dy);
-  return { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
+type Point = { x: number; y: number };
+
+// Whether the segment p→q passes through the box shrunk by `inset` (negative grows it); touching doesn't count.
+export const crosses = (p: Point, q: Point, box: Box, inset = 0) => {
+  let [t0, t1] = [0, 1];
+  for (const [start, d, lo, hi] of [[p.x, q.x - p.x, box.x, box.x + box.width], [p.y, q.y - p.y, box.y, box.y + box.height]]) {
+    if (d === 0) {
+      if (start <= lo + inset || start >= hi - inset) return false;
+      continue;
+    }
+    const [a, b] = [(lo + inset - start) / d, (hi - inset - start) / d].sort((m, n) => m - n);
+    [t0, t1] = [Math.max(t0, a), Math.min(t1, b)];
+    if (t0 >= t1) return false;
+  }
+  return true;
+};
+
+// A flow arrow as a polyline from the source's edge to the target's edge. Straight, unless the line would run
+// through another box (an edge skipping a column); then it bends over or under each such box, through the row gap.
+// ponytail: one detour per blocking box, not rechecked against that box's neighbours; fine at 3–7 nodes.
+const ROUTE_MARGIN = 12;
+export const flowRoute = (boxes: Record<string, Box>, from: string, to: string): Point[] => {
+  const centre = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  const [a, b] = [centre(boxes[from]), centre(boxes[to])];
+  const blocking = Object.entries(boxes)
+    .filter(([id, box]) => id !== from && id !== to && crosses(a, b, box, -ROUTE_MARGIN))
+    .map(([, box]) => box)
+    .sort((m, n) => (m.x - n.x) * Math.sign(b.x - a.x || 1));
+  const via = blocking.flatMap((box) => {
+    const c = centre(box);
+    const lineY = b.x === a.x ? c.y : a.y + ((b.y - a.y) * (c.x - a.x)) / (b.x - a.x);
+    const y = lineY <= c.y ? box.y - GAP_Y / 2 : box.y + box.height + GAP_Y / 2;
+    const xs = [box.x, box.x + box.width];
+    return (b.x >= a.x ? xs : xs.reverse()).map((x) => ({ x, y }));
+  });
+  const [first, last] = [via[0] ?? b, via.at(-1) ?? a];
+  return [exitPoint(boxes[from], first.x - a.x, first.y - a.y), ...via, exitPoint(boxes[to], last.x - b.x, last.y - b.y)];
 };
 
 // Code panels: the largest monospace size at which every line fits without wrapping, so line numbers
@@ -135,11 +166,6 @@ export const wrapLines = (label: string, fontSize: number, width: number) => {
 // Only forward along an existing arrow; a jump or a backward move shows no token.
 export const tokenEdge = (previous: string | undefined, current: string | undefined, edges: [string, string][]) =>
   (previous !== undefined && previous !== current && edges.find(([from, to]) => from === previous && to === current)) || null;
-
-export const tokenPosition = (from: Box, to: Box, t: number) => {
-  const { x1, y1, x2, y2 } = arrowBetween(from, to);
-  return { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t };
-};
 
 // An arrowhead's three corners for a line ending at (x, y) heading at `angle` radians.
 export const arrowHead = (x: number, y: number, angle: number) => {

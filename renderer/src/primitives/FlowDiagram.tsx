@@ -1,5 +1,5 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
-import { BOX_BORDER, ICON_GAP, LABEL_PADDING, LINE_HEIGHT, PILL_PADDING, arrowBetween, arrowHead, layoutFlow, tokenEdge, tokenPosition, type Box } from "../layout.ts";
+import { BOX_BORDER, ICON_GAP, LABEL_PADDING, LINE_HEIGHT, PILL_PADDING, arrowHead, flowRoute, layoutFlow, pointAlong, tokenEdge, type Box } from "../layout.ts";
 import { SETTLE_FRAMES, enter, settle, useHighlight } from "../motion.ts";
 import type { Hue, Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
@@ -85,7 +85,7 @@ export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
   const { boxes, fontSize, iconSize } = layoutFlow(scene.nodes, scene.edges);
   const { focus, readable, previous, current, since } = useHighlight(scene.beats);
   const edge = tokenEdge(previous, current, scene.edges);
-  const token = edge && boxes[edge[0]] && boxes[edge[1]] ? tokenPosition(boxes[edge[0]], boxes[edge[1]], settle(since)) : null;
+  const token = edge && boxes[edge[0]] && boxes[edge[1]] ? pointAlong(flowRoute(boxes, edge[0], edge[1]), settle(since)) : null;
 
   return (
     <AbsoluteFill style={enter(frame)}>
@@ -96,13 +96,22 @@ export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
       <svg width="100%" height="100%" style={{ position: "absolute" }}>
         {scene.edges.map(([from, to]) => {
           if (!boxes[from] || !boxes[to]) return null;
-          const { x1, y1, x2, y2 } = arrowBetween(boxes[from], boxes[to]);
+          const route = flowRoute(boxes, from, to);
           const color = interpolateColors(focus(to), [0, 1], [theme.line, theme.accent]);
-          const angle = Math.atan2(y2 - y1, x2 - x1);
+          const [p, q] = route.slice(-2);
+          const angle = Math.atan2(q.y - p.y, q.x - p.x);
+          // Back the line off under the arrowhead. Each segment is its own line so lint can measure it (geometry.tsx).
+          const points = [...route.slice(0, -1), { x: q.x - 10 * Math.cos(angle), y: q.y - 10 * Math.sin(angle) }];
           return (
             <g key={`${from}-${to}`}>
-              <line x1={x1} y1={y1} x2={x2 - 10 * Math.cos(angle)} y2={y2 - 10 * Math.sin(angle)} stroke={color} strokeWidth={5} />
-              <polygon points={arrowHead(x2, y2, angle)} fill={color} />
+              {points.slice(1).map((b, i) => {
+                const a = points[i];
+                return (
+                  <line key={i} data-geo="arrow" data-geo-id={`${from}>${to}`} data-geo-rising={(b.y - a.y) * (b.x - a.x) < 0 ? "1" : undefined}
+                    x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={5} strokeLinecap="round" />
+                );
+              })}
+              <polygon points={arrowHead(q.x, q.y, angle)} fill={color} />
             </g>
           );
         })}
