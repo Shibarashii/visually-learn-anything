@@ -59,7 +59,7 @@ Research on diagram structure finds that graphics are built from a small set of 
 
 ## Open questions
 
-- Should the text block take syntax colouring from `syntax.ts` only for code, or a `kind` (code, terminal, plain)?
+- ~~Should the text block take syntax colouring from `syntax.ts` only for code, or a `kind` (code, terminal, plain)?~~ Settled in T20b: one look, no `kind`.
 - How many bank topics give a stable failure count: 10, or more?
 - Does a container replace hand-placed `labelAt` for its children, or only their positions?
 

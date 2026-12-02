@@ -474,12 +474,13 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
   - Size: M (about 10 storyboards; no ElevenLabs cost)
   - Done 2026-12-02: all 10 topics validate and render (1:28–2:07 each). Baseline: 97 lint flags; 58 judged failures: 20 missing structure, 16 placement, 12 meaning, 10 missing object (all science-specific objects, so icons stay last). Top structures, 3 topics each: text inside drawings, growth or shape change, arranged groups; nodes-with-arrows and time, 2 each. Also found: lint doesn't check flow-diagram arrows, and the flow layout draws a column-skipping edge through the box between. Details in `claude/test-bank.md`.
 
-- [ ] **T20b: Text-block shape inside drawings** *(schema change: ask before starting)*
+- [x] **T20b: Text-block shape inside drawings** *(schema change: approved 2026-12-02)*
   - Description: a drawing shape that shows a few lines of verbatim text in the `code` primitive's look (surface panel, JetBrains Mono, syntax tint from `syntax.ts` for code), placed by its top-left and sized from its text, so it moves, shows and highlights with its part like any shape. Settle the open question first: plain text and code as one shape with a `kind`, or code only.
   - Acceptance: the validator fails text that doesn't fit the safe area; lint measures the block; the compilers storyboard redrawn with it shows a code block, not a grid; any bank topic that logged a text workaround is redrawn too.
   - Verify: `node --test`; stills of the compilers hook and compile scenes.
   - Files: `renderer/src/storyboard.ts`, `renderer/src/primitives/Illustration.tsx`, `renderer/src/layout.ts`, `scripts/validate.ts`, tests, `claude/SPEC.md` (schema note), `skills/visually-learn/SKILL.md` (one line on when to use it)
   - Size: M · Depends on: T20a (confirms the need)
+  - Done 2026-12-02: one `text` shape in the code look, no `kind` (a free plain label is a different need: a part with only a label). Redrawn: compilers code, git-branches commands, protein codons. Protein lint flags went from 19 to 8, and the codon strand now shows between the ribosome halves. The inflation free label is still a workaround.
 
 - [ ] **T20c: Decide how drawings get renderer-owned layout (ADR 0007)**
   - Description: from the T20a failures, design the smallest way for a drawing to say what goes where while the renderer picks the coordinates: a `sequence` (things in a row with arrows) and a container (a group that holds and lays out its children). Compare a new shape inside drawings with a layout field on parts. Check ALGOGEN's and EcoVid's layout templates first, and what Remotion or an installed package already gives (no new dependency without asking).
