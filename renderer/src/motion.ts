@@ -1,6 +1,6 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
-import { arrangeParts } from "./layout.ts";
+import { arrangeParts, tileBox } from "./layout.ts";
 import { FPS, beatAt, beatFrames, beatSeconds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
@@ -38,7 +38,8 @@ export const useHighlight = (beats: Beat[]) => {
 
 // Illustration parts: where each moved part sits during a beat. A move sets only the fields it names
 // and holds until a later beat moves that part again; `{ "y": 0 }` sends it home.
-export type Pose = { x: number; y: number; rotate: number };
+// `scale` is left out until a move sets it (1, as drawn).
+export type Pose = { x: number; y: number; rotate: number; scale?: number };
 export const HOME: Pose = { x: 0, y: 0, rotate: 0 };
 export const posesAt = (beats: Beat[], index: number) => {
   const poses: Record<string, Pose> = {};
@@ -80,8 +81,26 @@ export const partOpacity = (beats: Beat[], index: number, since: number, hidden:
   };
 };
 
-export const partTransform = (pose: Pose, pivot: [number, number] | undefined) =>
-  `translate(${pose.x} ${pose.y})` + (pivot && pose.rotate ? ` rotate(${pose.rotate} ${pivot[0]} ${pivot[1]})` : "");
+// `centre` is what a scale grows from: the part's pivot, or its box's centre (partCentre).
+export const partTransform = (pose: Pose, pivot: [number, number] | undefined, centre?: [number, number]) =>
+  `translate(${pose.x} ${pose.y})` + (pivot && pose.rotate ? ` rotate(${pose.rotate} ${pivot[0]} ${pivot[1]})` : "") +
+  (centre && (pose.scale ?? 1) !== 1 ? ` translate(${centre[0]} ${centre[1]}) scale(${pose.scale}) translate(${-centre[0]} ${-centre[1]})` : "");
+export const partCentre = (part: Part): [number, number] | undefined => {
+  if (part.pivot) return part.pivot;
+  const b = tileBox(part.shapes, (name) => kit.get(name)?.box);
+  return b && [b.x + b.width / 2, b.y + b.height / 2];
+};
+// Where a point drawn in a part ends up under its pose's move and scale (a label, an arrow's end).
+export const placed = (pose: Pose, centre: [number, number] | undefined, [x, y]: [number, number]): [number, number] => {
+  const [s, [cx, cy]] = [pose.scale ?? 1, centre ?? [x, y]];
+  return [cx + s * (x - cx) + pose.x, cy + s * (y - cy) + pose.y];
+};
+// Two poses one after the other (a reused drawing's start, then its moves).
+export const addPoses = (a: Pose = HOME, b: Pose = HOME): Pose => {
+  const pose: Pose = { x: a.x + b.x, y: a.y + b.y, rotate: a.rotate + b.rotate };
+  if (a.scale !== undefined || b.scale !== undefined) pose.scale = (a.scale ?? 1) * (b.scale ?? 1);
+  return pose;
+};
 
 // How much of a beat's silent pause is left (1 → 0), for the pause cue's bar. Linear on purpose: the bar
 // shows time remaining, so it drains at a constant rate. A beat with no pause shows it empty.
@@ -129,10 +148,9 @@ export const drawingOf = (scenes: Scene[], scene: Scene): { parts: Part[]; base:
   const own = drawing?.parts ? arranged({ parts: drawing.parts, arrange: drawing.arrange }) : {};
   const start = { ...(reused ? arranged(reused) : {}), ...own };
   const end = reused ? posesAt(ended, ended.length - 1) : {};
-  const add = (a: Pose = HOME, b: Pose = HOME): Pose => ({ x: a.x + b.x, y: a.y + b.y, rotate: a.rotate + b.rotate });
   return {
     parts: [...(reused?.parts ?? []), ...(drawing?.parts ?? [])],
-    base: Object.fromEntries([...new Set([...Object.keys(start), ...Object.keys(end)])].map((id) => [id, add(start[id], end[id])])),
+    base: Object.fromEntries([...new Set([...Object.keys(start), ...Object.keys(end)])].map((id) => [id, addPoses(start[id], end[id])])),
     hidden: (reused?.parts ?? []).map((p) => p.id).filter((id) => !shown(id, ended.length - 1)),
     arrows: [...arrowsOf(reused), ...arrowsOf(drawing)],
   };

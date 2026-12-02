@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
 import { SAFE_AREA, arrowHead, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
-import { HOME, drawingOf, enter, expandSteps, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { HOME, drawingOf, enter, expandSteps, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { tokenize } from "../syntax.ts";
@@ -154,8 +154,12 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   const opacity = partOpacity(beats, index, since, hidden);
   const poseOf = (id: string): Pose => {
     const [a, b, o] = [before[id] ?? HOME, after[id] ?? HOME, base[id] ?? HOME];
-    return { x: o.x + a.x + (b.x - a.x) * t, y: o.y + a.y + (b.y - a.y) * t, rotate: o.rotate + a.rotate + (b.rotate - a.rotate) * t };
+    const [sa, sb] = [a.scale ?? 1, b.scale ?? 1];
+    return { x: o.x + a.x + (b.x - a.x) * t, y: o.y + a.y + (b.y - a.y) * t, rotate: o.rotate + a.rotate + (b.rotate - a.rotate) * t, scale: (o.scale ?? 1) * (sa + (sb - sa) * t) };
   };
+  // Where each part grows from when scaled (its pivot, or its box's centre).
+  const centres = Object.fromEntries(parts.map((p) => [p.id, partCentre(p)]));
+  const transformOf = (part: Part) => partTransform(poseOf(part.id), part.pivot, centres[part.id]);
 
   return (
     <AbsoluteFill style={enter(frame)}>
@@ -173,7 +177,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           const tile = tileBox(part.shapes, thingBox);
           const pad = HALO * lit;
           return (
-            <g key={`halo-${part.id}`} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * lit}>
+            <g key={`halo-${part.id}`} transform={transformOf(part)} opacity={opacity(part.id) * lit}>
               {tile ? (
                 <rect data-geo="halo" data-geo-id={part.id} x={tile.x - pad} y={tile.y - pad} width={tile.width + 2 * pad} height={tile.height + 2 * pad}
                   rx={TILE_RADIUS} fill={theme.halo} />
@@ -189,7 +193,10 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
             const part = parts.find((p) => p.id === id);
             const box = part && tileBox(part.shapes, thingBox);
             const pose = poseOf(id);
-            return box && { cx: box.x + box.width / 2 + pose.x, cy: box.y + box.height / 2 + pose.y, hw: box.width / 2, hh: box.height / 2 };
+            if (!box) return undefined;
+            const [cx, cy] = placed(pose, centres[id], [box.x + box.width / 2, box.y + box.height / 2]);
+            const s = pose.scale ?? 1;
+            return { cx, cy, hw: (box.width / 2) * s, hh: (box.height / 2) * s };
           });
           const [a, b] = ends;
           if (!a || !b) return null;
@@ -214,7 +221,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         {parts.map((part) => {
           const paint = paintFor(part.color);
           return (
-            <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id) * (theme.fade + (1 - theme.fade) * readable(part.id))}>
+            <g key={part.id} transform={transformOf(part)} opacity={opacity(part.id) * (theme.fade + (1 - theme.fade) * readable(part.id))}>
               {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}><ShapeEl shape={shape} ink={paint} paint={paint} /></g>)}
             </g>
           );
@@ -232,8 +239,8 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
             data-geo-id={part.id}
             style={{
               position: "absolute",
-              left: SAFE_AREA.x + part.labelAt[0] + pose.x,
-              top: SAFE_AREA.y + part.labelAt[1] + pose.y,
+              left: SAFE_AREA.x + placed(pose, centres[part.id], part.labelAt)[0],
+              top: SAFE_AREA.y + placed(pose, centres[part.id], part.labelAt)[1],
               transform: "translate(-50%, -50%)",
               opacity: opacity(part.id),
               padding: "6px 16px",

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, drawingOf, expandSteps, partTransform, partOpacity, pauseLeft, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, addPoses, drawingOf, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -584,4 +584,18 @@ test("drawingOf: a scene's own drawing can arrange its parts, with arrows", () =
   const { base, arrows } = drawingOf([hook] as any, hook as any);
   assert.deepEqual(base, { a: { x: 80, y: 95, rotate: 0 }, b: { x: 110, y: 95, rotate: 0 } });
   assert.deepEqual(arrows, [["a", "b"]]);
+});
+
+test("growth (T21b): a scale holds like any move, grows from the pivot or box centre, and carries labels and reuse", () => {
+  const beats = [{ narration: "a", move: { dough: { scale: 1.5 } } }, { narration: "b", move: { dough: { x: 10 } } }] as any;
+  assert.deepEqual(posesAt(beats, 1).dough, { x: 10, y: 0, rotate: 0, scale: 1.5 });
+  const dough = { id: "dough", shapes: [{ shape: "rect", x: 100, y: 100, width: 200, height: 100 }] } as any;
+  assert.deepEqual(partCentre(dough), [200, 150]);
+  assert.deepEqual(partCentre({ ...dough, pivot: [0, 0] }), [0, 0]);
+  assert.equal(partTransform({ x: 0, y: 0, rotate: 0, scale: 2 }, undefined, [200, 150]), "translate(0 0) translate(200 150) scale(2) translate(-200 -150)");
+  assert.equal(partTransform({ x: 0, y: 0, rotate: 0, scale: 1 }, undefined, [200, 150]), "translate(0 0)", "no scale, no extra transform");
+  // A label 100px below the centre ends up 200px below it at scale 2, then moves with the part.
+  assert.deepEqual(placed({ x: 10, y: 0, rotate: 0, scale: 2 }, [200, 150], [200, 250]), [210, 350]);
+  assert.deepEqual(addPoses({ x: 1, y: 2, rotate: 0, scale: 2 }, { x: 1, y: 0, rotate: 0, scale: 1.5 }), { x: 2, y: 2, rotate: 0, scale: 3 });
+  assert.deepEqual(addPoses({ x: 1, y: 2, rotate: 0 }, { x: 1, y: 0, rotate: 0 }), { x: 2, y: 2, rotate: 0 }, "unscaled poses stay unscaled");
 });

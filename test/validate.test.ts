@@ -252,6 +252,18 @@ test("illustration: a move naming a part that isn't drawn fails, naming the scen
   assert.match(error, /scene "mechanism" beat 1.*"handle"/);
 });
 
+test("illustration: scaling a part grows it from its box, or its pivot when it's only lines (T21b)", () => {
+  const board = withPump();
+  scene(board, "mechanism").beats[0].move = { piston: { scale: 1.5 } };
+  assert.deepEqual(validate(board), []);
+  scene(board, "mechanism").beats[0].move = { valve: { scale: 2 } };
+  assert.deepEqual(validate(board), [], "the valve's pivot is where it grows from");
+  delete scene(board, "mechanism").parts[2].pivot;
+  assert.match(errorsFor(board, "illustration")[0], /scales part "valve".*only lines/);
+  scene(board, "mechanism").beats[0].move = { piston: { scale: 0 } };
+  assert.match(validate(board).join(), /schema/);
+});
+
 test("illustration: rotating a part needs a pivot", () => {
   const board = withPump();
   delete scene(board, "mechanism").parts[2].pivot;

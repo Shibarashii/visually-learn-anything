@@ -6,7 +6,8 @@ const id = z.string().min(1);
 const text = z.string().min(1);
 
 // `audio` and `durationInSeconds` are filled in by scripts/tts.ts; storyboards are written without them.
-const Move = z.record(id, z.object({ x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional() }));
+// `scale` grows or shrinks a part around its pivot, or its box's centre (a rising dough, a growing bubble); 1 is as drawn.
+const Move = z.record(id, z.object({ x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional(), scale: z.number().positive().max(10).optional() }));
 export const Beat = z.object({
   narration: text,
   // One thing lit up at a time (signaling): a diagram node id, a compare panel id, or a code line number.

@@ -509,7 +509,8 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
   - Acceptance: the five objects render in the bank's science topics, picked from a preview sheet; the validator fails a missing credit or a disallowed licence; `sources.md` credits each drawing; a test shows a file with `script`, `foreignObject` or an external link comes out clean, and one with text is refused.
   - Size: M · Depends on: T20e
   - Done 2026-12-02: `art` shape, `scripts/art.ts` (search, sheet, save), validator and `sources.md` credits, skill guidance. Sheets for antibody, ribosome, lymphocyte, yeast and phospholipid all turn up usable candidates; the lymphocyte needs detailed mode. Bank rerun (claude/test-bank.md → T21a rerun): missing objects 10 → 5; protein's placement got slightly worse (the ribosome art covers the mRNA strand). Follow-ups found: thin lines on small simple art, square boxes larger than the drawing, and detailed art dropping colour coding.
-- [ ] **T21b: Growth** (3 topics): a `scale` on `move`, so a part can grow or shrink (bubbles, a rising dough, a plume). Schema change: ask first.
+- [x] **T21b: Growth** (3 topics): a `scale` on `move`, so a part can grow or shrink (bubbles, a rising dough, a plume). Schema change: approved 2026-12-02.
+  - Done 2026-12-02: `scale` on moves and steps, around the pivot or box centre; labels and arrangement arrows follow it; the validator fails a lines-only part with no pivot. Bank rerun (claude/test-bank.md → T21b rerun): bread's rise and volcano's gas now grow; soap's need is a shape change, which scale doesn't cover.
 - [ ] **T21c: Time** (2 topics): a timeline, or a second episode ("weeks later"). Design first.
 - [ ] **T21d: Arrows that point back or branch inside drawings** (2 topics): `arrows: "back"` on `arrange`, or reusing a flow diagram with `drawing.from`.
 - [ ] **T21e: A free-standing label** (1 topic): a part with only a label and no shape.

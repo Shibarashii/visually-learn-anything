@@ -9,7 +9,7 @@ import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, drawingOf, expandSteps, shownAfter } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, drawingOf, expandSteps, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
@@ -183,6 +183,7 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
         const part = parts.find((p) => p.id === id);
         if (!part) fail("illustration", `${at} moves "${id}", which is not a drawn part`);
         else if (move.rotate !== undefined && !part.pivot) fail("illustration", `${at} rotates part "${id}", which needs a pivot to turn around`);
+        else if (move.scale !== undefined && !partCentre(part)) fail("illustration", `${at} scales part "${id}", which is only lines; give it a pivot to grow from`);
       }
     }
   }

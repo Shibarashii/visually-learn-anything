@@ -142,3 +142,18 @@ Method: searched `scripts/art.ts` for every missing object, looked at each sheet
   2. **Square boxes.** A wide or tall drawing sits in a square, so its highlight tile and lint box run past it. *Fixed the same day: files are trimmed to their drawing and keep their proportions. Rerun: lint unchanged (protein 11, bread 0, vaccines 7), because these three drawings are near-square; bread's yeast tile now hugs the yeast.*
   3. **Detailed art drops colour coding.** The B cell is pink and blue, not the green it shared with its antibodies; only its label carries the hue.
 - **Checkpoint F** counts placement and missing structure, which art doesn't target: 31 → 32. Still not met.
+
+## T21b rerun: growth (2026-12-02)
+
+Method as before: swap `scale` into the drafts where they faked growth, change nothing else.
+
+| Slug | Lint flags (before → now) | What changed |
+|---|---|---|
+| `bread` | 0 → 4 | the dough swells in place (scale 1.5) and the CO2 bubbles grow, instead of a second "risen" ellipse swapped in. The 4 flags are one problem: the dough's label, drawn near the bottom, moves out with the dough and off the canvas |
+| `volcano` | 9 → 2 | the gas bubbles grow as they rise (1.6, then 2.2). They're one part, so they also spread apart, and one ends up outside the cone; the 7 old flags went because the grown group sits clear of the plume |
+| `soap` | — | not changed: its need is a shape change (a flat smear becoming a ball), which scale doesn't cover |
+
+**What it says:**
+- **Missing structure (growth) fixed in 2 of 3 topics**: bread and volcano now show the change the narration describes. Soap's case is a different need (a part changing shape).
+- **Two authoring rules came out of it**, now in the skill: a part grows as a whole, so things that grow in place need a part each; and a label moves out with its part, so leave room for the grown size.
+- ponytail: strokes scale with the part (the risen dough's outline is 9px, not 6). Fine at the sizes used here; keep strokes constant (`non-scaling-stroke`) if bigger scales look heavy.
