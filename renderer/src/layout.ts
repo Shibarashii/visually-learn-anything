@@ -422,8 +422,9 @@ const slotsAround = (b: Box, w: number, h: number, ring: number): [number, numbe
 // Greedy candidate-position placement (Christensen, Marks & Shieber 1995), in the items' order: last beat's slot if still
 // clear, then the hint, then 16 slots around the part (nearest the hint first). Clear means inside `area`, off every
 // placed label, and not across any shape's edge, line or halo (lying wholly inside its own part, or a part that holds its
-// part, is fine: a token in a box).
-// Nothing clear: the label keeps its previous slot or hint and is reported, never hidden.
+// part, is fine: a token in a box). If no slot clears, a second pass also allows the part that holds its own
+// part's centre (a vent poking out of the cone it runs through): the label sits beside its part, in the body they share.
+// Nothing clear either way: the label keeps its previous slot or hint and is reported, never hidden.
 // ponytail: greedy, not simulated annealing; drawings hold 3–15 labels. Upgrade if many come back unplaced.
 export const placeLabels = (items: LabelItem[], area: Box) => {
   const at: Record<string, [number, number]> = {};
@@ -433,9 +434,11 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
     if (!item.text) continue;
     const { width, height } = labelSize(item.text);
     const boxAt = ([x, y]: [number, number]): Box => ({ x: x - width / 2, y: y - height / 2, width, height });
-    const clear = (l: Box, hinted: boolean) => holds(area, l) && !taken.some((t) => overlaps(t, l)) && items.every((o) =>
+    const centre = item.box && { x: item.box.x + item.box.width / 2, y: item.box.y + item.box.height / 2, width: 0, height: 0 };
+    const shares = (b: Box, loose = false) => !!item.box && (holds(b, item.box) || (loose && !!centre && holds(b, centre)));
+    const clear = (l: Box, hinted: boolean, loose = false) => holds(area, l) && !taken.some((t) => overlaps(t, l)) && items.every((o) =>
       // Inside another part only when its own part is inside that one too (a token in a box); otherwise it names the wrong part.
-      o.boxes.every((b) => !overlaps(l, b) || (holds(b, l) && (o.id === item.id || (!!item.box && holds(b, item.box))))) &&
+      o.boxes.every((b) => !overlaps(l, b) || (holds(b, l) && (o.id === item.id || shares(b, loose)))) &&
       (o.pictures ?? []).every((b) => !overlaps(l, b) || (hinted && holds(b, l))) &&
       o.segments.every(([p, q]) => !crosses(p, q, l, -EDGE_TOUCH)) &&
       (!o.halo || o.id === item.id || !overlaps(l, o.halo) || holds(o.halo, l)));
@@ -446,7 +449,7 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
       return hint ? slots.sort((a, b) => Math.hypot(a[0] - hint[0], a[1] - hint[1]) - Math.hypot(b[0] - hint[0], b[1] - hint[1])) : slots;
     };
     const candidates = [item.previous, item.hint, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
-    const pick = candidates.find((c) => clear(boxAt(c), c === item.hint));
+    const pick = candidates.find((c) => clear(boxAt(c), c === item.hint)) ?? candidates.find((c) => clear(boxAt(c), c === item.hint, true));
     const chosen = pick ?? item.previous ?? item.hint ?? candidates[0];
     if (!pick) unplaced.push(item.id);
     if (!chosen) continue;

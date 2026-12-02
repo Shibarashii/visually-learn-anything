@@ -639,6 +639,14 @@ test("placeLabels (ADR 0010): a clear hint is kept, a blocked one moves to the n
   const line = { id: "l", boxes: [], segments: [[{ x: 400, y: 300 }, { x: 700, y: 300 }]] as any };
   const r = placeLabels([{ ...part, hint: [550, 300] }, cell, line], area);
   assert.notEqual(r.at.a[1], 300, "moved off the line");
+  // A thin part poking out of the body it runs through (a vent in a cone): beside it, inside the body, not in an unrelated part.
+  const cone = { id: "cone", boxes: [{ x: 300, y: 200, width: 1000, height: 400 }], segments: [] };
+  const plume = { id: "plume", boxes: [{ x: 600, y: 40, width: 400, height: 180 }], segments: [] };
+  const chamber = { id: "chamber", boxes: [{ x: 500, y: 620, width: 600, height: 240 }], segments: [] };
+  const ventBox = { x: 770, y: 214, width: 60, height: 480 };
+  const vent = placeLabels([{ id: "v", text: "Vent", box: ventBox, boxes: [ventBox], segments: [] }, cone, plume, chamber], area);
+  assert.deepEqual(vent.unplaced, []);
+  assert.ok(vent.at.v[1] > 220 && vent.at.v[1] < 600, `beside the vent, inside the cone: ${vent.at.v}`);
   // Boxed in on all sides: keeps its hint and is reported.
   const tiny = { x: 0, y: 0, width: 200, height: 70 };
   const stuck = placeLabels([{ id: "a", text: "A very long label", hint: [100, 35], box: { x: 90, y: 30, width: 10, height: 10 }, boxes: [], segments: [] }], tiny);
