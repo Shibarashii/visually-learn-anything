@@ -551,6 +551,7 @@ To guard against overfitting, the build is checked on a **held-out set** it was 
   - Done 2026-12-02: one SKILL.md bullet (curved `path`s for organic outlines). Looking at stills before rendering was already required (step 5).
 - [x] **T23b: A thin part that pokes out of its body gets a label beside it**
   - Done 2026-12-02: when no slot clears, `placeLabels` tries again allowing the part that holds the label's own part's centre (the vent in the cone). Unplaced-label notes across local storyboards 18 → 13, none worse; vent and moon labels read right in stills.
-- [ ] **T23c: Highlight that follows a curved part's outline** (needs the user's call)
+- [x] **T23c: Highlight that follows a curved part's outline** (approved 2026-12-02)
   - Description: a highlighted organic `path` part (a plume, a cell) gets the rounded tile, which looks boxy. Option: for a part that is one filled path, the halo is that path grown by the halo reach instead of a tile. This departs from SPEC sketch F ("one rounded tile … not a glow on each of its lines"), so ask first.
   - Size: S
+  - Done 2026-12-02: a part that is one filled `path` glows along its outline (the path redrawn wide in the halo colour, same 36px reach); every other part keeps the tile. SPEC highlight rule updated. Stills: chamber and plume halos follow their shapes; lint unchanged.

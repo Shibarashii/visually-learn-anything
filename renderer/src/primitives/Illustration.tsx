@@ -184,7 +184,10 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           const lit = focus(part.id);
           if (lit <= 0) return null;
           const halo = (p: Paint) => (p === "none" ? p : theme.halo);
-          const tile = tileBox(part.shapes, thingBox);
+          // One filled path (a plume, a cell) glows along its outline: a box around a curve looks crude (SPEC, T23c).
+          const [only] = part.shapes;
+          const outline = part.shapes.length === 1 && only.shape === "path" && (only.fill ?? "none") !== "none";
+          const tile = outline ? undefined : tileBox(part.shapes, thingBox);
           const pad = HALO * lit;
           return (
             <g key={`halo-${part.id}`} transform={transformOf(part)} opacity={opacity(part.id) * lit}>
@@ -192,7 +195,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
                 <rect data-geo="halo" data-geo-id={part.id} x={tile.x - pad} y={tile.y - pad} width={tile.width + 2 * pad} height={tile.height + 2 * pad}
                   rx={TILE_RADIUS} fill={theme.halo} />
               ) : part.shapes.map((shape, i) => (
-                <g key={i} {...geo(shape, part.id, pad)}><ShapeEl shape={shape} ink={halo} paint={halo} grow={pad} /></g>
+                <g key={i} {...geo(shape, part.id, outline ? 2 * pad : pad)}><ShapeEl shape={shape} ink={halo} paint={halo} grow={outline ? 2 * pad : pad} /></g>
               ))}
             </g>
           );
