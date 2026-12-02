@@ -11,12 +11,12 @@ type ChartScene = Extract<Scene, { primitive: "chart" }>;
 export const Chart: React.FC<{ scene: ChartScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { bars, baseline, slot, labelFont } = layoutChart(scene.points);
-  const { focus, readable } = useHighlight(scene.beats);
+  const { focus } = useHighlight(scene.beats);
   const grow = (i: number) => settle(frame - i * 3);
   const centre = (i: number) => bars[i].x + bars[i].width / 2;
   const tip = (i: number) => ({ x: centre(i), y: baseline - bars[i].height * grow(i) });
   const mark = (id: string) => interpolateColors(focus(id), [0, 1], [theme.line, theme.accent]);
-  const text = (id: string) => interpolateColors(focus(id), [0, 1], [interpolateColors(readable(id), [0, 1], [theme.textDim, theme.text]), theme.accent]);
+  const text = (id: string) => interpolateColors(focus(id), [0, 1], [theme.text, theme.accent]);
 
   return (
     <AbsoluteFill style={enter(frame)}>

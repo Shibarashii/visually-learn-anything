@@ -10,13 +10,13 @@ type CompareScene = Extract<Scene, { primitive: "compare" }>;
 // Two labelled panels side by side; a beat's `highlight` names the panel being discussed.
 export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
-  const { focus, readable } = useHighlight(scene.beats);
+  const { focus } = useHighlight(scene.beats);
   return (
     <AbsoluteFill
       style={{ flexDirection: "row", padding: "100px 160px", gap: 64, ...enter(frame) }}
     >
       {scene.panels.map((panel) => {
-        const look = boxLook(panel.color, focus(panel.id), readable(panel.id));
+        const look = boxLook(panel.color, focus(panel.id));
         return (
         <div
           key={panel.id}

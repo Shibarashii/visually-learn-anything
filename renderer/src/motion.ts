@@ -14,8 +14,7 @@ export const enter = (frame: number, delay = 0) => {
 };
 
 // Signaling: each beat lights up the one thing its `highlight` names. Returns, per id,
-// focus (1 = lit) and readable (0 = dimmed because something else is lit), crossfading from the
-// previous beat's state.
+// focus (1 = lit), crossfading from the previous beat's state. Nothing else dims: colours stay on (SPEC: Brand identity).
 export const useHighlight = (beats: Beat[]) => {
   const frame = useCurrentFrame();
   const { index, startFrame } = beatAt(beats, frame);
@@ -30,8 +29,6 @@ export const useHighlight = (beats: Beat[]) => {
     current,
     since, // frames into this beat, counting the boundary frame as 1
     focus: (id: string) => blend(previous === id ? 1 : 0, current === id ? 1 : 0),
-    readable: (id: string) =>
-      blend(previous === undefined || previous === id ? 1 : 0, current === undefined || current === id ? 1 : 0),
   };
 };
 

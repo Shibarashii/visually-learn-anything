@@ -86,9 +86,8 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 };
 
 // A simple line drawing (Butcher 2006) on the 1600×880 safe area. The highlighted part keeps its colour, a soft
-// halo grows behind it and its label becomes an accent pill (signaling). While something is highlighted, every
-// other coloured part returns to neutral grey, so a part shows its colour only when it matters, and always the
-// same colour then (SPEC: Brand identity). Labels sit on their parts and travel with them (spatial contiguity).
+// halo grows behind it and its label becomes an accent pill (signaling). Every part keeps its
+// colour throughout, so colour coding never flickers (SPEC: Brand identity). Labels sit on their parts and travel with them (spatial contiguity).
 // A beat's `move` slides or turns parts from the boundary frame, as the narration describes it
 // (representational animation, Höffler & Leutner 2007).
 // `base` is where reused parts start and `hidden` which of them start hidden: an earlier scene's drawing as it
@@ -96,7 +95,7 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[] }> = ({ parts, beats: written, base = {}, hidden = [] }) => {
   const beats = expandSteps(written);
   const frame = useCurrentFrame();
-  const { focus, readable, since } = useHighlight(beats);
+  const { focus, since } = useHighlight(beats);
   const { index } = beatAt(beats, frame);
   const [before, after] = [posesAt(beats, index - 1), posesAt(beats, index)];
   const t = settle(since);
@@ -128,8 +127,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           );
         })}
         {parts.map((part) => {
-          const [hue, grey] = [paintFor(part.color), paintFor(undefined)];
-          const paint = (p: Paint) => (p === "none" ? p : interpolateColors(readable(part.id), [0, 1], [grey(p), hue(p)]));
+          const paint = paintFor(part.color);
           return (
             <g key={part.id} transform={partTransform(poseOf(part.id), part.pivot)} opacity={opacity(part.id)}>
               {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}><ShapeEl shape={shape} ink={paint} paint={paint} /></g>)}
@@ -141,7 +139,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         if (!part.label || !part.labelAt) return null;
         const pose = poseOf(part.id);
         const lit = focus(part.id);
-        const color = interpolateColors(lit, [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]), theme.surface]);
+        const color = interpolateColors(lit, [0, 1], [part.color ? theme.palette[part.color].ink : theme.text, theme.surface]);
         return (
           <div
             key={part.id}

@@ -13,12 +13,12 @@ type StackScene = Extract<Scene, { primitive: "stack" }>;
 export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { boxes, fontSize, iconSize } = layoutStack(scene.layers);
-  const { focus, readable } = useHighlight(scene.beats);
+  const { focus } = useHighlight(scene.beats);
   return (
     <AbsoluteFill>
       {scene.layers.map((layer, i) => {
         const box = boxes[layer.id];
-        const look = boxLook(layer.color, focus(layer.id), readable(layer.id));
+        const look = boxLook(layer.color, focus(layer.id));
         return (
           <div
             key={layer.id}

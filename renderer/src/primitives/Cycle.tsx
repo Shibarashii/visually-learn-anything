@@ -12,7 +12,7 @@ type CycleScene = Extract<Scene, { primitive: "cycle" }>;
 export const Cycle: React.FC<{ scene: CycleScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const layout = layoutCycle(scene.nodes);
-  const { focus, readable, previous, current, since } = useHighlight(scene.beats);
+  const { focus, previous, current, since } = useHighlight(scene.beats);
   const ids = layout.ids;
   const arcs = ids.map((_, i) => cycleArc(layout, i));
   const edge = tokenEdge(previous, current, ids.map((id, i) => [id, ids[(i + 1) % ids.length]] as [string, string]));
@@ -21,7 +21,7 @@ export const Cycle: React.FC<{ scene: CycleScene }> = ({ scene }) => {
   return (
     <AbsoluteFill style={enter(frame)}>
       {scene.nodes.map((node) => (
-        <NodeBox key={node.id} id={node.id} box={layout.boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={layout.iconSize} fontSize={layout.fontSize} focus={focus(node.id)} readable={readable(node.id)} />
+        <NodeBox key={node.id} id={node.id} box={layout.boxes[node.id]} label={node.label} icon={node.icon} color={node.color} iconSize={layout.iconSize} fontSize={layout.fontSize} focus={focus(node.id)} />
       ))}
       {/* Arrows above the nodes, so a highlighted node's halo never hides an arrowhead. */}
       <svg width="100%" height="100%" style={{ position: "absolute" }}>
