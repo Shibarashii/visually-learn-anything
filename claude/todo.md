@@ -482,23 +482,33 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
   - Size: M · Depends on: T20a (confirms the need)
   - Done 2026-12-02: one `text` shape in the code look, no `kind` (a free plain label is a different need: a part with only a label). Redrawn: compilers code, git-branches commands, protein codons. Protein lint flags went from 19 to 8, and the codon strand now shows between the ribosome halves. The inflation free label is still a workaround.
 
-- [ ] **T20c: Decide how drawings get renderer-owned layout (ADR 0007)**
+- [x] **T20c: Decide how drawings get renderer-owned layout (ADR 0007)**
   - Description: from the T20a failures, design the smallest way for a drawing to say what goes where while the renderer picks the coordinates: a `sequence` (things in a row with arrows) and a container (a group that holds and lays out its children). Compare a new shape inside drawings with a layout field on parts. Check ALGOGEN's and EcoVid's layout templates first, and what Remotion or an installed package already gives (no new dependency without asking).
   - Acceptance: ADR 0007 with the options and the choice; a SPEC schema note; the user approves before T20d.
   - Files: `claude/adr/0007-*.md`, `claude/SPEC.md`
   - Size: S · Depends on: T20a
+  - Done 2026-12-02: `arrange` (row, column, ring; `in` a container or `at` a centre; optional arrows), approved by the user.
 
-- [ ] **T20d: Build renderer-owned layout**
+- [x] **T20d: Build renderer-owned layout**
   - Description: implement T20c's choice: layout in `layout.ts`, drawing in `Illustration.tsx`, checks in the validator, and the skill told to prefer it over hand placement.
   - Acceptance: at least two bank topics from different fields use it, and their lint flags drop.
   - Verify: `node --test`; stills and lint on those topics.
   - Size: M · Depends on: T20c
+  - Done 2026-12-02: also allowed on a scene's `drawing`, since three hooks (bread, vaccines, inflation) hand-drew a before/after arrow. Bread's lint went from 15 flags to 0; the vaccines and inflation counts didn't move (their flags aren't layout). Acceptance met in part: three fields use it, one drops.
 
-- [ ] **T20e: Rerun the bank and choose what's next**
+- [x] **T20e: Rerun the bank and choose what's next**
   - Description: rerun the T20a topics with T20b and T20d in place; compare against the baseline, per topic and per category. A piece that helped one field and hurt another is a finding.
   - Acceptance: the `claude/test-bank.md` table has a second column of results; the next pieces (`tree`, timeline, a switch to Material Symbols) are ranked by how many topics need them, each as a proposed task.
   - Icon decision (deferred here on 2026-12-02): count the bank's missing-object failures that neither Phosphor nor the kit can fix. If there are real gaps, propose switching to Material Symbols (about 3,900 icons against Phosphor's 1,500). Measured: the `@material-symbols/svg-100`…`svg-400` packages (Apache-2.0, 0.49.0, 13–20 MB each, with filled versions for the tint) have lines of 2.3%, 3.2%, 4.7% and 6.25% of the icon's size, so picking the weight by size keeps the line near 6px from about 60px to 330px (Phosphor: 50–240px). The cost is four dependencies and a step that copies a storyboard's icons into its folder, because the browser bundle can't read SVG files from disk.
   - Size: S · Depends on: T20b, T20d
+  - Done 2026-12-02 (claude/test-bank.md → Rerun): lint 97 → 38, failures 58 → 50, better in four fields and worse in none. Material Symbols isn't proposed: it has 2 of the 10 missing objects, Phosphor 0. Next pieces below.
+
+### Proposed after T20e (ranked by topics that need them; not planned yet)
+- [ ] **T21a: Science objects in the kit** (4 topics): ribosome, antibody, immune cell, soap molecule, yeast cell, drawn by hand and reviewed through stills (ADR 0005).
+- [ ] **T21b: Growth** (3 topics): a `scale` on `move`, so a part can grow or shrink (bubbles, a rising dough, a plume). Schema change: ask first.
+- [ ] **T21c: Time** (2 topics): a timeline, or a second episode ("weeks later"). Design first.
+- [ ] **T21d: Arrows that point back or branch inside drawings** (2 topics): `arrows: "back"` on `arrange`, or reusing a flow diagram with `drawing.from`.
+- [ ] **T21e: A free-standing label** (1 topic): a part with only a label and no shape.
 
 ### Checkpoint F
-- [ ] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science.
+- [ ] Bank failures from placement and missing structure are clearly down from the baseline, in most fields, not just computer science. *(Not met at T20e: 36 → 31, in 4 of 10 fields. T21a–b target most of the rest.)*

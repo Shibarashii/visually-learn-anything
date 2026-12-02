@@ -75,3 +75,39 @@ Baseline method: the first draft that passed the validator, plus one look at two
 - T20c should cover an arranged group (container, chain, ring) and nodes-with-arrows inside drawings together. Between them they touch 5 topics, and both are "the renderer places the children".
 - Growth (a `scale` on `move`) ties for first and is cheap. It isn't in Phase 8 yet: propose it as its own task.
 - Fix the flow-diagram edge routing (and lint flow arrows) separately: it's a bug, not vocabulary.
+
+## Rerun after T20b–d (T20e, 2026-12-02)
+
+Same ten topics, same method (first draft that validates, two half-scale demonstration frames each), after Direction F (fade, tile halo, Phosphor icons), the flow-arrow routing fix, T20b (`text` shape) and T20d (`arrange`). The generators changed only where a new piece replaced a workaround: protein codons and git commands became `text` shapes, the compilers code too (outside the bank); bread's close-up stacks its particles with `arrange`, and the bread, vaccines and inflation hooks draw their before/after arrow as an arrangement's arrow.
+
+| Slug | Lint flags (baseline → before T20d → now) | Placement | Missing structure | Missing object | Meaning | What changed |
+|---|---|---|---|---|---|---|
+| `protein` | 19 → 8 → 8 | 2 → 1 | 2 → 1 | 2 | 1 → 0 | codons are a `text` shape on the strand, which now visibly runs through the ribosome |
+| `rainbow` | 9 → 8 → 8 | 2 | 2 | 0 | 2 | nothing new applies |
+| `printing-press` | 4 → 2 → 2 | 1 | 2 | 2 | 1 | the tile halo crowds less |
+| `inflation` | 0 → 0 → 0 | 1 | 3 | 0 | 1 | hook arrow from `arrange`; the basket's goods could use `arrange` but the bank keeps first drafts |
+| `bread` | 16 → 15 → **0** | 2 → 1 | 2 | 1 | 2 → 1 | yeast, sugar and CO2 stacked inside the close-up by `arrange`, gas now sits inside the gluten web; one leader line still misses the circle |
+| `bill-to-law` | 0 → 0 → 0 | 1 → 0 | 1 | 1 | 1 | arrows route around boxes (flow fix) |
+| `volcano` | 29 → 9 → 9 | 3 | 2 | 1 | 1 | the tile halo crowds less |
+| `git-branches` | 1 → 0 → 0 | 0 | 2 → 1 | 0 | 1 → 0 | commands are `text` shapes, so they read as typed |
+| `soap` | 14 → 7 → 7 | 2 | 2 | 1 | 1 | the tile halo crowds less |
+| `vaccines` | 5 → 4 → 4 | 2 | 2 | 2 | 1 | hook arrow from `arrange` |
+| **Total** | **97 → 53 → 38** | **16 → 13** | **20 → 18** | **10** | **12 → 9** | |
+
+**What the rerun says:**
+- **Lint flags fell 61%, but most of that is Direction F.** The tile halo (one rounded tile instead of a glow on every line) removed most `halo-crowds` flags in volcano, soap and protein (97 → 53 before T20d). `arrange` then took bread from 15 to 0.
+- **Failures fell from 58 to 50, in four fields:** biology, cooking, civics and computer science. Nothing got worse anywhere. Checkpoint F asked for placement and missing structure to be clearly down in most fields; they fell from 36 to 31, in 4 of 10 fields, so it is not met yet.
+- **`arrange` only helps where a drawing is a group.** Bread's close-up was one. Rainbow, volcano and soap fail on geometry (rays and angles, a cross-section, a part changing shape), which no layout fixes.
+- **Missing objects (10) didn't move.** Phosphor has none of them, and Material Symbols has two (`volcano`, `immunology`), so a switch isn't justified. The kit is the fix.
+
+## Next pieces, ranked by how many topics need them
+
+| Rank | Piece | Topics | Proposed task |
+|---|---|---|---|
+| 1 | Science objects in the kit: ribosome, antibody, immune cell, soap molecule, yeast cell | 4 (protein, vaccines, soap, bread) | T21a |
+| 2 | Growth: a `scale` on `move`, so a part can grow or shrink | 3 (bread, volcano, soap) | T21b |
+| 3 | Time: a timeline, or a second episode ("weeks later") | 2 (printing-press, vaccines) | T21c |
+| 4 | Arrows inside drawings that point back or branch (`arrows: "back"`, or a flow diagram reused with `drawing.from`) | 2 (git-branches, bill-to-law) | T21d |
+| 5 | A free-standing label (a part with only a label) | 1 (inflation) | T21e |
+| – | `tree` | 0 | not proposed: no topic needed one |
+| – | Switching to Material Symbols | 2 of 10 missing objects | not proposed (todo T20e has the measurements) |
