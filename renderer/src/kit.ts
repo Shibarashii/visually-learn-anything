@@ -4,7 +4,7 @@
 // at any size, like icon shapes. Paths use absolute M, L, C, Q and Z only, so the box test can read every point.
 import type { Shape } from "./storyboard.ts";
 
-export type KitShape = Exclude<Shape, { shape: "thing" }>;
+export type KitShape = Exclude<Shape, { shape: "thing" | "art" }>;
 export type Thing = {
   name: string;
   // Width and height in kit units; every shape stays inside.

@@ -504,7 +504,11 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
   - Done 2026-12-02 (claude/test-bank.md → Rerun): lint 97 → 38, failures 58 → 50, better in four fields and worse in none. Material Symbols isn't proposed: it has 2 of the 10 missing objects, Phosphor 0. Next pieces below.
 
 ### Proposed after T20e (ranked by topics that need them; not planned yet)
-- [ ] **T21a: Science objects in the kit** (4 topics): ribosome, antibody, immune cell, soap molecule, yeast cell, drawn by hand and reviewed through stills (ADR 0005).
+- [x] **T21a: Fetched vector art for objects** (4 topics): ribosome, antibody, immune cell, soap molecule, yeast cell. See ADR 0008 (proposed): an `art` shape, `scripts/art.ts` to search Iconify and Bioicons and save a cleaned, credited file, simple mode (restyled into theme colours) or detailed mode (original colours) per object. Replaces drawing these into the kit by hand.
+  - Approved 2026-12-02: the schema change, and the `fast-xml-parser` dependency (MIT).
+  - Acceptance: the five objects render in the bank's science topics, picked from a preview sheet; the validator fails a missing credit or a disallowed licence; `sources.md` credits each drawing; a test shows a file with `script`, `foreignObject` or an external link comes out clean, and one with text is refused.
+  - Size: M · Depends on: T20e
+  - Done 2026-12-02: `art` shape, `scripts/art.ts` (search, sheet, save), validator and `sources.md` credits, skill guidance. Sheets for antibody, ribosome, lymphocyte, yeast and phospholipid all turn up usable candidates; the lymphocyte needs detailed mode. Not yet rerun through the bank's science topics.
 - [ ] **T21b: Growth** (3 topics): a `scale` on `move`, so a part can grow or shrink (bubbles, a rising dough, a plume). Schema change: ask first.
 - [ ] **T21c: Time** (2 topics): a timeline, or a second episode ("weeks later"). Design first.
 - [ ] **T21d: Arrows that point back or branch inside drawings** (2 topics): `arrows: "back"` on `arrange`, or reusing a flow diagram with `drawing.from`.

@@ -332,7 +332,7 @@ export const tileBox = (shapes: Shape[], thingBox: (name: string) => [number, nu
       case "ellipse": add(s.cx - s.rx, s.cy - s.ry); add(s.cx + s.rx, s.cy + s.ry); break;
       case "polygon": pairs(numbers(s.points)); break;
       case "path": if (!/[a-df-zHVA]/.test(s.d)) pairs(numbers(s.d)); break;
-      case "icon": add(s.x, s.y); add(s.x + s.size, s.y + s.size); break;
+      case "icon": case "art": add(s.x, s.y); add(s.x + s.size, s.y + s.size); break;
       case "thing": {
         const box = thingBox(s.name);
         if (box) { add(s.x, s.y); add(s.x + s.size, s.y + (s.size * box[1]) / box[0]); }

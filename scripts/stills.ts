@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { Storyboard, beatFrames } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, expandSteps } from "../renderer/src/motion.ts";
 
@@ -51,6 +51,7 @@ if (import.meta.main) {
   mkdirSync(outDir, { recursive: true });
   // One bundle, one browser: Remotion renders just these frames as an image sequence (`--frames`, v4.0.502+).
   // Short beats can sample the same frame twice, so render each frame once and copy it to every name.
+  // `--public-dir`: the storyboard's folder, where its art/ lives (ADR 0008).
   // `--muted`: a narrated storyboard names its WAVs, which a render would otherwise fetch and fail on when absent.
   const frames = [...new Set(shots.map((s) => s.frame))].sort((a, b) => a - b);
   const tmp = mkdtempSync(join(tmpdir(), "vla-frames-"));
@@ -62,7 +63,7 @@ if (import.meta.main) {
   rmSync(geometry, { recursive: true, force: true });
   try {
     execFileSync("npx", ["remotion", "render", "Lesson", tmp, `--frames=${frames.join(",")}`, "--image-format=png", "--muted",
-      "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, "--is-production=false", "--log=error", ...(scale ? [scale] : [])],
+      "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, `--public-dir=${resolve(dirname(path))}`, "--is-production=false", "--log=error", ...(scale ? [scale] : [])],
     { stdio: "inherit", cwd: root, env: { ...process.env, REMOTION_GEOMETRY: "1" } });
     // Remotion zero-pads the frame number, so match files by number, not by name.
     const files = new Map(readdirSync(tmp).map((f) => [Number(f.split(".")[0]), join(tmp, f)]));

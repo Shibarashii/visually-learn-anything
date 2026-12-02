@@ -1,4 +1,5 @@
-import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
+import { useEffect, useId, useState } from "react";
+import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
 import { SAFE_AREA, arrowHead, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
 import { HOME, drawingOf, enter, expandSteps, partOpacity, partTransform, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
@@ -22,6 +23,35 @@ const paintFor = (hue: Hue | undefined) => (paint: Paint): string => {
   return { none: "none", surface: theme.surface, fill: c?.tint ?? theme.fill, line: c?.ink ?? theme.line, text: c?.ink ?? theme.text }[paint];
 };
 
+// Fetched art (ADR 0008), from the video folder's art/ (the render's public dir). It loads as an image, so its file
+// never runs or links out. Simple mode draws each layer (scripts/art.ts) as a mask filled with the part's paint, so it
+// recolours like any shape; detailed mode draws the drawing as it is. Each frame waits until its files have loaded.
+const loading = new Map<string, Promise<unknown>>();
+const preload = (url: string) => {
+  if (!loading.has(url)) { const img = new Image(); img.src = url; loading.set(url, img.decode().catch(() => undefined)); }
+  return loading.get(url)!;
+};
+const Art: React.FC<{ shape: Extract<Shape, { shape: "art" }>; paint: (p: Paint) => string }> = ({ shape, paint }) => {
+  const id = useId().replace(/[^\w-]/g, "");
+  const url = (suffix: string) => staticFile(`art/${shape.name}${suffix}.svg`);
+  const layers = (["surface", "fill", "line"] as const).map((l) => ({ l, href: url(`.${l}`) }));
+  const hrefs = shape.detailed ? [url("")] : layers.map((l) => l.href);
+  const [handle] = useState(() => delayRender(`art ${shape.name}`));
+  useEffect(() => { Promise.all(hrefs.map(preload)).then(() => continueRender(handle)); }, [handle, hrefs.join()]);
+  const box = { x: shape.x, y: shape.y, width: shape.size, height: shape.size };
+  if (shape.detailed) return <image href={hrefs[0]} {...box} />;
+  return (
+    <g>
+      {layers.map(({ l, href }) => (
+        <g key={l}>
+          <mask id={`${id}-${l}`} maskUnits="userSpaceOnUse" {...box}><image href={href} {...box} /></mask>
+          <rect {...box} fill={paint(l)} mask={`url(#${id}-${l})`} />
+        </g>
+      ))}
+    </g>
+  );
+};
+
 // One element per shape, built only from the schema's fields (never markup from the storyboard).
 // An icon's SVG comes from pinned icon packages (icons.ts), never from the storyboard.
 // `ink` turns a stroke paint into a colour, lit up when the part is highlighted.
@@ -38,6 +68,7 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
       </g>
     );
   }
+  if (shape.shape === "art") return grow ? null : <Art shape={shape} paint={(p) => (p === "line" ? ink(p) : paint(p))} />;
   const stroke = ink(shape.stroke ?? "text");
   if (shape.shape === "icon") {
     // Its tonal body takes the part's fill paint (the hue's tint, or grey 100), like a kit thing's body (sketch F).
@@ -101,7 +132,7 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
 const geo = (shape: Shape, id: string, grow?: number) => {
   const open = shape.shape === "line" || shape.shape === "polyline" || (shape.shape === "path" && (shape.fill ?? "none") === "none");
   if (grow !== undefined && open) return {};
-  const stroke = shape.shape === "thing" ? 6 : shape.shape === "icon" ? 0 : (shape.strokeWidth ?? (shape.shape === "grid" || shape.shape === "text" ? 3 : 4));
+  const stroke = shape.shape === "thing" ? 6 : shape.shape === "icon" || shape.shape === "art" ? 0 : (shape.strokeWidth ?? (shape.shape === "grid" || shape.shape === "text" ? 3 : 4));
   return { "data-geo": grow !== undefined ? "halo" : open ? "stroke" : "part", "data-geo-id": id, "data-geo-pad": (stroke + (grow ?? 0)) / 2 };
 };
 

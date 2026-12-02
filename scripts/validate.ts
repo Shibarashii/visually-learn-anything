@@ -2,7 +2,9 @@
 // Run before narration: TTS costs money. Judgement calls (coherence, personalization, accuracy) are
 // left to Claude's self-review in SKILL.md.
 // Usage: node scripts/validate.ts <storyboard.json>   → exit 0 if valid, 1 with one line per problem
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
@@ -102,7 +104,7 @@ const checkArrange = (sceneId: string, parts: Part[], arrange: Arrangement[] | u
 };
 
 // Drawn parts: labels need a place on the canvas, and moves must name a drawn part (rotating needs a pivot).
-const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void) => {
+const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void, dir?: string) => {
   const where = `scene "${scene.id}"`;
   const drawing = "drawing" in scene ? scene.drawing : undefined;
   if (drawing?.from !== undefined) {
@@ -123,6 +125,7 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
     seen.add(part.id);
     if (!own.has(part)) continue;
     for (const shape of part.shapes) {
+      if (shape.shape === "art" && dir !== undefined) checkArt(dir, shape.name, shape.detailed, at, fail);
       if (shape.shape === "thing" && !kit.has(shape.name)) {
         fail("kit", `"${shape.name}" in ${at} is not a kit thing; the kit has ${[...kit.keys()].join(", ")}`);
       }
@@ -249,7 +252,21 @@ const minutes = (seconds: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-export const validate = (input: unknown): string[] => {
+// Fetched art (ADR 0008): its files are in the video folder and its credit names an allowed licence.
+const checkArt = (dir: string, name: string, detailed: boolean | undefined, at: string, fail: (rule: string, message: string) => void) => {
+  const missing = artFiles(name, detailed).filter((f) => !existsSync(join(dir, f)));
+  if (missing.length) return fail("art", `"${name}" in ${at} is missing ${missing.join(", ")}; save it with scripts/art.ts`);
+  try {
+    const credit = JSON.parse(readFileSync(join(dir, `art/${name}.json`), "utf8"));
+    if (!LICENCES.includes(credit.licence)) fail("art", `"${name}" in ${at} is licensed ${credit.licence}; use art under ${LICENCES.join(", ")}`);
+    if (!credit.title || !credit.author || !credit.url) fail("art", `"${name}" in ${at}: its credit needs a title, author and url`);
+  } catch {
+    fail("art", `"${name}" in ${at}: art/${name}.json isn't a readable credit`);
+  }
+};
+
+// `dir` is the storyboard's folder; without it, art files aren't checked.
+export const validate = (input: unknown, dir?: string): string[] => {
   const parsed = Storyboard.safeParse(input);
   if (!parsed.success) {
     return parsed.error.issues.map((issue) => `[schema] ${issue.path.join(".") || "(root)"}: ${issue.message}`);
@@ -283,7 +300,7 @@ export const validate = (input: unknown): string[] => {
     for (const { icon, where: iconAt } of iconsIn(scene)) {
       if (!hasIcon(icon)) fail("icons", `"${icon}" in ${iconAt} is not a Phosphor icon name (find one with scripts/icons.ts, or see phosphoricons.com)`);
     }
-    checkIllustration(scenes, scene, fail);
+    checkIllustration(scenes, scene, fail, dir);
     checkBoxLabels(scene, fail);
     if (scene.primitive === "quiz" && scene.beats.length !== 2 * scene.items.length) {
       fail("quiz", `${where} has ${scene.beats.length} beats for ${scene.items.length} items; give each item an ask beat and an answer beat`);
@@ -353,7 +370,7 @@ if (import.meta.main) {
     console.error(`Can't read ${path}: ${(error as Error).message}`);
     process.exit(1);
   }
-  const errors = validate(input);
+  const errors = validate(input, dirname(path));
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exit(1);

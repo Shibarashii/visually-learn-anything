@@ -57,6 +57,10 @@ export const Shape = z.discriminatedUnion("shape", [
   // A kit thing (renderer/src/kit.ts, ADR 0005) drawn `size` wide with its top-left at (x, y), so common things are
   // drawn once and reviewed instead of redrawn every run (the validator checks the name).
   z.object({ shape: z.literal("thing"), name: id, x: n, y: n, size: z.number().positive() }),
+  // A fetched drawing of one object (ADR 0008), saved with its credit by scripts/art.ts in the video folder's art/,
+  // drawn in a size × size square at (x, y). Restyled into the part's line and tint, or with its own colours when
+  // `detailed`. Loaded as an image, so no fetched markup enters the page; the validator checks its files and licence.
+  z.object({ shape: z.literal("art"), name: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use a kebab-case name"), x: n, y: n, size: z.number().positive(), detailed: z.boolean().optional() }),
   // A grid of values laid out by the renderer: pixels, weights, a feature map, an array. `null` leaves a cell empty;
   // `shade` darkens cells by value so the numbers also read as a picture
   // (`[min, max]` fixes the scale, so a one-cell part matches the grid it joins). Values are shown verbatim, like code.
