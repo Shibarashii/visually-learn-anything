@@ -143,8 +143,10 @@ const arranged = (scene: Arranged | undefined): Record<string, Pose> => {
   const offsets = arrangeParts(scene?.parts ?? [], scene?.arrange ?? [], (name) => kit.get(name)?.box);
   return Object.fromEntries(Object.entries(offsets).map(([id, o]) => [id, { ...o, rotate: 0 }]));
 };
-const arrowsOf = (scene: { arrange?: Arrangement[] } | undefined): [string, string][] =>
-  (scene?.arrange ?? []).filter((g) => g.arrows).flatMap((g) => g.parts.slice(1).map((to, i): [string, string] => [g.parts[i], to]));
+const arrowsOf = (scene: { arrange?: Arrangement[]; arrows?: [string, string][] } | undefined): [string, string][] => [
+  ...(scene?.arrange ?? []).filter((g) => g.arrows).flatMap((g) => g.parts.slice(1).map((to, i): [string, string] => [g.parts[i], to])),
+  ...(scene?.arrows ?? []),
+];
 type Drawn = { parts: Part[]; base: Record<string, Pose>; hidden: string[]; arrows: [string, string][]; timeline?: string[]; mark?: number };
 export const drawingOf = (scenes: Scene[], scene: Scene): Drawn => {
   if (scene.primitive === "illustration") return { parts: scene.parts, base: arranged(scene), hidden: [], arrows: arrowsOf(scene), timeline: scene.timeline, mark: 0 };

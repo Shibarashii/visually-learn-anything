@@ -513,7 +513,8 @@ Goal: drawings that look deliberate in any field, not only programming, built fr
   - Done 2026-12-02: `scale` on moves and steps, around the pivot or box centre; labels and arrangement arrows follow it; the validator fails a lines-only part with no pivot. Bank rerun (claude/test-bank.md → T21b rerun): bread's rise and volcano's gas now grow; soap's need is a shape change, which scale doesn't cover.
 - [x] **T21c: Time** (2 topics): a timeline, or a second episode ("weeks later"). Design first.
   - Done 2026-12-02 (ADR 0009, approved): `timeline` marks on illustration scenes, drawn as a strip along the bottom; a beat's `time` slides the marker; the validator keeps the band clear and checks marks.
-- [ ] **T21d: Arrows that point back or branch inside drawings** (2 topics): `arrows: "back"` on `arrange`, or reusing a flow diagram with `drawing.from`.
+- [x] **T21d: Arrows that point back or branch inside drawings** (2 topics): `arrows: "back"` on `arrange`, or reusing a flow diagram with `drawing.from`.
+  - Done 2026-12-02 (user chose free arrows over both): `arrows: [[from, to], …]` on illustration scenes and drawings, drawn by the arrangement-arrow code, kept by `drawing.from`; validator fails unknown, self and lines-only ends. git-branches' hand-drawn parent arrows replaced (lint stays 0). bill-to-law's reusable flow diagram is not addressed.
 - [ ] **T21e: A free-standing label** (1 topic): a part with only a label and no shape.
 
 ### Checkpoint F

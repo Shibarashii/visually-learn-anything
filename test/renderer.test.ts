@@ -586,6 +586,15 @@ test("drawingOf: a scene's own drawing can arrange its parts, with arrows", () =
   assert.deepEqual(arrows, [["a", "b"]]);
 });
 
+test("drawingOf: free arrows (T21d) join an arrangement's, and a reused drawing keeps both", () => {
+  const rect = { shape: "rect", x: 0, y: 0, width: 10, height: 10 } as const;
+  const drawn = { id: "d", role: "demonstration", primitive: "illustration", parts: ["a", "b", "c"].map((id) => ({ id, shapes: [rect] })),
+    arrange: [{ parts: ["a", "b"], at: [100, 100], arrows: true }], arrows: [["c", "a"]], beats: [{ narration: "x" }] } as const;
+  assert.deepEqual(drawingOf([drawn] as any, drawn as any).arrows, [["a", "b"], ["c", "a"]]);
+  const recap = { id: "r", role: "recap", primitive: "recap", points: ["p"], drawing: { from: "d", parts: [{ id: "e", shapes: [rect] }], arrows: [["e", "c"]] }, beats: [{ narration: "z" }] } as const;
+  assert.deepEqual(drawingOf([drawn, recap] as any, recap as any).arrows, [["a", "b"], ["c", "a"], ["e", "c"]]);
+});
+
 test("growth (T21b): a scale holds like any move, grows from the pivot or box centre, and carries labels and reuse", () => {
   const beats = [{ narration: "a", move: { dough: { scale: 1.5 } } }, { narration: "b", move: { dough: { x: 10 } } }] as any;
   assert.deepEqual(posesAt(beats, 1).dough, { x: 10, y: 0, rotate: 0, scale: 1.5 });

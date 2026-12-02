@@ -628,6 +628,22 @@ test("arrange: parts placed by the renderer pass; unknown ids, a part in two gro
   assert.match(errorsFor(board, "arrange")[0], /needs `in` .* or `at`/);
 });
 
+test("free arrows (T21d): back and branching arrows between parts pass; unknown, self and lines-only ends fail", () => {
+  const board = withPump();
+  const pump = scene(board, "mechanism");
+  const bead = (id: string) => ({ id, color: "green", shapes: [{ shape: "circle", cx: 0, cy: 0, r: 30, fill: "fill" }] });
+  pump.parts.push(bead("b1"), bead("b2"), bead("b3"));
+  pump.arrange = [{ parts: ["b1", "b2"], at: [1200, 300] }];
+  pump.arrows = [["b2", "b1"], ["b3", "b1"]];
+  assert.deepEqual(validate(board), []);
+  pump.parts.push({ id: "ray", shapes: [{ shape: "line", x1: 0, y1: 0, x2: 50, y2: 50 }] });
+  pump.arrows = [["b9", "b1"], ["b2", "b2"], ["b1", "ray"]];
+  const errors = errorsFor(board, "arrows");
+  assert.ok(errors.some((e) => /"b9", which is not a part/.test(e)), errors.join("\n"));
+  assert.ok(errors.some((e) => /from "b2" to itself/.test(e)), errors.join("\n"));
+  assert.ok(errors.some((e) => /"ray", which has no solid shape/.test(e)), errors.join("\n"));
+});
+
 test("timeline (T21c): beats name a mark, marks stay short, and the strip's band stays clear", () => {
   const board = withPump();
   const mech = scene(board, "mechanism");

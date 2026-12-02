@@ -91,12 +91,15 @@ export const Arrangement = z.object({
   parts: z.array(id).min(1), as: z.enum(["row", "column", "ring"]).optional(), in: id.optional(), at: z.tuple([z.number(), z.number()]).optional(),
   gap: z.number().nonnegative().optional(), arrows: z.boolean().optional(),
 });
+// Free arrows between any two parts, [from, to], drawn like an arrangement's arrows: for arrows that point back
+// (a commit to its parent) or branch (two items from one), which a chain can't express. Both ends need a solid shape.
+const arrows = { arrows: z.array(z.tuple([id, id])).optional() };
 export const Part = z.object({ id, color: Hue.optional(), label: text.optional(), labelAt: xy.optional(), pivot: xy.optional(), shapes: z.array(Shape).min(1) });
 
 // Never leave the picture (SPEC "One example, told well"): a hook, prompt, recap or quiz can keep a drawing on
 // screen. `from` brings back an earlier illustration scene's parts as they ended; `parts` adds new ones (an answer
 // drawn onto the picture). Beats' show, move and highlight work on both. The scene's text moves to a top band.
-const Drawing = z.object({ from: id.optional(), parts: z.array(Part).optional(), arrange: z.array(Arrangement).optional() })
+const Drawing = z.object({ from: id.optional(), parts: z.array(Part).optional(), arrange: z.array(Arrangement).optional(), ...arrows })
   .refine((d) => d.from !== undefined || (d.parts?.length ?? 0) > 0, "a drawing needs `from` or `parts`");
 const drawing = { drawing: Drawing.optional() };
 
@@ -111,7 +114,7 @@ export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("quiz"), items: z.array(z.object({ question: text, answer: text })).min(1), ...drawing }),
   z.object({ ...scene, primitive: z.literal("recap"), points: z.array(text).min(1).max(4), ...drawing }),
   // `timeline`: marks drawn as a strip along the bottom of the canvas, which beats' `time` moves a marker along (ADR 0009).
-  z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1), arrange: z.array(Arrangement).optional(), timeline: z.array(text).min(2).max(6).optional() }),
+  z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1), arrange: z.array(Arrangement).optional(), ...arrows, timeline: z.array(text).min(2).max(6).optional() }),
   z.object({ ...scene, primitive: z.literal("cycle"), nodes: z.array(labelled).min(3).max(6) }),
   z.object({ ...scene, primitive: z.literal("stack"), layers: z.array(labelled).min(2).max(6) }),
   // Numbers are facts: every beat of a chart scene cites a source (validator).

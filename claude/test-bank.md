@@ -168,3 +168,8 @@ Method as before: swap the `timeline` into the drafts that faked time.
 | `vaccines` | 7 → 7 | the second episode is `timeline: ["Vaccine", "Weeks later"]`, and the real virus arrives as the marker moves to "Weeks later". The B cell and memory cell moved up out of the strip's band (the validator caught both) |
 
 **What it says:** missing structure (time) fixed in both topics. The strip also shows in the reused drawings (recap, quiz) where the scene ended, so the recap keeps the dates. Its labels were raised from 32 to 36px, so they stay over 24px when a reused drawing is shown at 71%.
+
+## T21d rerun: free arrows (2026-12-02)
+
+`git-branches`: the parent arrows were a hand-drawn lines part (`parents`, `p4`); they are now `arrows` between commits, so they stay on the circles' edges and show with the commit they leave. Lint 0 → 0; missing structure 1 → 0 (the commit graph's nodes are still hand-placed, which reads fine for one row). `bill-to-law` is unchanged: its need is a flow diagram brought back with `drawing.from`, which wasn't built.
+

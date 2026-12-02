@@ -125,6 +125,15 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
   }
   if (scene.primitive === "illustration") checkArrange(scene.id, scene.parts, scene.arrange, fail);
   else if (drawing?.parts) checkArrange(scene.id, drawing.parts, drawing.arrange, fail);
+  // Free arrows: both ends are parts of this drawing (reused ones count) with a solid shape to point at.
+  for (const [from, to] of (scene.primitive === "illustration" ? scene.arrows : drawing?.arrows) ?? []) {
+    if (from === to) fail("arrows", `${where}: an arrow from "${from}" to itself`);
+    for (const id of [from, to]) {
+      const part = parts.find((p) => p.id === id);
+      if (!part) fail("arrows", `${where}: an arrow names "${id}", which is not a part of its drawing`);
+      else if (!tileBox(part.shapes, thingBox)) fail("arrows", `${where}: an arrow ends at "${id}", which has no solid shape (only lines)`);
+    }
+  }
   // Reused parts were checked in their own scene; only this scene's parts get the label and grid checks.
   const own = new Set(scene.primitive === "illustration" ? scene.parts : (drawing?.parts ?? []));
   const seen = new Set<string>();
