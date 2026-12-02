@@ -11,7 +11,20 @@ export const GEOMETRY = process.env.REMOTION_GEOMETRY === "1";
 // `data-geo-pad`, how far ink reaches past the element's box (getBoundingClientRect leaves SVG strokes out).
 // Labels also carry `broken`: a word in them is split across two lines. Arrows (`data-geo="arrow"`, id `from>to`) are
 // one straight segment each: its box's diagonal, rising (bottom-left to top-right) when `data-geo-rising` is set.
-export type GeoBox = { kind: string; id: string; x: number; y: number; width: number; height: number; opacity: number; broken?: boolean; rising?: boolean };
+// Strokes drawn as a line or polyline also carry `points`, so a label between two arms of a diagonal line isn't judged by
+// the line's box (ADR 0010: placement and lint test lines the same way).
+export type GeoBox = { kind: string; id: string; x: number; y: number; width: number; height: number; opacity: number; broken?: boolean; rising?: boolean; points?: [number, number][] };
+
+const pointsOf = (el: Element, root: DOMRect): [number, number][] | undefined => {
+  const line = el.matches("line, polyline") ? el : el.querySelector("line, polyline");
+  if (!(line instanceof SVGLineElement || line instanceof SVGPolylineElement)) return undefined;
+  const ctm = line.getScreenCTM();
+  if (!ctm) return undefined;
+  const raw = line instanceof SVGLineElement
+    ? [[line.x1.baseVal.value, line.y1.baseVal.value], [line.x2.baseVal.value, line.y2.baseVal.value]]
+    : [...line.points].map((p) => [p.x, p.y]);
+  return raw.map(([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(ctm); return [Math.round(q.x - root.x), Math.round(q.y - root.y)]; });
+};
 
 // Whether any word of the element's text sits on more than one line: a Range over the word gets one rect per line.
 const splitsAWord = (el: Element) => {
@@ -43,6 +56,7 @@ const measure = (): GeoBox[] => {
     return [{
       ...(el.dataset.geo === "label" ? { broken: splitsAWord(el) } : {}),
       ...(el.dataset.geoRising ? { rising: true } : {}),
+      ...(el.dataset.geo === "stroke" ? { points: pointsOf(el, root) } : {}),
       kind: el.dataset.geo!, id: el.dataset.geoId!, opacity: Math.round(opacity * 100) / 100,
       x: round(r.x - root.x - pad), y: round(r.y - root.y - pad), width: round(r.width + 2 * pad), height: round(r.height + 2 * pad),
     }];

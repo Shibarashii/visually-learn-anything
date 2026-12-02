@@ -36,8 +36,15 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
   }));
   // A label inside another part sits on a container (a token in a prompt box); one across its edge, or across a
   // connector line, crowds it. Boxes are per shape, so a part's own lines don't stretch its box.
+  // A measured line or polyline is judged by its segments, not its box, as placement does (ADR 0010).
+  const onLine = (label: Rect, s: GeoBox) =>
+    s.points!.slice(1).some((q, i) => crosses({ x: s.points![i][0], y: s.points![i][1] }, { x: q[0], y: q[1] }, label, -TOUCH));
   for (const label of labels) {
     for (const part of [...parts, ...strokes]) {
+      if (part.points?.length && part.kind === "stroke") {
+        if (part.id !== label.id && onLine(label, part)) flag("label-on-part", [label.id, part.id], `label "${label.id}" runs across the edge of part "${part.id}"`);
+        continue;
+      }
       if (part.id !== label.id && overlap(label, part) && !contains(part, label)) {
         flag("label-on-part", [label.id, part.id], `label "${label.id}" runs across the edge of part "${part.id}"`);
       }

@@ -94,6 +94,14 @@ test("a label crossing a connector line is flagged; a glow touching one is not",
   assert.deepEqual(flags[0].ids, ["a", "edge"]);
 });
 
+test("a measured line is judged by its segments: a label between a polyline's arms passes, one on an arm is flagged", () => {
+  // A "^" shape: its box spans 400–800 wide, but the space under the peak is empty.
+  const arms = { ...box("stroke", "lava", 400, 200, 400, 200), points: [[400, 400], [600, 200], [800, 400]] as [number, number][] };
+  assert.deepEqual(lintFrames([frame("v-1-end", arms, box("label", "vent", 560, 330, 80, 50))]), []);
+  const flags = lintFrames([frame("v-1-end", arms, box("label", "vent", 460, 300, 120, 50))]);
+  assert.deepEqual(flags.map((f) => f.ids), [["vent", "lava"]]);
+});
+
 test("a label with a word split across two lines is flagged", () => {
   const flags = lintFrames([frame("f-1-end",
     { ...box("label", "embed", 400, 400, 200, 120), broken: true }, { ...box("label", "ok", 800, 400, 200, 120), broken: false })]);
