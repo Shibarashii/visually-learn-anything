@@ -83,7 +83,7 @@
         },
         "beats": [
           {
-            "narration": "Here's a tiny picture, dark on the right. How does a network find where light meets dark?",
+            "narration": "Here's a tiny image, dark on the right. How does a network find where light meets dark?",
             "highlight": "photo"
           }
         ]
@@ -352,7 +352,7 @@
             ]
           },
           {
-            "narration": "On the top-left patch, multiply each pixel by its weight and add them up. Nothing changes left to right, so the sum is zero.",
+            "narration": "On the top-left patch, multiply each pixel by its weight and add them up. Nothing changes left to right, so the sum is zero: the first number of a feature map.",
             "highlight": "first",
             "show": [
               "arrow",

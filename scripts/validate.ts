@@ -9,7 +9,7 @@ import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, drawingOf, expandSteps, labelPlan, partCentre, shownAfter } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, crowdBeats, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
@@ -104,6 +104,33 @@ const checkArrange = (sceneId: string, parts: Part[], arrange: Arrangement[] | u
 };
 
 // Drawn parts: labels need a place on the canvas, and moves must name a drawn part (rotating needs a pivot).
+// ADR 0011: a labelled part appears no earlier than the beat whose narration names it, and a beat (or each of its
+// steps) brings in at most MAX_NEW of them. Parts labelled in an earlier scene are already introduced.
+const MAX_NEW = 2;
+const checkReveal = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void) => {
+  const own = scene.primitive === "illustration" ? scene.parts : "drawing" in scene ? (scene.drawing?.parts ?? []) : [];
+  if (!own.length) return;
+  const earlier = new Set(scenes.slice(0, scenes.indexOf(scene)).flatMap((s) =>
+    (s.primitive === "illustration" ? s.parts : "drawing" in s ? (s.drawing?.parts ?? []) : []).filter((p) => p.label).map((p) => p.id)));
+  const fresh = own.filter((p) => p.label && !earlier.has(p.id));
+  // Each expanded piece (a beat's opening, then each step) with the beat it belongs to.
+  const pieces = scene.beats.flatMap((beat, i) => expandSteps([beat]).map((_, k) => ({ i, k })));
+  const shown = shownAfter(expandSteps(scene.beats));
+  const seen = new Set<string>();
+  for (const [idx, { i, k }] of pieces.entries()) {
+    const said = scene.beats.slice(0, i + 1).map((b) => b.narration).join(" ");
+    const arrived = fresh.filter((p) => !seen.has(p.id) && shown(p.id, idx));
+    arrived.forEach((p) => seen.add(p.id));
+    const at = `scene "${scene.id}" beat ${i + 1}${k ? ` step ${k}` : ""}`;
+    if (arrived.length > MAX_NEW) {
+      fail("reveal", `${at} brings in ${arrived.length} new labelled things at once (${arrived.map((p) => p.id).join(", ")}); show at most ${MAX_NEW}, the rest on later beats or steps`);
+    }
+    for (const p of arrived) {
+      if (!namedIn(p, said)) fail("reveal", `"${p.label}" (${p.id}) appears in ${at} before the narration names it; show it on the beat that says it, or name it here`);
+    }
+  }
+};
+
 const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void, dir?: string) => {
   const where = `scene "${scene.id}"`;
   const drawing = "drawing" in scene ? scene.drawing : undefined;
@@ -333,6 +360,7 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       if (!hasIcon(icon)) fail("icons", `"${icon}" in ${iconAt} is not a Phosphor icon name (find one with scripts/icons.ts, or see phosphoricons.com)`);
     }
     checkIllustration(scenes, scene, fail, dir);
+    checkReveal(scenes, scene, fail);
     checkBoxLabels(scene, fail);
     if (scene.primitive === "quiz" && scene.beats.length !== 2 * scene.items.length) {
       fail("quiz", `${where} has ${scene.beats.length} beats for ${scene.items.length} items; give each item an ask beat and an answer beat`);
@@ -392,7 +420,7 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       if (scene.primitive !== "illustration" && !("drawing" in scene && scene.drawing)) continue;
       const d = drawingOf(scenes, scene);
       const reported = new Set<string>();
-      for (const { beat, id } of labelPlan(d.parts, expandSteps(scene.beats), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
+      for (const { beat, id } of labelPlan(d.parts, crowdBeats(d.parts, expandSteps(scene.beats), d.hidden), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
         if (reported.has(id)) continue;
         reported.add(id);
         notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" has no clear place beside its part; make room (move or shrink a neighbour, or shorten the label)`);

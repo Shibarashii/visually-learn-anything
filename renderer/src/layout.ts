@@ -419,8 +419,8 @@ const slotsAround = (b: Box, w: number, h: number, ring: number): [number, numbe
   const [below, above, right, left] = [b.y + b.height + g + h / 2, b.y - g - h / 2, b.x + b.width + g + w / 2, b.x - g - w / 2];
   return [[cx, below], [cx, above], [right, cy], [left, cy], [right, below], [left, below], [right, above], [left, above]];
 };
-// Greedy candidate-position placement (Christensen, Marks & Shieber 1995), in the items' order: last beat's slot if still
-// clear, then the hint, then 16 slots around the part (nearest the hint first). Clear means inside `area`, off every
+// Greedy candidate-position placement (Christensen, Marks & Shieber 1995), in the items' order: the hint if clear, then
+// last beat's slot, then 16 slots around the part (nearest the hint first). Clear means inside `area`, off every
 // placed label, and not across any shape's edge, line or halo (lying wholly inside its own part, or a part that holds its
 // part, is fine: a token in a box). If no slot clears, a second pass also allows the part that holds its own
 // part's centre (a vent poking out of the cone it runs through): the label sits beside its part, in the body they share.
@@ -448,7 +448,8 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
       const hint = item.hint;
       return hint ? slots.sort((a, b) => Math.hypot(a[0] - hint[0], a[1] - hint[1]) - Math.hypot(b[0] - hint[0], b[1] - hint[1])) : slots;
     };
-    const candidates = [item.previous, item.hint, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
+    // The hint first, so a label pushed aside returns home once its spot clears; then last beat's slot, so it doesn't wander.
+    const candidates = [item.hint, item.previous, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
     const pick = candidates.find((c) => clear(boxAt(c), c === item.hint)) ?? candidates.find((c) => clear(boxAt(c), c === item.hint, true));
     const chosen = pick ?? item.previous ?? item.hint ?? candidates[0];
     if (!pick) unplaced.push(item.id);

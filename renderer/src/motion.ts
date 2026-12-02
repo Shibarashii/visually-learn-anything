@@ -244,3 +244,52 @@ export const labelPlan = (
   });
   return { at, unplaced };
 };
+
+// ADR 0011. Whether a narration names a part: one of the significant words of its label or id appears in it, with
+// accents folded, case ignored and a plural "s" dropped. ponytail: a word match, not meaning; a synonym misses.
+const STOP = new Set(["the", "and", "for", "with", "your", "you", "its", "our", "their", "this", "that", "from", "into", "one", "two", "new", "old"]);
+const tokens = (text: string) =>
+  (text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? []).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
+export const namedIn = (part: Pick<Part, "id" | "label">, narration: string) => {
+  const said = new Set(tokens(narration));
+  return [...tokens(part.label ?? ""), ...tokens(part.id)].some((w) => w.length >= 3 && !STOP.has(w) && said.has(w));
+};
+
+// Shrink what's left behind (ADR 0011): on a beat with more than CROWD solid labelled parts on screen, each one out of
+// focus (not highlighted, shown or moved now, not named in this beat's or the last one's narration) shrinks to SHRINK,
+// written as a `scale` in that beat's move so labels, arrows and springs follow. Lines, free labels, containers and the
+// parts a shown line ends on stay. ponytail: boxes as drawn, ignoring earlier moves; a part moved under a line end isn't seen.
+export const CROWD = 4;
+export const SHRINK = 0.7;
+const END_REACH = 24; // px: a line end this close to a part's box is on it
+export const crowdBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = []): Beat[] => {
+  const shown = shownAfter(beats, hidden);
+  const thing = (name: string) => kit.get(name)?.box;
+  const boxes = Object.fromEntries(parts.flatMap((p) => { const b = tileBox(p.shapes, thing); return b ? [[p.id, b]] : []; }));
+  const inside = (a: Box, b: Box) => a !== b && b.x >= a.x && b.y >= a.y && b.x + b.width <= a.x + a.width && b.y + b.height <= a.y + a.height;
+  const author: Record<string, number> = {};
+  const now: Record<string, number> = {};
+  return beats.map((beat, i) => {
+    for (const [id, m] of Object.entries(beat.move ?? {})) if (m.scale !== undefined) author[id] = m.scale;
+    const on = parts.filter((p) => shown(p.id, i));
+    const solid = on.filter((p) => p.label && boxes[p.id]);
+    const crowded = solid.length > CROWD;
+    const focus = (p: Part) => beat.highlight === p.id || !!beat.show?.includes(p.id) || !!beat.move?.[p.id] ||
+      namedIn(p, beat.narration) || (i > 0 && namedIn(p, beats[i - 1].narration));
+    // A shown line's ends stay put, so the parts they end on keep their size, or the line would dangle.
+    const ends = on.filter((p) => p.shapes.length && !boxes[p.id]).flatMap((p) => p.shapes.flatMap((sh) => {
+      const segs = shapeSegments(sh);
+      return segs.length ? [segs[0][0], segs[segs.length - 1][1]] : [];
+    }));
+    const anchors = (b: Box) => ends.some((e) => e.x >= b.x - END_REACH && e.x <= b.x + b.width + END_REACH && e.y >= b.y - END_REACH && e.y <= b.y + b.height + END_REACH);
+    const move = { ...beat.move };
+    for (const p of solid) {
+      const holds = on.some((o) => boxes[o.id] && inside(boxes[p.id], boxes[o.id]));
+      const factor = crowded && !holds && !anchors(boxes[p.id]) && !focus(p) ? SHRINK : 1;
+      if (factor === (now[p.id] ?? 1) && beat.move?.[p.id]?.scale === undefined) continue;
+      now[p.id] = factor;
+      move[p.id] = { ...move[p.id], scale: (author[p.id] ?? 1) * factor };
+    }
+    return Object.keys(move).length ? { ...beat, move } : beat;
+  });
+};

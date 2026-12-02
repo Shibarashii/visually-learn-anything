@@ -42,9 +42,9 @@
         ],
         "beats": [
           { "narration": "Pull the handle up, and the piston rises inside the cylinder.", "highlight": "piston", "move": { "piston": { "y": -200 } }, "sources": ["wiki-pump"] },
-          { "narration": "The space below the piston grows, so the inlet valve swings open and air flows in.", "highlight": "inlet", "move": { "inlet": { "rotate": -60 }, "air": { "x": 170, "y": 0 } }, "sources": ["wiki-pump"] },
+          { "narration": "The space below the piston grows, so the inlet valve swings open and air flows in.", "highlight": "inlet", "show": ["inlet"], "move": { "inlet": { "rotate": -60 }, "air": { "x": 170, "y": 0 } }, "sources": ["wiki-pump"] },
           { "narration": "Push the handle down. The inlet valve shuts, and the piston squeezes the trapped air.", "highlight": "piston", "move": { "piston": { "y": 0 }, "inlet": { "rotate": 0 } }, "sources": ["wiki-pump"] },
-          { "narration": "The squeezed air pushes the outlet valve open and flows down the hose into the tire.", "highlight": "outlet", "move": { "outlet": { "rotate": 75 }, "air": { "x": 155, "y": 78 } }, "sources": ["wiki-pump"] }
+          { "narration": "The squeezed air pushes the outlet valve open and flows down the hose into the tire.", "highlight": "outlet", "show": ["outlet", "hose"], "move": { "outlet": { "rotate": 75 }, "air": { "x": 155, "y": 78 } }, "steps": [{ "show": ["tire"] }], "sources": ["wiki-pump"] }
         ]
       }
     ]

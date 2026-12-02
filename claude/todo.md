@@ -555,3 +555,12 @@ To guard against overfitting, the build is checked on a **held-out set** it was 
   - Description: a highlighted organic `path` part (a plume, a cell) gets the rounded tile, which looks boxy. Option: for a part that is one filled path, the halo is that path grown by the halo reach instead of a tile. This departs from SPEC sketch F ("one rounded tile … not a glow on each of its lines"), so ask first.
   - Size: S
   - Done 2026-12-02: a part that is one filled `path` glows along its outline (the path redrawn wide in the halo colour, same 36px reach); every other part keeps the tile. SPEC highlight rule updated. Stills: chamber and plume halos follow their shapes; lint unchanged.
+
+### Reveal and crowding (added 2026-12-02, after the Tailscale test video; ADR 0011)
+- [x] **T24a: Named before shown, two at a time (validator)**
+  - Acceptance: `reveal` errors for a labelled part that appears before the narration names it, and for a beat or step adding more than 2; parts from earlier scenes are exempt; tests for both; examples pass.
+- [x] **T24b: Shrink what's left behind (renderer)**
+  - Acceptance: `crowdBeats` adds a 0.7 scale to out-of-focus solid parts on beats with more than 4 labelled parts shown, and restores it; never lines, free labels or containers; author scale multiplies; tests; Tailscale stills show it.
+- [x] **T24c: Skill guidance and a check on real storyboards**
+  - Acceptance: SKILL.md says to show each thing on the beat that names it, at most 2 per beat; the Tailscale storyboard is revised to pass, its stills reviewed.
+  - Done 2026-12-02 (T24a–c): `reveal` check (`namedIn`, `checkReveal`), `crowdBeats` (also keeps parts a shown line ends on at full size), and placement now tries a label's hint before last beat's slot, so a label pushed aside returns home. Examples fixed (cnn, grid, pump, kit sheet). Bank: 61 `reveal` errors across all 13 storyboards; a sample of 3 found 2 real and 1 synonym miss (CO2 for "carbon dioxide"). Tailscale storyboard revised to pass; its stills show the shrink, and the tunnel's end stays on the server.

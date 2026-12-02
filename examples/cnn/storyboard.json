@@ -766,7 +766,7 @@
         ],
         "beats": [
           {
-            "narration": "Here's our one again, as a grid of numbers. Darker cells hold bigger numbers.",
+            "narration": "Here's our image of a one again, as a grid of numbers. Darker cells hold bigger numbers.",
             "highlight": "image",
             "sources": [
               "cs231n"
@@ -1276,7 +1276,7 @@
             ]
           },
           {
-            "narration": "Then pooling shrinks the map. Max pooling looks at each two by two block and keeps only the largest number: here, twenty-seven.",
+            "narration": "Then pooling shrinks the map into a smaller, pooled one. Max pooling looks at each two by two block and keeps only the largest number: here, twenty-seven.",
             "highlight": "pooled",
             "show": [
               "pool-window",

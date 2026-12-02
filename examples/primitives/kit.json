@@ -213,7 +213,9 @@
         ],
         "beats": [
           {
-            "narration": "Every thing in the kit, drawn plain.",
+            "narration": "Every thing in the kit, drawn plain: a server, a laptop, a phone, a browser, a router, a database, a document, an envelope, a person, a lock and a key.",
+            "show": ["server", "laptop"],
+            "steps": [{ "show": ["phone", "browser"] }, { "show": ["router", "database"] }, { "show": ["document", "envelope"] }, { "show": ["person", "lock"] }, { "show": ["key"] }],
             "sources": [
               "rfc9110"
             ]

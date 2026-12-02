@@ -235,7 +235,7 @@ const withPump = () => {
     ],
     beats: [
       { narration: "Pull the handle and the piston rises.", highlight: "piston", move: { piston: { y: -200 } }, sources: ["s1"] },
-      { narration: "The inlet valve swings open and air rushes in.", highlight: "valve", move: { valve: { rotate: -50 }, air: { x: 200, y: -60 } }, sources: ["s1"] },
+      { narration: "The inlet valve swings open and air rushes in.", highlight: "valve", show: ["valve"], move: { valve: { rotate: -50 }, air: { x: 200, y: -60 } }, sources: ["s1"] },
     ],
   };
   return board;
@@ -286,10 +286,10 @@ test("label notes (ADR 0010): a label with no clear place is reported, not faile
   const board = withPump();
   const mech = scene(board, "mechanism");
   // A label wider than the canvas fits nowhere.
-  mech.parts.push({ id: "dot", label: "W".repeat(45), labelAt: [800, 100], shapes: [{ shape: "circle", cx: 800, cy: 40, r: 5 }] });
+  mech.parts.push({ id: "piston-dot", label: "W".repeat(45), labelAt: [800, 100], shapes: [{ shape: "circle", cx: 800, cy: 40, r: 5 }] });
   const { errors, notes } = check(board);
   assert.deepEqual(errors, []);
-  assert.ok(notes.some((n) => /label "dot" has no clear place/.test(n)), notes.join("\n"));
+  assert.ok(notes.some((n) => /label "piston-dot" has no clear place/.test(n)), notes.join("\n"));
 });
 
 test("illustration: part ids must be unique within the scene", () => {
@@ -397,7 +397,8 @@ test("kit: a thing placed by name can be coloured, shown, moved and highlighted 
   const board = withPump();
   const pump = scene(board, "mechanism");
   pump.parts.push({ id: "resolver", color: "teal", label: "Resolver", labelAt: [1260, 506], shapes: [{ shape: "thing", name: "server", x: 1100, y: 200, size: 320 }] });
-  pump.beats[0].show = ["resolver"];
+  pump.beats[1].show = ["valve", "resolver"];
+  pump.beats[1].narration = "The inlet valve opens and the resolver shifts left.";
   pump.beats[1].move.resolver = { x: -100 };
   pump.beats[1].highlight = "resolver";
   assert.deepEqual(validate(board), []);
@@ -443,7 +444,7 @@ test("multimedia: two text panels side by side don't count as a demonstration's 
 
 test("illustration: parts named in a beat's show appear on that beat", () => {
   const board = withPump();
-  scene(board, "mechanism").beats[1].show = ["air"];
+  scene(board, "mechanism").beats[1].show = ["valve", "air"];
   assert.deepEqual(validate(board), []);
 });
 
@@ -492,7 +493,7 @@ const withGrid = () => {
     { id: "image", label: "Image", labelAt: [300, 760], shapes: [{ shape: "grid", x: 100, y: 200, cell: 80, values: [[0, 0, 9], [0, 0, 9], [0, 0, 9]], shade: true }] },
     { id: "map", shapes: [{ shape: "grid", x: 900, y: 200, cell: 80, values: [[null, null], [null, null]] }] },
   ];
-  scene(board, "mechanism").beats = [{ narration: "Each pixel is a number.", highlight: "image", sources: ["s1"] }];
+  scene(board, "mechanism").beats = [{ narration: "Each pixel of the image is a number.", highlight: "image", sources: ["s1"] }];
   return board;
 };
 
@@ -556,6 +557,7 @@ test("drawing: a hook can draw its own parts, since nothing has been drawn yet",
   const board = withDrawing();
   scene(board, "hook").drawing = { parts: [{ id: "cat", shapes: [{ shape: "icon", name: "cat", x: 700, y: 300, size: 200 }] }] };
   scene(board, "hook").beats[0].highlight = "cat";
+  scene(board, "hook").beats[0].narration = "Why does this cat make things up?";
   assert.deepEqual(validate(board), []);
 });
 
@@ -659,7 +661,8 @@ test("free arrows (T21d): back and branching arrows between parts pass; unknown,
 test("free labels (T21e): a part may be only a label; a part with neither shapes nor a label fails", () => {
   const board = withPump();
   const pump = scene(board, "mechanism");
-  pump.parts.push({ id: "note", label: "This year", labelAt: [1200, 200] });
+  pump.parts.push({ id: "air-note", label: "This year", labelAt: [1200, 200] });
+  pump.beats[1].show = ["valve", "air-note"];
   assert.deepEqual(validate(board), []);
   delete pump.parts.at(-1).label;
   assert.ok(validate(board).some((e) => /needs shapes, a label, or both/.test(e)), validate(board).join("\n"));
@@ -686,4 +689,24 @@ test("timeline (T21c): beats name a mark, marks stay short, and the strip's band
   assert.match(errorsFor(board, "timeline")[0], /over 3 words/);
   delete mech.timeline;
   assert.match(errorsFor(board, "timeline")[0], /sets time "Before", but its drawing has no timeline/);
+});
+
+test("reveal (ADR 0011): a labelled part appears no earlier than the beat that names it, at most 2 new at a time", () => {
+  assert.deepEqual(errorsFor(withPump(), "reveal"), []);
+  // Shown a beat before the narration names it.
+  const early = withPump();
+  scene(early, "mechanism").beats[1].show = [];
+  assert.match(errorsFor(early, "reveal").join("\n"), /"Inlet valve" \(valve\) appears in scene "mechanism" beat 1 before the narration names it/);
+  // Three new things on one beat.
+  const burst = withPump();
+  const mech = scene(burst, "mechanism");
+  mech.parts.push({ id: "gauge", label: "Gauge", shapes: [{ shape: "circle", cx: 1200, cy: 300, r: 40 }] }, { id: "hose", label: "Hose", shapes: [{ shape: "rect", x: 1100, y: 600, width: 200, height: 30 }] });
+  mech.beats[1].show = ["valve", "gauge", "hose"];
+  mech.beats[1].narration = "The inlet valve opens, the gauge reads it and the hose fills.";
+  assert.match(errorsFor(burst, "reveal").join("\n"), /beat 2 brings in 3 new labelled things at once \(valve, gauge, hose\); show at most 2/);
+  // One per step is fine; and a match ignores case, accents and plurals.
+  mech.beats[1].show = ["valve"];
+  mech.beats[1].steps = [{ show: ["gauge"] }, { show: ["hose"] }];
+  mech.beats[1].narration = "The inlet valve opens, the GAUGES read it and the hosés fill.";
+  assert.deepEqual(errorsFor(burst, "reveal"), []);
 });

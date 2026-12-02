@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, addPoses, drawingOf, labelPlan, markAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, SHRINK, addPoses, crowdBeats, drawingOf, labelPlan, markAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -688,4 +688,26 @@ test("shapeSegments: a quadratic path is sampled along its curve, not through it
   assert.equal(segs.length, 8);
   const mid = segs[3][1]; // t = 0.5: (100, 50), half way to the control point
   assert.deepEqual([mid.x, mid.y], [100, 50]);
+});
+
+test("crowdBeats (ADR 0011): on a crowded beat, parts out of focus shrink and grow back; lines and containers don't", () => {
+  const box = (id: string, x: number) => ({ id, label: id, shapes: [{ shape: "rect", x, y: 100, width: 100, height: 100 }] });
+  const parts = [box("pump", 0), box("tank", 200), box("hose", 400), box("fan", 600), box("gauge", 800),
+    { id: "room", label: "room", shapes: [{ shape: "rect", x: 0, y: 0, width: 1000, height: 400 }] },
+    { id: "wire", label: "wire", shapes: [{ shape: "line", x1: 0, y1: 500, x2: 900, y2: 500 }] }] as any;
+  const beats = [{ narration: "Here is the pump.", highlight: "pump" }, { narration: "Now the tank and the hose.", move: { hose: { scale: 2 } } }, { narration: "Back to the fan." }, { narration: "And the gauge." }] as any;
+  const out = crowdBeats(parts, beats) as any;
+  assert.equal(out[0].move.fan.scale, SHRINK, "fan is out of focus on a crowded beat");
+  assert.equal(out[0].move.pump, undefined, "pump is highlighted");
+  assert.equal(out[0].move.room, undefined, "a container never shrinks");
+  assert.equal(out[0].move.wire, undefined, "lines never shrink");
+  assert.equal(out[1].move.pump, undefined, "pump was named last beat, so it holds");
+  assert.equal(out[1].move.hose.scale, 2, "hose is moved, so in focus, at the author's scale");
+  assert.equal(out[2].move.fan.scale, 1, "fan grows back when named");
+  assert.equal(out[3].move.hose.scale, 2 * SHRINK, "a shrink multiplies the author's scale");
+  // A part a shown line ends on keeps its size, so the line doesn't dangle.
+  const tied = crowdBeats([...parts, { id: "lead", shapes: [{ shape: "line", x1: 650, y1: 210, x2: 650, y2: 300 }] }] as any, beats) as any;
+  assert.equal(tied[0].move.fan, undefined, "fan anchors a line's end");
+  // Not crowded: nothing shrinks.
+  assert.deepEqual(crowdBeats(parts.slice(0, 3), beats.slice(0, 1)), beats.slice(0, 1));
 });
