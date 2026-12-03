@@ -60,7 +60,7 @@ Write `vla-out/<course-slug>/course.json`. The format is `${CLAUDE_PLUGIN_ROOT}/
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-course.ts" vla-out/<course-slug>/course.json
 ```
 
-Fix every error until it prints `OK`.
+Fix every error until it prints `OK`. Then run the **outline review**: brief a fresh subagent as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/teaching-critic.md` says (curriculum rule 14), fix what it finds in `course.json`, and validate again.
 
 ## 4. Pre-quiz and placement
 
@@ -134,10 +134,9 @@ Fill `reading.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/reading.t
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-reading.ts" <item-folder>/reading.json
-node "${CLAUDE_PLUGIN_ROOT}/scripts/reading.ts" <item-folder>/reading.json
 ```
 
-Render the reading after its videos are final: scene figures are taken from them.
+Build its page in 6d, after the teaching review.
 
 ### 6c. The quiz
 
@@ -153,10 +152,20 @@ Fill `quiz.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`; a 
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-quiz.ts" <item-folder>/quiz.json
+```
+
+The validator also rejects cues that give answers away: a right option much longer than the wrong ones, a quiz whose right option is usually the longest, "always" or "never" in an option, and negative stems. Even out the lengths or reword; don't pad.
+
+### 6d. Teaching review, then the pages
+
+Run the **module review**: brief a fresh subagent as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/teaching-critic.md` says, with this module's reading, quiz and video storyboards. Fix what it finds, validate again, and put anything left open in the videos' `review.md`. Then build the pages (the reading after its videos are final: scene figures are taken from them):
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/reading.ts" <item-folder>/reading.json
 node "${CLAUDE_PLUGIN_ROOT}/scripts/quiz.ts" <item-folder>/quiz.json
 ```
 
-### 6d. The module page
+### 6e. The module page
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" index vla-out/<course-slug>/course.json <module-id>
@@ -183,7 +192,7 @@ After the last module, when the learner asks for it:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course.json final
 ```
 
-Fill `NN-final/quiz.json` by step 6c's rules: 10–15 questions, at least one on every module, look-alikes interleaved, no `review` marks. Remove the objectives you don't ask about. Then:
+Fill `NN-final/quiz.json` by step 6c's rules: 10–15 questions, at least one on every module, look-alikes interleaved, no `review` marks. Remove the objectives you don't ask about. Give it step 6d's module review, with the final quiz and every module's storyboards. Then:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-quiz.ts" vla-out/<course-slug>/NN-final/quiz.json

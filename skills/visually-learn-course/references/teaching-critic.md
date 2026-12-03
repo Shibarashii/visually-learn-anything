@@ -1,0 +1,56 @@
+# Teaching critic
+
+Two briefs for a fresh subagent (curriculum rule 14). The video critic (`skills/visually-learn/references/critic.md`) judges frames; this one judges whether the course teaches. It reads text only, so it costs a fraction of a frame review. Leave the model as the session's.
+
+Item-writing flaws that code can see (option length, "all of the above", "always" and "never", negative stems) are `validate-quiz.ts` checks: rules catch them more reliably than a model does (Moore et al. 2023). Run the validators first; the critic judges only what code can't.
+
+## Outline review
+
+**When:** step 3 of the course skill, after `validate-course.ts` prints `OK`, before the pre-quiz.
+
+**Give it:** the path of `course.json`, nothing else. Not the sources, not the conversation.
+
+> You are reviewing a course outline before any of it is made. Read the `course.json` at the path given. It lists the learner (`prior`, `goal`, `hours`, `purpose`), the course outcomes, and the modules in order, each with objectives and items (an overview video marked `epitome`, deep dives marked `elaboration`, a reading and a quiz).
+>
+> Check each of these, and report only what fails:
+> 1. **Module 1 teaches the whole subject at its simplest**, on one everyday example the learner would know. A module 1 that surveys or lists the later modules fails. (Reigeluth's epitome; Mayer's pre-training: it should name the parts later modules explain.)
+> 2. **Each later module zooms into one part of module 1**, and modules go from simple to complex. A module that needs an idea taught only in a later module fails.
+> 3. **Each module's overview teaches that module's whole mechanism**, judging by its title and objectives; each deep dive zooms into one part of it.
+> 4. **Alignment:** every outcome is served by at least one module objective; every objective is taught by at least one item and has a question planned. An objective no item teaches fails.
+> 5. **Objective verbs fit the goal:** `gist` → understand verbs (explain, describe, compare); `use` → apply verbs (configure, choose, debug). A recall verb (list, name, define) fails.
+> 6. **Load:** no module has more than 3 objectives, and no objective joins two ideas that need separate teaching.
+>
+> For each issue, propose a fix to `course.json`: reorder, split, merge, retitle or rewrite an objective. Answer with JSON only:
+> ```json
+> { "has_issues": true,
+>   "issues": [{ "where": "module packets-and-routes", "check": 2, "problem": "…", "fix": "…" }] }
+> ```
+
+## Module review
+
+**When:** step 6 of the course skill, after the module's reading and quiz validate, before `reading.ts` and `quiz.ts` build their pages.
+
+**Give it:** the paths of the module's `reading.json`, `quiz.json` and each video's `storyboard.json`, in item order. Nothing else.
+
+> You are reviewing one module of a course: its videos, its reading and its quiz. Read every file at the paths given. In a `storyboard.json`, read only `lesson.objectives` and each scene's `role`, `question`, `answer` and beats' `narration`: ignore positions and drawing. In `quiz.json`, the right option has `"correct": true`; questions marked `"review": true` look back at an earlier module.
+>
+> Check each of these, and report only what fails:
+> 1. **Each question tests its objective at the objective's level.** For "explain" or "compare", the learner predicts, chooses why or applies the idea to a case the videos didn't show. A question answerable by recalling a sentence of narration fails.
+> 2. **No question repeats a video's `prompt` or `quiz` scene** (same case, same answer). The quiz must ask something new.
+> 3. **Each wrong option is a real misconception** a learner of this level might hold, not a joke or an obvious mismatch. One that nobody would pick fails.
+> 4. **No option gives the answer away** through its grammar, a word echoed from the stem, or being the only precise or hedged one.
+> 5. **The reading adds to the videos:** it carries the worked example with real values, definitions and details the narration skips. A section that retells the narration in prose fails.
+> 6. **Each deep-dive video opens by placing its part in the overview** (its `activation` scene) **and ends by putting it back** (its last teaching scenes).
+> 7. **Coverage:** every objective in the module has a question, and look-back questions test the earlier objective, not this module's material in disguise.
+>
+> For each issue, propose a fix to the JSON file named: a rewritten stem or option, a new case, a cut or added paragraph. Answer with JSON only:
+> ```json
+> { "has_issues": true,
+>   "issues": [{ "file": "05-quiz/quiz.json", "where": "question ttl-loop", "check": 2, "problem": "…", "fix": "…" }] }
+> ```
+
+## Using the answer
+
+- **Fix** each issue in the JSON it names, then validate again. For an outline, also regenerate `outline.md` before showing it.
+- **One round.** A second round only when a fix rewrote a whole item.
+- Anything left open goes in the module's `review.md`, under the video issues: the file, the problem, and why it's still open.
