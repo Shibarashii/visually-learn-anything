@@ -1,0 +1,86 @@
+{
+  "title": "How RAG works",
+  "objectives": [
+    {
+      "id": "explain-grounding",
+      "text": "Explain how retrieval-augmented generation grounds a language model's answer in your own documents"
+    },
+    {
+      "id": "describe-embedding",
+      "text": "Describe what an embedding is and why it makes search by meaning possible"
+    }
+  ],
+  "sources": [
+    { "id": "lewis-2020", "title": "Lewis et al. 2020, Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (NeurIPS)", "url": "https://arxiv.org/abs/2005.11401" },
+    { "id": "aws-rag", "title": "What is Retrieval-Augmented Generation? (AWS)", "url": "https://aws.amazon.com/what-is/retrieval-augmented-generation/" },
+    { "id": "openai-embeddings", "title": "Vector embeddings (OpenAI API docs)", "url": "https://developers.openai.com/api/docs/guides/embeddings" }
+  ],
+  "questions": [
+    {
+      "id": "policy-changed",
+      "objective": "explain-grounding",
+      "type": "single",
+      "prompt": "Your company's refund policy changed this morning. With RAG, what do you do so the chatbot answers with the new policy?",
+      "options": [
+        { "text": "Update that document's embedding in the vector database", "correct": true, "why": "The model answers from the passages it retrieves, so refreshing the stored embedding is enough.", "sources": ["aws-rag"] },
+        { "text": "Retrain the language model on the new policy", "why": "RAG exists so you don't have to: the model reads the new text at question time, and its parameters never change.", "sources": ["aws-rag"] },
+        { "text": "Add the new policy to the model's parameters by hand", "why": "Parameters hold what the model learned in training; you can't edit a fact into them. RAG supplies facts in the prompt instead.", "sources": ["lewis-2020"] }
+      ]
+    },
+    {
+      "id": "what-the-model-sees",
+      "objective": "explain-grounding",
+      "type": "multiple",
+      "prompt": "When the language model writes its answer, which of these are in the prompt it receives?",
+      "options": [
+        { "text": "Your question", "correct": true, "why": "The retrieved passages are added to your question, so both are in the prompt.", "sources": ["aws-rag"] },
+        { "text": "The passages closest to your question", "correct": true, "why": "These are the open book the model answers from.", "sources": ["aws-rag"] },
+        { "text": "Every document in your library", "why": "Only the few closest passages are retrieved and added, not the whole library.", "sources": ["lewis-2020"] },
+        { "text": "The embeddings, as lists of numbers", "why": "Embeddings are used to find the passages; the model receives the passages' text.", "sources": ["aws-rag"] }
+      ]
+    },
+    {
+      "id": "answer-not-in-library",
+      "objective": "explain-grounding",
+      "type": "single",
+      "prompt": "Someone asks about a product that none of your documents mention. What does the search step do?",
+      "options": [
+        { "text": "It still returns the closest passages it has", "correct": true, "why": "Search returns whatever sits nearest, even when nothing answers the question. RAG is only as good as its library.", "sources": ["openai-embeddings"] },
+        { "text": "It returns nothing, so the model says it doesn't know", "why": "A nearest-neighbour search always has a nearest result; it doesn't know when none of them are relevant.", "sources": ["openai-embeddings"] },
+        { "text": "It searches the web instead", "why": "The search runs over your own vector database; it only knows the documents you embedded.", "sources": ["aws-rag"] }
+      ]
+    },
+    {
+      "id": "passages-to-re-embed",
+      "objective": "explain-grounding",
+      "review": false,
+      "type": "number",
+      "prompt": "Your library holds 1,200 passages. You edit 3 documents, and each has 10 passages. How many passages need a new embedding?",
+      "answer": 30,
+      "tolerance": 0,
+      "unit": "passages",
+      "why": "Only the changed passages get new embeddings: 3 documents × 10 passages. The other 1,170 stay as they are, and the model isn't retrained.",
+      "sources": ["aws-rag"]
+    },
+    {
+      "id": "close-embeddings",
+      "objective": "describe-embedding",
+      "type": "single",
+      "prompt": "Two passages have embeddings that sit very close together. What does that tell you?",
+      "options": [
+        { "text": "They mean similar things", "correct": true, "why": "Texts with similar meanings get embeddings that are close, so distance measures relatedness.", "sources": ["openai-embeddings"] },
+        { "text": "They share most of the same words", "why": "Embeddings capture meaning, not spelling: two passages can be close with few words in common.", "sources": ["openai-embeddings"] },
+        { "text": "They came from the same document", "why": "Where a passage came from doesn't set its embedding; only its text does.", "sources": ["openai-embeddings"] }
+      ]
+    },
+    {
+      "id": "embedding-is",
+      "objective": "describe-embedding",
+      "type": "exact",
+      "prompt": "An embedding is a list of what, computed from a piece of text?",
+      "accept": ["numbers", "a list of numbers", "list of numbers", "floating point numbers", "floats"],
+      "why": "An embedding is a list of numbers (a vector) that a model computes from text.",
+      "sources": ["openai-embeddings"]
+    }
+  ]
+}

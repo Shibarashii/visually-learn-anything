@@ -653,7 +653,8 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Description: `claude/specs/quiz.md`, opening with its overview: question types (`single`, `multiple`, `number`, `exact`), per-option feedback and sources, page behaviour (submit, score per objective, retry with shuffling), accessibility, and the known limit (answer key in the source). Cite any new rule first.
   - Acceptance: the user approves it; curriculum.md updated if anything changed.
   - Size: S · Depends on: nothing
-- [ ] **T28b: Quiz page**
+- [x] **T28b: Quiz page**
+  - Done 2026-12-03: schema `renderer/src/quiz.ts`; `scripts/quiz-mark.ts` (marking, shared with the tests), `scripts/validate-quiz.ts`, `scripts/quiz-page.ts` and `scripts/quiz.ts`, which inlines both with Node's `stripTypeScriptTypes` and allows them by hash in a `default-src 'none'` CSP. `examples/rag/quiz.json` (6 questions, all four types) validates. `test/quiz.test.ts`: marking per type, validator fixtures, no outside requests, escaping, and contrast in light and dark. Checked in the browser from `file://`: keyboard answering, the unanswered warning, marking with "Your choice" on picked options, focus moving to the score, Copy results (falls back to a text box when the clipboard is blocked) and Retry reshuffling. Not checked by eye: dark mode (the pane renders local files light only; the colours are contrast-tested). `stripTypeScriptTypes` prints an ExperimentalWarning on Node 24 when the page is written.
   - Description: `quiz.json` zod schema, a shared marking function, and `scripts/quiz.ts` writing a self-contained `quiz.html`.
   - Acceptance: one test per question type (including numeric tolerance and accepted short-answer forms); schema fixtures fail as specified; a hand-written quiz for an existing example opens offline, marks correctly and works by keyboard alone.
   - Size: M · Depends on: T28a

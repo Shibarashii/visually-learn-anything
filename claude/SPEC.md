@@ -266,6 +266,10 @@ VisuallyLearnAnything/
     src/storyboard.ts           → zod schema (single source of truth for the format)
     src/kit.ts                  → the kit: reusable drawn things as shape data (T13, ADR 0005)
   scripts/validate.ts           → schema + mechanical rubric checks
+  renderer/src/quiz.ts          → zod schema for quiz.json (ADR 0013, specs/quiz.md)
+  scripts/quiz-mark.ts          → marks a quiz; shared by the page and the tests
+  scripts/quiz-page.ts          → the quiz page's behaviour, inlined into quiz.html
+  scripts/quiz.ts, scripts/validate-quiz.ts → quiz.html writer and quiz checks
   scripts/tts.ts                → per-beat narration
   scripts/captions.ts           → video.srt
   scripts/sources.ts            → sources.md
