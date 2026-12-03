@@ -36,7 +36,8 @@ The curriculum spec's sources apply, as do SPEC's Yang et al. (2021) on quizzing
    - Distractors come from real misconceptions about the topic, not jokes or obviously wrong answers.
    - Options are alike in length and grammar, so the right one doesn't stand out.
    - Stems avoid negatives ("Which is NOT…"). Options never use "all of the above" or "none of the above".
-   - The validator checks the last of these, plus the option counts.
+   - Options avoid specific determiners (always, never, completely, absolutely): they mark an option as wrong.
+   - The validator checks the last three, the option counts, and two length cues: a right option at least **1.25× (default)** longer than every wrong one, and a quiz whose right option is the longest in more than **half (default)** of its choice questions (chance is a third with three options). The model critic judges the rest (curriculum rule 14; Moore et al.).
 3. **Three options by default** for single choice (Rodriguez). Use four or five only when there are that many plausible distractors. Multiple choice has 3–6 options.
 4. **Every option explains itself** (Van der Kleij et al.; Wisniewski et al.).
    - Each option's `why` says why it's right or wrong.
@@ -127,6 +128,10 @@ This replaces the curriculum spec's `quiz.json` sketch: a quiz is now **self-con
 - `multiple` without 3–6 options, at least one correct and at least one wrong;
 - an option with no `why`;
 - an "all of the above" or "none of the above" option;
+- an option with "always", "never", "completely" or "absolutely";
+- a stem with "NOT" or "EXCEPT" in capitals, or "which … is not";
+- a right option at least 1.25× longer than every wrong option;
+- a quiz (4 or more choice questions) whose right option is the longest in more than half of them;
 - `number` with a non-finite `answer` or a negative `tolerance`;
 - `exact` with an empty `accept` or a form over 5 words;
 - fewer than 3 or more than 15 questions.

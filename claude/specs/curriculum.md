@@ -63,13 +63,16 @@ The MVP's sources (SPEC → Design foundations) still apply inside each item. Th
 | ◻ Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., & Rohrer, D. (2006). Distributed practice in verbal recall tasks: A review and quantitative synthesis. *Psychological Bulletin, 132*(3), 354–380. doi:10.1037/0033-2909.132.3.354. Abstract read | 839 assessments in 317 experiments: spacing study over time beats massing it. So each module quiz includes review questions from earlier modules |
 | ◻ Brunmair, M., & Richter, T. (2019). Similarity matters: A meta-analysis of interleaved learning and its moderators. *Psychological Bulletin, 145*. PMID 31556629. Abstract read | 59 studies: interleaving helps overall (g = 0.42), most when categories are similar and easy to confuse, and it can hurt for expository texts and word learning. So we interleave **quiz questions** that tell similar things apart (TCP vs UDP), not the order of readings or videos |
 | ◻ Yang et al. (2021) and Wisniewski, Zierer & Hattie (2020), already in SPEC → Design foundations | Quizzing helps (g ≈ 0.50), more with corrective feedback; feedback helps more the more information it carries. So every option in a quiz explains why it is right or wrong |
+| ◻ Luiten, J., Ames, W., & Ackerman, G. (1980). A meta-analysis of the effects of advance organizers on learning and retention. *American Educational Research Journal, 17*(2), 211–218. Abstract and citing reviews read (2026-12-03); effect sizes not seen | Across 135 studies, organizers given before instruction helped both learning and retention. Backs rule 1's broad-first order at every level, including a specialization's first course. We claim only a positive effect, not its size |
+| ◻ Mayer, R. E., Mathias, A., & Wetzell, K. (2002). Fostering understanding of multimedia messages through pre-training: Evidence for a two-stage theory of mental model construction. *Journal of Experimental Psychology: Applied, 8*(3), 147–154. Abstract read (2026-12-03) | Learners taught the names and behaviour of a system's parts before the full explanation did better on transfer in all three experiments. So a broad first module (or first course) names the parts later ones explain, and key-term scenes come before demonstrations |
+| ◻ Moore, S., Nguyen, H. A., Chen, T., & Stamper, J. (2023). Assessing the quality of multiple-choice questions using GPT-4 and rule-based methods. *EC-TEL 2023*. arXiv:2307.08161. Abstract read (2026-12-03) | Against 19 item-writing flaws in 200 questions, rule-based checks found about 91% of the flaws human raters found, GPT-4 about 79%. So item-writing flaws that code can see are validator checks, and the model critic judges only what code can't |
 | ◻ Barbieri et al. (2023), already in SPEC | Worked examples beat unaided problem solving. Readings carry the worked example in full, at the learner's own pace |
 
 ## Rules
 
 Each rule cites the row above it comes from. Defaults without a source are marked **default** and can be tuned.
 
-1. **Epitome first, at every level** (Reigeluth & Stein; 4C/ID). A course's first module, and a module's first item, teach the whole mechanism at its simplest, concrete version. A first item that only lists what's coming fails review.
+1. **Epitome first, at every level** (Reigeluth & Stein; 4C/ID). A course's first module, and a module's first item, teach the whole mechanism at its simplest, concrete version. A first item that only lists what's coming fails review. Naming the parts first helps (Mayer et al.; Luiten et al.) on three conditions: the epitome *teaches* the mechanism rather than surveying topics, it links something familiar to the new (rule 3), and learners who already know it skip it (rule 6; Kalyuga et al.).
 2. **Zoom in, then out** (Reigeluth & Stein; Merrill's integration, already in SPEC). Each deep-dive item opens by placing its part in the module's overview ("this is the DNS box from the overview") and ends by putting it back. This uses the existing `activation` and `integration` roles; no new scene type.
 3. **Anchor on the familiar** (Ausubel 1960). The overview uses an everyday example the intake shows the learner knows.
 4. **Design backwards** (Wiggins & McTighe; Biggs). Claude drafts the outline in this order: course outcomes → module objectives → quiz questions → items. Every question names one objective; every objective has at least one question; every item names the objectives it teaches. The course validator checks all three.
@@ -86,6 +89,10 @@ Each rule cites the row above it comes from. Defaults without a source are marke
 11. **Readings are the learner-paced layer** (Barbieri et al.; SPEC Open Question 4 on system-paced video). A reading carries the worked example in full, definitions and details to look things up in. It isn't a transcript of the video.
 12. **Facts are cited everywhere** (SPEC, unchanged). Every item and every quiz explanation that states a fact cites a source from the course's source list. Sources must be public URLs.
 13. **The learner approves the outline** before any item is generated. Generating a module costs money (one TTS run per video), so Claude says the number of videos before starting.
+14. **Review the teaching, not only the frames** (Haladyna et al. in [quiz.md](quiz.md); Moore et al.; rules 1–11). The video critic sees frames; nothing else checked whether the course teaches well (the internet course's quizzes put the right answer longest in 17 of 36 questions). Two text-only passes, each a fresh subagent with the brief in `skills/visually-learn-course/references/teaching-critic.md`:
+    - **Outline review**, after `validate-course.ts` passes and before the pre-quiz: is module 1 an epitome that teaches the whole subject; do modules go simple to complex, each zooming into a part of module 1; does every outcome reach an objective and the final quiz; do objective verbs fit the learner's goal.
+    - **Module review**, after the reading and quiz validate and before their pages are built: does each question test its objective at its level and avoid repeating a video's predict question; are distractors real misconceptions; does the reading add to the narration rather than retell it; does each deep dive place its part in the overview and put it back.
+    - Item-writing flaws code can see are validator checks (Moore et al.): see quiz.md's validator list. Findings left open go to the module's `review.md`.
 
 ## How it works
 
@@ -160,6 +167,7 @@ vla-out/<course-slug>/
 
 - **Unit tests (`node --test`):** `validate-course.ts` fails one fixture per rule it checks: an objective with no question, a question naming an unknown objective, a module whose first item isn't an epitome, a module quiz from module 2 on with no review question, and a source that isn't a public URL.
 - **Quiz marking:** the marking function is plain TypeScript shared by the page and a test, with one test per question type, including the numeric tolerance and accepted short-answer forms.
+- **Teaching review:** run the outline and module briefs (rule 14) on the internet course from T28h and record what they find, as T19d did for the video critic.
 - **Human review, the real bar:** one module on one topic. A cold learner takes the pre-quiz, works through the module, then takes the module quiz. They should score at least 70% (**default**) and say the overview helped them place the later items.
 
 ## Boundaries
@@ -288,7 +296,7 @@ A course ends with one cumulative quiz, `NN-final/quiz.json` after the last modu
 
 ## Specialization
 
-**Not built this phase.** An ordered list of courses with prerequisites, opening with an overview and ending with a capstone. Its file format waits until one course works end to end (ADR 0013, Consequences).
+**Not built this phase.** An ordered list of courses with prerequisites, opening with an overview and ending with a capstone. The overview course is rule 1 one level up, with its three conditions: it teaches the whole field simply rather than surveying the later courses, it anchors on what the learner knows, and a learner whose pre-quiz shows they know it skips it. Its file format waits until one course works end to end (ADR 0013, Consequences).
 
 ## Tasks (bottom-up; tracked in [todo.md](../todo.md))
 
