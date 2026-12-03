@@ -648,7 +648,8 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
 
 ### Quiz
 
-- [ ] **T28a: Quiz micro spec**
+- [x] **T28a: Quiz micro spec**
+  - Done 2026-12-03: [specs/quiz.md](specs/quiz.md), approved. curriculum.md now points to it (self-contained `quiz.json`, Copy results answers its Open Question 1).
   - Description: `claude/specs/quiz.md`, opening with its overview: question types (`single`, `multiple`, `number`, `exact`), per-option feedback and sources, page behaviour (submit, score per objective, retry with shuffling), accessibility, and the known limit (answer key in the source). Cite any new rule first.
   - Acceptance: the user approves it; curriculum.md updated if anything changed.
   - Size: S · Depends on: nothing

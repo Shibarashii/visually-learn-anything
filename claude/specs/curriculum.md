@@ -22,7 +22,7 @@ The specs follow the same zoom-lens order as the courses do (Reigeluth & Stein, 
   | Level | Unit | Micro spec |
   |---|---|---|
   | Item | Video | [SPEC.md](../SPEC.md) (done, the MVP) |
-  | Item | Quiz | `specs/quiz.md` (next) |
+  | Item | Quiz | [specs/quiz.md](quiz.md) (approved 2026-12-03) |
   | Item | Reading | `specs/reading.md` |
   | Module | Module | this file, "Module" section, expanded when its tasks start |
   | Course | Course | this file, "Course" section, expanded when its tasks start |
@@ -146,26 +146,7 @@ vla-out/<course-slug>/
 }
 ```
 
-`quiz.json`. Only question types code can mark: `single`, `multiple`, `number` (with a tolerance) and `exact` (short answers, compared after trimming and lower-casing, with a list of accepted forms).
-
-```json
-{
-  "module": "m1",
-  "questions": [
-    {
-      "id": "q1",
-      "objective": "m1-a",
-      "review": false,
-      "type": "single",
-      "prompt": "What does your computer ask a DNS resolver for?",
-      "options": [
-        { "text": "The IP address for a domain name", "correct": true, "why": "DNS maps names to addresses, so the browser knows where to connect.", "sources": ["s1"] },
-        { "text": "The web page itself", "correct": false, "why": "The page comes from the web server, after DNS has supplied its address.", "sources": ["s1"] }
-      ]
-    }
-  ]
-}
-```
+`quiz.json`: see [quiz.md](quiz.md), which replaces the earlier sketch here. A quiz is self-contained (its own objectives and sources) so its page works alone, and it allows only question types code can mark: `single`, `multiple`, `number` and `exact`.
 
 `quiz.html` is generated from `quiz.json` by a new script. It is one self-contained page: no server, no network, no new dependency.
 - The learner answers everything and presses Submit. The page marks each answer, shows each option's `why` and its sources, and shows the score per objective, so the learner knows what to revisit.
@@ -198,7 +179,7 @@ vla-out/<course-slug>/
 
 ## Open questions
 
-1. **Progress across sessions.** The quiz page can't report a score back to Claude without a server. For now the learner can paste their score into chat. Is that enough, or should the page offer a "copy results" button?
+1. **Progress across sessions.** The quiz page can't report a score back to Claude without a server. For now the learner can paste their score into chat. [quiz.md](quiz.md) adds a **Copy results** button that copies a plain-text summary for pasting. Cross-session tracking beyond that is still open.
 2. **Specializations.** A list of courses with prerequisites. Left out until one course works.
 3. **Reusing the overview picture.** Rule 2 would be clearest if a deep-dive video could reuse the overview video's drawing (`drawing.from` across storyboards). That's a schema change; undecided.
 4. **Reading format.** Markdown is simplest. An HTML page could embed diagrams from the videos. Undecided.
