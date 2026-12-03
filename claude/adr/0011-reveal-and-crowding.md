@@ -1,6 +1,6 @@
 # ADR 0011: Things appear when named, two at a time, and shrink when the screen is crowded
 
-- **Status:** Accepted (2026-12-02; the user chose all three options below)
+- **Status:** Accepted (2026-12-02; the user chose all three options below). Amended by ADR 0014: a shrunk part's label now shrinks with it
 - **Date:** 2026-12-02
 
 ## Context
