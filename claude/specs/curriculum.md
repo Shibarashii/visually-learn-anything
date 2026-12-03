@@ -117,7 +117,7 @@ vla-out/<course-slug>/
 
 ## Formats (by example)
 
-`course.json`. Items reuse the storyboard's `lesson` block shape (`topic`, `learner`, `objectives`, `sources`), which ADR 0001 kept free of video-specific fields for exactly this. The zod schema lives in one new file beside `storyboard.ts`, importing the lesson schema rather than copying it.
+`course.json`. Each item's own file is made from it (see "Module" below), reusing the storyboard's `lesson` block shape, which ADR 0001 kept free of video-specific fields for exactly this. The zod schema lives in `renderer/src/course.ts`, importing the storyboard's `Learner` rather than copying it.
 
 ```json
 {
@@ -136,10 +136,10 @@ vla-out/<course-slug>/
       "objectives": [{ "id": "m1-a", "text": "Describe the steps of loading a web page", "outcome": "o1" }],
       "placement": "teach",
       "items": [
-        { "id": "overview", "kind": "video", "role": "epitome", "objectives": ["m1-a"] },
-        { "id": "dns", "kind": "video", "role": "elaboration", "objectives": ["m1-a"] },
-        { "id": "dns-reading", "kind": "reading", "objectives": ["m1-a"] },
-        { "id": "quiz", "kind": "quiz", "objectives": ["m1-a"] }
+        { "id": "overview", "kind": "video", "role": "epitome", "title": "One web request, end to end", "objectives": ["m1-a"] },
+        { "id": "dns", "kind": "video", "title": "How DNS finds a server", "objectives": ["m1-a"] },
+        { "id": "dns-reading", "kind": "reading", "title": "Following a DNS lookup step by step", "objectives": ["m1-a"] },
+        { "id": "quiz", "kind": "quiz", "title": "Check: one request, end to end", "objectives": ["m1-a"] }
       ]
     }
   ]
@@ -190,7 +190,38 @@ vla-out/<course-slug>/
 
 **Built third** (T28e–f). A module is a section of `course.json`; a module run generates its items in order from an outline holding one module.
 - Rules 1, 2, 4, 5, 8 and 11–13 apply. Rules 6, 7, 9 and 10 need more than one module, so they wait for the course level.
-- Its micro details (how an item is handed the overview's picture and objectives, what the module page or index looks like) are written here when T28e starts.
+
+### The outline (T28e)
+
+A module in `course.json` is checked by `scripts/validate-course.ts`. Items are listed in the order the learner takes them.
+
+- **Item fields:** `id`, `kind` (`video`, `reading` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default).
+- **Titles:** an item's title becomes its storyboard's `lesson.topic` or its reading's title. A video title has at most 9 words, the intro card's cap (ADR 0012).
+- **Order** (rules 1 and 8):
+  - A `teach` module starts with exactly one `epitome` item, which is a video or a reading.
+  - A `review` module has no epitome (rule 6).
+  - Elaborations follow, simple to complex (*judged*).
+  - Exactly one quiz comes last.
+- **Size (defaults, rule 5):** 3–6 items and 1–3 objectives per module. The validator fails a module outside these.
+- **Alignment** (rule 4):
+  - Every module objective is taught by at least one video or reading.
+  - Every module objective is listed on the quiz item, and the quiz lists only the module's own objectives. Questions from earlier modules are marked `review` inside `quiz.json` (rule 9), not here.
+  - Items name only their own module's objectives.
+  - Every objective names an existing outcome, and every outcome is served by at least one objective.
+- **Ids and sources:** module, objective, outcome and source ids are kebab-case and unique across the course; item ids are unique within their module. Sources are `https://` URLs (rule 12).
+- **Learner:** the storyboard's `Learner` (`prior`, `goal`), imported, plus optional `hours` and `purpose` from the intake. Both become required at the course level (T28g).
+
+### How each item gets its context (T28f)
+
+The module run makes each item's own file from the outline, so the item formats don't change:
+
+| Item | Gets from the outline |
+|---|---|
+| Video | `storyboard.json`'s `lesson`: `topic` = item title; `learner` = the course's `prior` and `goal`, or `prior: "expert"` in a `review` module; `objectives` = the item's objective texts; `sources` = the course sources it cites. An elaboration's activation scene names its part of the overview (rule 2) |
+| Reading | `reading.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the epitome item; figures may come from any video storyboard in the same module (`../NN-item/storyboard.json`) |
+| Quiz | `quiz.json`'s `objectives` (the module's), each with `revisit` links to the items that teach it |
+
+The folders are `NN-<module-id>/NN-<item-id>/`, numbered in order. A module also gets an `index.html` listing its objectives and items in order, with each item's length (video minutes, reading minutes, number of questions) and a link. It's built with the shared page shell (`scripts/page.ts`).
 
 ## Course
 
