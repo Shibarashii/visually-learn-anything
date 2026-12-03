@@ -1,46 +1,57 @@
 ---
 name: visually-learn-course
-description: Turn a subject ("how the internet works") into a module of a course - an overview video, deep-dive videos, a reading and a self-marking quiz - outlined from cited sources, approved by the learner, and built big picture first. Use when the user wants to learn a whole subject rather than one mechanism, asks for a course, module or curriculum, or runs /visually-learn-course.
+description: Turn a subject ("how the internet works") into a course of modules - each an overview video, deep-dive videos, a reading and a self-marking quiz - tailored to the learner by an intake and a pre-quiz, outlined from cited sources, approved by the learner, built big picture first, one module per run. Use when the user wants to learn a whole subject rather than one mechanism, asks for a course, module or curriculum, asks for the next module, or runs /visually-learn-course.
 argument-hint: <subject, e.g. how the internet works>
 ---
 
-# Visually learn: a module
+# Visually learn: a course
 
-Build one module of a course on `$ARGUMENTS`: the big picture first, then its parts, then a quiz. The output goes in `./vla-out/<course-slug>/` in the user's working directory:
+Build a course on `$ARGUMENTS`: the big picture first, then its parts, with a quiz after every module. The rules and their sources are in `${CLAUDE_PLUGIN_ROOT}/claude/specs/curriculum.md`. The output goes in `./vla-out/<course-slug>/` in the user's working directory:
 
 ```
-course.json                 the approved outline
+course.json           the approved outline          outline.md     the same, for reading
+prequiz.json          the pre-quiz                  learner.json   its answers and the placement
+index.html            the course page: modules in order
 01-<module-id>/
-  index.html                the module's start page: items in order, with links
-  01-<item-id>/             one folder per item: a video, a reading or a quiz
+  index.html          the module's start page
+  01-<item-id>/       one folder per item: a video, a reading or a quiz
+NN-final/quiz.json    the final quiz, after the last module
 ```
 
 You write JSON files only. The plugin's scripts check them and turn them into pages and videos. Facts come only from sources you fetched in this session. All paths below are relative to the user's working directory unless they start with `${CLAUDE_PLUGIN_ROOT}`.
 
-*This skill covers one module. Intake questions about time and purpose, a pre-quiz and courses of several modules come later.*
+**Already started?** If `vla-out/<course-slug>/course.json` exists and the user asks for the next module, skip to step 6 with the first module whose `index.html` doesn't exist yet. If every module is built, go to step 8.
 
 ## 0. Preflight
 
-Run step 0 of `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/SKILL.md` (install, headless Chrome, narration key).
+Run step 0 of `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/SKILL.md` (install, headless Chrome, narration key). With no key, carry on: step 5 then offers only the silent preview.
 
-## 1. Learner check
+## 1. Intake
 
-As in the video skill's step 1: ask the learner's **prior knowledge** (`none`, `some`, `expert`) and **goal** (`gist`, `use`) in one AskUserQuestion call. They set `learner` in `course.json` and every item's file.
+Ask four questions in one AskUserQuestion call (rule 6):
 
-## 2. Research the whole module
+| Question | Field in `course.json`'s `learner` | Options |
+|---|---|---|
+| How much do you know about it already? | `prior` | `none`, `some`, `expert` |
+| Do you want the gist, or to use it? | `goal` | `gist`, `use` |
+| How much time do you have, in total? | `hours` | e.g. 1, 2, 4, 8 hours |
+| What will you use it for? | `purpose` | 2–3 guesses from the subject, plus Other |
 
-Follow the video skill's step 2, for the module as a whole: 4–8 authoritative sources, every one fetched and read. Note which sentences support which claim. Every item cites only from this list.
+## 2. Research the whole subject
+
+Follow the video skill's step 2, for the whole course: 4–8 authoritative sources per module's worth of material, every one fetched and read. Note which sentences support which claim. Every item cites only from this list.
 
 ## 3. Outline, backwards
 
-Write `vla-out/<course-slug>/course.json` with one module. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/course.ts`. Draft it in this order (backward design):
+Write `vla-out/<course-slug>/course.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/course.ts`. Draft it in this order (backward design, rule 4):
 
-1. **Outcome:** what the learner can do after the module. 1–2 outcomes, each a revised-Bloom verb plus knowledge.
-2. **Objectives:** 1–3, each serving an outcome.
-3. **What the quiz will ask** for each objective, in a sentence. You'll write the questions in step 7.
-4. **Items**, in the order the learner takes them:
-   - **The overview first** (`"role": "epitome"`, usually a video). It teaches the *whole* mechanism at its simplest, on one concrete everyday example, end to end. It isn't a list of what's coming.
-   - **Deep dives** (`elaboration`), each zooming into one part of the overview, simple to complex. Usually 2 videos.
+1. **How many modules:** about one per 30 minutes of the learner's `hours`, 3–6. Under 1.5 hours, make one module, not a course.
+2. **Outcomes:** 3–5 for a course (1–2 for a single module), each a revised-Bloom verb plus knowledge; `apply` verbs when `goal` is `use`.
+3. **Modules, simple to complex.** Module 1 is the course's overview: it teaches the whole subject at its simplest, anchored on an everyday example that fits the learner's `purpose` (rules 1 and 3). Each later module zooms into one part.
+4. **Each module's objectives** (1–3, each serving an outcome), then what its quiz will ask, in a sentence each.
+5. **Each module's items**, in the order the learner takes them:
+   - **The overview first** (`"role": "epitome"`, usually a video). It teaches the module's *whole* mechanism at its simplest, on one concrete example, end to end. It isn't a list of what's coming.
+   - **Deep dives** (`elaboration`), each zooming into one part, simple to complex. Usually 2 videos.
    - **One reading** that carries the worked example in full and the details a video can't hold.
    - **The quiz, last.**
    - 3–6 items. Video titles have at most 9 words.
@@ -51,46 +62,73 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-course.ts" vla-out/<course-slug>/co
 
 Fix every error until it prints `OK`.
 
-## 4. Approval
+## 4. Pre-quiz and placement
 
-Show the outline in chat as a short table: each item in order, its kind, title and objective. Give the source list and the number of videos. Each video costs one narration run, so say roughly how many characters that will be (about 2,500 per 3-minute video). Ask the learner to approve or change it (AskUserQuestion). Change and validate again until they approve. **Generate nothing before approval.**
+Skip this for a single module. Otherwise offer it to every learner, beginners included. Say up front that wrong answers are expected and make the course work better (rule 7). If they decline, every module stays `teach`.
 
-## 5. Start the items
+1. Write `vla-out/<course-slug>/prequiz.json` in the quiz format (`${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`):
+   - **two `single` questions for each module after the first**, 4–8 in all, each naming one of that module's objectives;
+   - three answer options as in step 7's rules, plus a last option, "I don't know yet", which is never correct;
+   - ask the learner to predict or apply, not to recall a word.
+2. Ask them in chat, four questions per AskUserQuestion call. Never show which answer is right until placement is done.
+3. Write the answers to `vla-out/<course-slug>/learner.json` as `{ "answers": { "<question-id>": <option index from 0> } }`, then:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/placement.ts" vla-out/<course-slug>/course.json
+```
+
+It marks the answers, sets each module's placement and drops the overview item of a module the learner already knows (`review`: both its questions right; module 1 always stays `teach`). Tell the learner their score per module and which ones became review, with each question's `why`.
+
+## 5. Approval
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.json
+```
+
+Show `outline.md` in chat: modules with placement and minutes, items, objectives, the number of videos and narration characters, and the sources. In one AskUserQuestion call, ask the learner to:
+- approve it or ask for changes, including moving a module between `teach` and `review` (a module moved back to `teach` needs its overview item again);
+- choose **narrated** (costs one ElevenLabs run per video) or **silent preview** (muted videos with captions, free, narratable later). With no narration key, say silent preview is the only option for now.
+
+Change, validate and regenerate `outline.md` until they approve. **Generate nothing before approval.**
+
+## 6. Build one module
+
+Build the first module that isn't built yet, and only that one (one module per run).
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course.json <module-id>
 ```
 
-This writes each item's file with what the outline decides: a storyboard's `lesson`, a reading's header and its `fits` link to the overview, and a quiz's objectives with `revisit` links. It never overwrites a file that exists. **Don't edit those parts.** Fill in the rest. Each file starts with every course source: remove the ones that item doesn't cite.
+This writes each item's file with what the outline decides: a storyboard's `lesson`, a reading's header and its `fits` link to the overview, and a quiz's objectives with `revisit` links (from module 2 on, earlier modules' objectives too). It never overwrites a file that exists. **Don't edit those parts.** Fill in the rest. Each file starts with every course source and a quiz with every objective it might ask about: remove the ones the item doesn't use.
 
-## 6. The videos, overview first
+### 6a. The videos, overview first
 
-For each video item, in order, follow the video skill's steps 3–7 (`${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/SKILL.md`), with the item's folder in place of `vla-out/<slug>`. Its `lesson` is already written: keep it. The skill's steps 6 and 7 narrate (which costs money) and render; the approval in step 4 covers them.
+For each video item, in order, follow the video skill's steps 3–5 (`${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/SKILL.md`), with the item's folder in place of `vla-out/<slug>`. Its `lesson` is already written: keep it.
 
 - **The overview** sets the module's picture: the drawing and the everyday example every later item refers back to.
-- **A deep dive zooms in, then out.**
-  - Its `activation` scene places its part in the overview: "this is the resolver box from the overview". Draw that part as it looked there.
-  - Its last scenes put the part back in the whole.
-  - Don't re-teach the overview: one beat of reminder, then the new detail.
-- Use the same colours for the same things in every video of the module.
+- **A deep dive zooms in, then out.** Its `activation` scene places its part in the overview ("this is the resolver box from the overview"), drawn as it looked there. Its last scenes put the part back in the whole. One beat of reminder, then the new detail.
+- **Use the same colours for the same things** in every video of the course.
+- **A prompt, recap or quiz scene reuses a drawing as it ended** (`drawing.from`), and can't show parts. Keep on screen at the end of that scene what those later scenes point at.
+- Write each video's open review issues to its `review.md`.
 
-## 7. The reading
+Then, **narrated:** the video skill's steps 6–7. **Silent preview:** render muted and caption from the estimated timings:
+
+```bash
+OUT="$PWD/<item-folder>"
+(cd "${CLAUDE_PLUGIN_ROOT}" && npx remotion render Lesson "$OUT/video.mp4" --props="$OUT/storyboard.json" --public-dir="$OUT" --muted)
+node "${CLAUDE_PLUGIN_ROOT}/scripts/captions.ts" <item-folder>/storyboard.json
+```
+
+### 6b. The reading
 
 Fill `reading.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/reading.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/reading.json`. It shows the format only: don't reuse its content.
 
 - **Add, don't repeat.** It's not the narration written down. It carries the worked example in full with real values, the definitions, and the details and edge cases a video skips.
 - **Every heading states its point** ("Search finds the nearest meaning, not the same words").
-- **One worked example:**
-  - one step per entry, real values, concrete first;
-  - it ends with `explain`, a prompt to explain one step to yourself;
-  - `answer` is a model answer to that prompt.
+- **One worked example:** one step per entry, real values, concrete first. It ends with `explain`, a prompt to explain one step to yourself, and `answer`, a model answer to it.
 - **Check-yourself questions** after every one or two sections, at least two. Each asks why, predict or compare, not what a word means.
-- **Figures:**
-  - a `figure` is the end of a scene from one of the module's videos (`"storyboard": "../01-overview/storyboard.json"`);
-  - put it right after the paragraph that refers to it;
-  - give it a caption, and alt text that says what it shows.
-- **Key terms** only for `none` or `some` learners.
-- **No anecdotes, history or trivia** an objective doesn't need.
+- **Figures:** a `figure` is the end of a scene from one of the module's videos (`"storyboard": "../01-overview/storyboard.json"`). Put it right after the paragraph that refers to it, with a caption and alt text that says what it shows.
+- **Key terms** only for `none` or `some` learners. **No anecdotes, history or trivia** an objective doesn't need.
 - **Cite each factual paragraph, step, term and answer.** Inline text allows only `` `code` `` and `**bold**`.
 - 600–1,800 words, sections of at most 350.
 
@@ -99,11 +137,15 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-reading.ts" <item-folder>/reading.j
 node "${CLAUDE_PLUGIN_ROOT}/scripts/reading.ts" <item-folder>/reading.json
 ```
 
-## 8. The quiz
+Render the reading after its videos are final: figures are taken from them.
+
+### 6c. The quiz
 
 Fill `quiz.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/quiz.json`. It shows the format only.
 
 - **5–10 questions.** Each checks one objective, at that objective's level. Ask the learner to predict, choose why or apply the idea to a new case, never to recall the video's wording.
+- **From module 2 on, about one in four looks back** (20–40%): questions on an earlier module's objective, marked `"review": true` (rule 9).
+- **Interleave look-alikes** (rule 10): when two ideas are easy to confuse, alternate their questions instead of grouping them.
 - **Single choice:** three options by default. Use four or five only when there are that many plausible wrong answers.
 - **Wrong options are real misconceptions,** alike in length and grammar to the right one. No "all of the above" or "none of the above", and no negative stems ("Which is NOT…").
 - **Every option has a `why`** saying why it's right or wrong, with sources.
@@ -114,22 +156,37 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-quiz.ts" <item-folder>/quiz.json
 node "${CLAUDE_PLUGIN_ROOT}/scripts/quiz.ts" <item-folder>/quiz.json
 ```
 
-## 9. The module page
+### 6d. The module page
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" index vla-out/<course-slug>/course.json <module-id>
 ```
 
-It fails while any item isn't built, and names what's missing.
+It fails while any item isn't built, or while the quiz doesn't look back the right amount, and names what's wrong. It also rewrites the course page.
 
-## 10. Report
+## 7. Report, then wait
 
 Give the learner:
-- the path to the module's `index.html` and the order to take it in;
-- each video's length;
+- the module's `index.html` (and the course's) and the order to take it in;
+- each video's length, and whether it's narrated or a silent preview;
 - the reading time and the number of quiz questions;
-- the sources;
-- anything left out because the sources didn't support it;
+- the sources, and anything left out because the sources didn't support it;
 - every open issue from each video's `review.md`. Never hide one.
 
-Ask them to take the quiz and paste the result (the page's **Copy results** button) into the chat.
+Ask them to take the quiz and paste the result (the page's **Copy results** button) into the chat. **Stop here.** Build the next module only when they ask for it; use a quiz result below 80% on an objective to point them back to its `revisit` items first.
+
+## 8. The final quiz
+
+After the last module, when the learner asks for it:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course.json final
+```
+
+Fill `NN-final/quiz.json` by step 6c's rules: 10–15 questions, at least one on every module, look-alikes interleaved, no `review` marks. Remove the objectives you don't ask about. Then:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-quiz.ts" vla-out/<course-slug>/NN-final/quiz.json
+node "${CLAUDE_PLUGIN_ROOT}/scripts/quiz.ts" vla-out/<course-slug>/NN-final/quiz.json
+node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" index vla-out/<course-slug>/course.json final
+```

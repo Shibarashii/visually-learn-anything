@@ -687,15 +687,16 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
 
 ### Course
 
-- [ ] **T28g: Course level**
+- [x] **T28g: Course level**
   - Description: expand curriculum.md's "Course" section; intake, pre-quiz, multi-module outline drafted backwards, approval; review and interleaved questions in quizzes.
   - Size: L · Depends on: T28f
   - Spec approved 2026-12-03 (curriculum.md → Course). Steps, in order:
-    - [ ] T28g-1: course checks in `validate-course.ts` (3–6 modules, 3–5 outcomes, `hours` and `purpose`, module 1 `teach`), failing fixtures.
-    - [ ] T28g-2: `scripts/placement.ts`: mark `prequiz.json` from `learner.json`, set each module's placement (two right per module, first stays `teach`), tests.
-    - [ ] T28g-3: look-back quizzes: `module.ts init` adds earlier objectives with revisit links; `module.ts index` checks review questions (20–40%) and writes the course `index.html`.
-    - [ ] T28g-4: final quiz (`NN-final/`, 10–15 questions, one per module at least) and `scripts/outline.ts` writing `outline.md` (minutes, videos, narration characters, placement).
-    - [ ] T28g-5: course skill: intake, pre-quiz, outline, approval with narrated or silent preview, one module per run, final quiz.
+    - [x] T28g-1: course checks in `validate-course.ts` (3–6 modules, 3–5 outcomes, `hours` and `purpose`, module 1 `teach`), failing fixtures.
+    - [x] T28g-2: `scripts/placement.ts`: mark `prequiz.json` from `learner.json`, set each module's placement (two right per module, first stays `teach`), tests.
+    - [x] T28g-3: look-back quizzes: `module.ts init` adds earlier objectives with revisit links; `module.ts index` checks review questions (20–40%) and writes the course `index.html`.
+    - [x] T28g-4: final quiz (`NN-final/`, 10–15 questions, one per module at least) and `scripts/outline.ts` writing `outline.md` (minutes, videos, narration characters, placement).
+    - [x] T28g-5: course skill: intake, pre-quiz, outline, approval with narrated or silent preview, one module per run, final quiz.
+  - Done 2026-12-03: `validate-course.ts` course checks (a `review` module may have 2 items, since it drops its overview: found by the placement tests); `scripts/placement.ts`; `module.ts` look-back starts and checks, course `index.html`, `final`; `scripts/outline.ts` (its estimates matched the HTTPS module: 22 min estimated vs about 22.5, 6,000 vs 6,191 narration characters); the course skill. A real multi-module run is T28h.
 - [ ] **T28h: One course end to end**
   - Acceptance: curriculum.md's success criteria. *Checkpoint H.*
   - Size: L · Depends on: T28g
