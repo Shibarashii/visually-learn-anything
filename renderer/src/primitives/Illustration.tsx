@@ -58,10 +58,18 @@ const Art: React.FC<{ shape: Extract<Shape, { shape: "art" }>; paint: (p: Paint)
 // `grow` widens every stroke by that many pixels: the halo is the part redrawn in one soft colour, thick and under every part.
 // `lit` (0–1) is how highlighted the part is; only a code panel uses it, for the code primitive's line band.
 // One line of a code panel, syntax-tinted in the theme's text colours (4.5:1 on the surface and on the code band).
+// With a gutter, its number first, dim and right-aligned (textDim passes 4.5:1 on the surface and the band).
 const CodeLine: React.FC<{ b: ReturnType<typeof textBlock>; i: number; line: string }> = ({ b, i, line }) => (
-  <tspan x={b.x + b.pad} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central">
-    {tokenize(line).map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
-  </tspan>
+  <>
+    {b.digits > 0 && (
+      <tspan x={b.x + b.pad} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central" fill={theme.textDim}>
+        {String(i + 1).padStart(b.digits)}
+      </tspan>
+    )}
+    <tspan x={b.x + b.pad + b.gutter} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central">
+      {tokenize(line).map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
+    </tspan>
+  </>
 );
 
 // A code trace's running line (T26c): the code band across that line and a pointer left of the panel, drawn above the

@@ -92,7 +92,8 @@ export const Shape = z.discriminatedUnion("shape", [
   // Verbatim text in a drawing (code, a command, codons, a formula): a small code panel in the `code` primitive's look,
   // sized from its text with its top-left at (x, y). `size` is the font size. Shown verbatim like code, so its words
   // aren't counted against the on-screen limit (the validator checks it fits and stays readable).
-  z.object({ shape: z.literal("text"), x: n, y: n, text, size: z.number().positive().optional(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional() }),
+  // `numbers` puts line numbers in a gutter, for code the narration points into by line ("line four").
+  z.object({ shape: z.literal("text"), x: n, y: n, text, size: z.number().positive().optional(), numbers: z.boolean().optional(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional() }),
   z.object({ shape: z.literal("path"), d: z.string().regex(/^\s*[Mm][\sMmLlHhVvCcSsQqTtAaZz\d,.eE+-]*$/, "use only SVG path commands and numbers"), ...paint }),
 ]);
 const xy = z.tuple([n, n]);

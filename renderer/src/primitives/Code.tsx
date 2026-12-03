@@ -28,7 +28,7 @@ export const Code: React.FC<{ scene: CodeScene }> = ({ scene }) => {
           color: theme.text,
         }}
       >
-        {scene.code.split("\n").map((line, i) => {
+        {scene.code.split("\n").map((line, i, lines) => {
           const lit = focus(String(i + 1));
           return (
             <div
@@ -40,6 +40,8 @@ export const Code: React.FC<{ scene: CodeScene }> = ({ scene }) => {
                 boxShadow: `inset ${8 * lit}px 0 0 ${theme.accent}`,
               }}
             >
+              {/* Line numbers, dim, so narration can say "line four" (textDim passes 4.5:1 on both backgrounds). */}
+              <span style={{ color: theme.textDim }}>{String(i + 1).padStart(String(lines.length).length)}  </span>
               {tokenize(line).map((token, j) => (
                 <span key={j} style={{ color: token.kind === "plain" ? theme.text : theme.syntax[token.kind] }}>
                   {token.text}

@@ -541,6 +541,10 @@ test("text block: sized from its longest line and line count, and the highlight 
   assert.equal(block.height, 2 * 1.5 * 36 + 2 * 0.6 * 36);
   assert.deepEqual(tileBox([{ shape: "text", x: 100, y: 50, text: "AUG", size: 48 }], () => undefined),
     { x: 100, y: 50, width: 3 * 0.6 * 48 + 2 * 0.6 * 48, height: 1.5 * 48 + 2 * 0.6 * 48 });
+  // `numbers` adds a gutter: the last line's digits plus two columns, so ten lines take a 4-column gutter.
+  const numbered = textBlock({ x: 100, y: 50, text: Array(10).fill("x = 1").join("\n"), numbers: true });
+  assert.equal(numbered.gutter, 4 * 0.6 * 36);
+  assert.equal(numbered.width, (5 + 4) * 0.6 * 36 + 2 * 0.6 * 36);
 });
 
 test("arrange: a row centres each part's box on its slot, in order, `gap` apart", () => {

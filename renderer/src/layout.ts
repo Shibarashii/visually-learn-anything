@@ -146,7 +146,8 @@ export const CODE_LINE_HEIGHT = 1.5;
 const MONO_EM_PER_CHAR = 0.6;
 export const codeFontSize = (code: string) => {
   const lines = code.split("\n");
-  const columns = Math.max(...lines.map((l) => l.length), 1);
+  // Plus the line-number gutter: the last number's digits and two spaces.
+  const columns = Math.max(...lines.map((l) => l.length), 1) + String(lines.length).length + 2;
   const byWidth = (SAFE_AREA.width - 2 * CODE_PADDING) / (columns * MONO_EM_PER_CHAR);
   const byHeight = (SAFE_AREA.height - 2 * CODE_PADDING) / (lines.length * CODE_LINE_HEIGHT);
   return Math.floor(Math.min(48, byWidth, byHeight));
@@ -154,12 +155,15 @@ export const codeFontSize = (code: string) => {
 
 // A text block in a drawing (storyboard `text` shape): monospace lines on a padded panel, sized from the text.
 export const TEXT_SIZE = 36;
-export const textBlock = (s: { x: number; y: number; text: string; size?: number }) => {
+// With `numbers`, a gutter as wide as the last line's number plus two columns holds right-aligned line numbers.
+export const textBlock = (s: { x: number; y: number; text: string; size?: number; numbers?: boolean }) => {
   const size = s.size ?? TEXT_SIZE;
   const lines = s.text.split("\n");
   const [pad, lineHeight] = [0.6 * size, CODE_LINE_HEIGHT * size];
   const columns = Math.max(...lines.map((l) => [...l].length));
-  return { x: s.x, y: s.y, width: columns * MONO_EM_PER_CHAR * size + 2 * pad, height: lines.length * lineHeight + 2 * pad, lines, size, pad, lineHeight };
+  const digits = s.numbers ? String(lines.length).length : 0;
+  const gutter = s.numbers ? (digits + 2) * MONO_EM_PER_CHAR * size : 0;
+  return { x: s.x, y: s.y, width: columns * MONO_EM_PER_CHAR * size + gutter + 2 * pad, height: lines.length * lineHeight + 2 * pad, lines, size, pad, lineHeight, gutter, digits };
 };
 
 // A code trace's running line (T26c): a band across line `line` (from 1; fractional while it slides) and a pointer
