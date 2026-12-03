@@ -722,3 +722,27 @@ test("runAt: a running line holds until changed, steps included, and null clears
   ]);
   assert.deepEqual([-1, 0, 1, 2, 3, 4].map((i) => runAt(beats, i).code ?? null), [null, 1, 1, 1, 4, null]);
 });
+
+test("expandSteps: a step's highlight lights from that step and holds for later steps (T27a)", () => {
+  const beat: Beat = { narration: "x", durationInSeconds: 3, highlight: "card", steps: [{ move: { card: { x: 100 } } }, { highlight: "box" }, { move: { card: { y: 10 } } }] };
+  assert.deepEqual(expandSteps([beat]).map((b) => b.highlight), ["card", "card", "box", "box"]);
+});
+
+test("opacity on a move holds like any move, and reused drawings keep it (T27b)", () => {
+  const beats: Beat[] = [{ narration: "a", move: { word: { opacity: 0.5 } } }, { narration: "b", move: { word: { x: 10 } } }];
+  assert.deepEqual(posesAt(beats, 1).word, { x: 10, y: 0, rotate: 0, opacity: 0.5 });
+  assert.equal(addPoses({ x: 0, y: 0, rotate: 0, opacity: 0.5 }, { x: 0, y: 0, rotate: 0, opacity: 0.5 }).opacity, 0.25);
+  assert.equal(addPoses({ x: 0, y: 0, rotate: 0 }, { x: 0, y: 0, rotate: 0 }).opacity, undefined, "no opacity until a move sets one");
+  const rect = { shape: "rect", x: 0, y: 0, width: 10, height: 10 } as const;
+  const drawn = { id: "d", role: "demonstration", primitive: "illustration", parts: [{ id: "word", shapes: [rect] }], beats } as const;
+  const recap = { id: "r", role: "integration", primitive: "recap", points: ["p"], drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
+  assert.equal(drawingOf([drawn, recap] as any, recap as any).base.word.opacity, 0.5);
+});
+
+test("schematic: an illustration's sketch flag carries into scenes that reuse its drawing (T27c)", () => {
+  const rect = { shape: "rect", x: 0, y: 0, width: 10, height: 10 } as const;
+  const drawn = { id: "d", role: "demonstration", primitive: "illustration", schematic: true, parts: [{ id: "a", shapes: [rect] }], beats: [{ narration: "x" }] } as const;
+  const recap = { id: "r", role: "integration", primitive: "recap", points: ["p"], drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
+  assert.equal(drawingOf([drawn] as any, drawn as any).schematic, true);
+  assert.equal(drawingOf([drawn, recap] as any, recap as any).schematic, true);
+});

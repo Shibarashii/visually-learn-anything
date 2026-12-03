@@ -82,6 +82,14 @@ const Running: React.FC<{ shape: Shape; line: number; opacity: number }> = ({ sh
   );
 };
 
+// A sketched graph says so (T27c): in the bottom margin opposite the watermark, at full size even under a reused drawing.
+export const SCHEMATIC_NOTE = "Illustration, not real data";
+export const SchematicNote: React.FC = () => (
+  <div style={{ position: "absolute", left: SAFE_AREA.x, top: 1030, transform: "translateY(-50%)", color: theme.textDim, fontFamily: theme.font, fontSize: 26, fontWeight: 500 }}>
+    {SCHEMATIC_NOTE}
+  </div>
+);
+
 const isCode = (part: Part) => part.shapes.length > 0 && part.shapes.every((s) => s.shape === "text");
 
 const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string; grow?: number; lit?: number }> = ({ shape, ink, paint, grow = 0, lit = 0 }) => {
@@ -190,12 +198,17 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
     return { line: a + (b - a) * t, opacity: 1 };
   };
   const t = settle(since);
-  const opacity = partOpacity(beats, index, since, hidden);
   const poseOf = (id: string): Pose => {
     const [a, b, o] = [before[id] ?? HOME, after[id] ?? HOME, base[id] ?? HOME];
-    const [sa, sb] = [a.scale ?? 1, b.scale ?? 1];
-    return { x: o.x + a.x + (b.x - a.x) * t, y: o.y + a.y + (b.y - a.y) * t, rotate: o.rotate + a.rotate + (b.rotate - a.rotate) * t, scale: (o.scale ?? 1) * (sa + (sb - sa) * t) };
+    const [sa, sb, oa, ob] = [a.scale ?? 1, b.scale ?? 1, a.opacity ?? 1, b.opacity ?? 1];
+    return {
+      x: o.x + a.x + (b.x - a.x) * t, y: o.y + a.y + (b.y - a.y) * t, rotate: o.rotate + a.rotate + (b.rotate - a.rotate) * t,
+      scale: (o.scale ?? 1) * (sa + (sb - sa) * t), opacity: (o.opacity ?? 1) * (oa + (ob - oa) * t),
+    };
   };
+  // Shown or hidden, times how far a move has faded it (T27b): shapes, halo, label and running line all follow.
+  const shownOpacity = partOpacity(beats, index, since, hidden);
+  const opacity = (id: string) => shownOpacity(id) * (poseOf(id).opacity ?? 1);
   // Where each part grows from when scaled (its pivot, or its box's centre).
   const centres = Object.fromEntries(parts.map((p) => [p.id, partCentre(p)]));
   const transformOf = (part: Part) => partTransform(poseOf(part.id), part.pivot, centres[part.id]);
@@ -346,6 +359,11 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
 };
 
 export const Illustration: React.FC<{ scene: IllustrationScene }> = ({ scene }) => {
-  const { base, arrows, timeline, mark } = drawingOf([scene], scene);
-  return <Canvas parts={scene.parts} beats={scene.beats} base={base} arrows={arrows} timeline={timeline} mark={mark} />;
+  const { base, arrows, timeline, mark, schematic } = drawingOf([scene], scene);
+  return (
+    <AbsoluteFill>
+      <Canvas parts={scene.parts} beats={scene.beats} base={base} arrows={arrows} timeline={timeline} mark={mark} />
+      {schematic && <SchematicNote />}
+    </AbsoluteFill>
+  );
 };

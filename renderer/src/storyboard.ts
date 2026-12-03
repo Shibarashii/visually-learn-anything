@@ -7,7 +7,11 @@ const text = z.string().min(1);
 
 // `audio` and `durationInSeconds` are filled in by scripts/tts.ts; storyboards are written without them.
 // `scale` grows or shrinks a part around its pivot, or its box's centre (a rising dough, a growing bubble); 1 is as drawn.
-const Move = z.record(id, z.object({ x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional(), scale: z.number().positive().max(10).optional() }));
+// `opacity` fades a part partway and holds (T27b): a memory fading, a signal dimming. Fully gone is `hide`.
+const Move = z.record(id, z.object({
+  x: z.number().optional(), y: z.number().optional(), rotate: z.number().optional(), scale: z.number().positive().max(10).optional(),
+  opacity: z.number().min(0.1).max(1).optional(),
+}));
 // The running line of a code trace (T26c): `{ "code-panel": 2 }` puts the code band and a pointer on line 2 (from 1)
 // of that part's code panel; it holds until changed, and `null` clears it. Not a highlight (SPEC, Guo 2013).
 const Run = z.record(id, z.number().int().positive().nullable());
@@ -29,7 +33,8 @@ export const Beat = z.object({
   hide: z.array(id).optional(),
   // Illustration parts only: more changes spread evenly across the narration, one after another, for a mechanism
   // that runs many times (a window striding across a grid). The beat's own move, show and hide land first.
-  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional(), hide: z.array(id).optional(), run: Run.optional() })).min(1).optional(),
+  // A step's `highlight` lights from that step and holds for later steps (T27a), so it lands when its thing happens.
+  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional(), hide: z.array(id).optional(), run: Run.optional(), highlight: id.optional() })).min(1).optional(),
   // Illustration parts only: the running line of a code panel; it holds until changed (T26c).
   run: Run.optional(),
   // Illustration scenes with a `timeline` only: the mark the timeline's marker moves to on this beat; it holds (ADR 0009).
@@ -121,7 +126,11 @@ export const Scene = z.discriminatedUnion("primitive", [
   z.object({ ...scene, primitive: z.literal("quiz"), items: z.array(z.object({ question: text, answer: text })).min(1), ...drawing }),
   z.object({ ...scene, primitive: z.literal("recap"), points: z.array(text).min(1).max(4), ...drawing }),
   // `timeline`: marks drawn as a strip along the bottom of the canvas, which beats' `time` moves a marker along (ADR 0009).
-  z.object({ ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1), arrange: z.array(Arrangement).optional(), ...arrows, timeline: z.array(text).min(2).max(6).optional() }),
+  // `schematic`: a graph or quantity sketched by hand, not plotted from a source's data; the renderer says so (T27c).
+  z.object({
+    ...scene, primitive: z.literal("illustration"), parts: z.array(Part).min(1), arrange: z.array(Arrangement).optional(), ...arrows,
+    timeline: z.array(text).min(2).max(6).optional(), schematic: z.boolean().optional(),
+  }),
   z.object({ ...scene, primitive: z.literal("cycle"), nodes: z.array(labelled).min(3).max(6) }),
   z.object({ ...scene, primitive: z.literal("stack"), layers: z.array(labelled).min(2).max(6) }),
   // Numbers are facts: every beat of a chart scene cites a source (validator).

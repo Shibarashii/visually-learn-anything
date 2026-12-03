@@ -747,3 +747,23 @@ test("illustration: run marks a line of one code panel, in range, with room for 
   scene(two, "mechanism").beats[1].run = { code: null, more: 1 };
   assert.deepEqual(errorsFor(two, "illustration"), []);
 });
+
+test("steps: a step's highlight must name a part shown by then (T27a)", () => {
+  const board = withPump();
+  const beat = scene(board, "mechanism").beats[0];
+  beat.narration = "Pull the handle and the piston rises, a little at a time, until the inlet valve at the bottom opens.";
+  beat.steps = [{ move: { piston: { y: -100 } }, highlight: "piston" }, { show: ["valve"], highlight: "valve" }];
+  assert.deepEqual(validate(board), []);
+  beat.steps[0].highlight = "valve";
+  assert.match(errorsFor(board, "references").join("\n"), /highlight "valve" in scene "mechanism" beat 1 step 1 is hidden by then/);
+  beat.steps[0].highlight = "nope";
+  assert.match(errorsFor(board, "references").join("\n"), /"nope".*step 1 is not shown/);
+});
+
+test("move: opacity fades a part partway, between 0.1 and 1 (T27b)", () => {
+  const board = withPump();
+  scene(board, "mechanism").beats[0].move = { piston: { opacity: 0.4 } };
+  assert.deepEqual(validate(board), []);
+  scene(board, "mechanism").beats[0].move = { piston: { opacity: 0 } };
+  assert.ok(errorsFor(board, "schema").length > 0, "fully gone is `hide`, not opacity 0");
+});

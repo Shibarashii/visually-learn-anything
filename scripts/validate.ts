@@ -394,10 +394,9 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
     const targets = highlightTargets(scenes, scene);
     // Whether a part is on screen once beat i's own changes (not its steps) have landed.
     const { hidden } = drawingOf(scenes, scene);
-    const shownAt = (i: number) => {
-      const upTo = [...expandSteps(scene.beats.slice(0, i)), { ...scene.beats[i], steps: undefined }];
-      return (id: string) => shownAfter(upTo, hidden)(id, upTo.length - 1);
-    };
+    // Judged on the whole scene, so a part first shown later counts as hidden until then. `step` 0 is the beat's own changes.
+    const shownIn = shownAfter(expandSteps(scene.beats), hidden);
+    const shownAt = (i: number, step = 0) => (id: string) => shownIn(id, expandSteps(scene.beats.slice(0, i)).length + step);
     if (scene.primitive === "flow-diagram") {
       for (const end of scene.edges.flat()) {
         if (!targets.includes(end)) fail("references", `${where}: edge points at "${end}", which is not a node`);
@@ -414,6 +413,12 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
         fail("references", `highlight "${beat.highlight}" in ${at} is not shown in that scene`);
       } else if (beat.highlight !== undefined && !shownAt(i)(beat.highlight)) {
         fail("references", `highlight "${beat.highlight}" in ${at} is hidden by then`);
+      }
+      // A step's highlight (T27a) names a part shown once that step has landed.
+      for (const [j, step] of (beat.steps ?? []).entries()) {
+        if (step.highlight === undefined) continue;
+        if (!targets.includes(step.highlight)) fail("references", `highlight "${step.highlight}" in ${at} step ${j + 1} is not shown in that scene`);
+        else if (!shownAt(i, j + 1)(step.highlight)) fail("references", `highlight "${step.highlight}" in ${at} step ${j + 1} is hidden by then`);
       }
     }
   }

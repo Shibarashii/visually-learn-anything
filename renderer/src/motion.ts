@@ -39,7 +39,8 @@ export const useHighlight = (beats: Beat[]) => {
 // Illustration parts: where each moved part sits during a beat. A move sets only the fields it names
 // and holds until a later beat moves that part again; `{ "y": 0 }` sends it home.
 // `scale` is left out until a move sets it (1, as drawn).
-export type Pose = { x: number; y: number; rotate: number; scale?: number };
+// `opacity` (T27b) is left out until a move sets it (1, fully there).
+export type Pose = { x: number; y: number; rotate: number; scale?: number; opacity?: number };
 export const HOME: Pose = { x: 0, y: 0, rotate: 0 };
 export const posesAt = (beats: Beat[], index: number) => {
   const poses: Record<string, Pose> = {};
@@ -113,6 +114,7 @@ export const placed = (pose: Pose, centre: [number, number] | undefined, [x, y]:
 export const addPoses = (a: Pose = HOME, b: Pose = HOME): Pose => {
   const pose: Pose = { x: a.x + b.x, y: a.y + b.y, rotate: a.rotate + b.rotate };
   if (a.scale !== undefined || b.scale !== undefined) pose.scale = (a.scale ?? 1) * (b.scale ?? 1);
+  if (a.opacity !== undefined || b.opacity !== undefined) pose.opacity = (a.opacity ?? 1) * (b.opacity ?? 1);
   return pose;
 };
 
@@ -134,9 +136,11 @@ export const expandSteps = (beats: Beat[]): Beat[] =>
     const each = Math.floor(Math.min(total, Math.ceil(beatSeconds(beat) * FPS)) / (steps.length + 1));
     const frames = [...steps.map(() => each), total - each * steps.length];
     const seconds = (f: number) => ({ durationInSeconds: (f - 0.5) / FPS, pauseSeconds: undefined });
+    // A step's highlight holds for the steps after it (T27a).
+    let highlight = beat.highlight;
     return [
       { ...beat, ...seconds(frames[0]) },
-      ...steps.map((step, i) => ({ narration: beat.narration, highlight: beat.highlight, ...step, ...seconds(frames[i + 1]) })),
+      ...steps.map((step, i) => ({ narration: beat.narration, ...step, highlight: (highlight = step.highlight ?? highlight), ...seconds(frames[i + 1]) })),
     ];
   });
 
@@ -154,9 +158,9 @@ const arrowsOf = (scene: { arrange?: Arrangement[]; arrows?: [string, string][] 
   ...(scene?.arrange ?? []).filter((g) => g.arrows).flatMap((g) => g.parts.slice(1).map((to, i): [string, string] => [g.parts[i], to])),
   ...(scene?.arrows ?? []),
 ];
-type Drawn = { parts: Part[]; base: Record<string, Pose>; hidden: string[]; arrows: [string, string][]; timeline?: string[]; mark?: number };
+type Drawn = { parts: Part[]; base: Record<string, Pose>; hidden: string[]; arrows: [string, string][]; timeline?: string[]; mark?: number; schematic?: boolean };
 export const drawingOf = (scenes: Scene[], scene: Scene): Drawn => {
-  if (scene.primitive === "illustration") return { parts: scene.parts, base: arranged(scene), hidden: [], arrows: arrowsOf(scene), timeline: scene.timeline, mark: 0 };
+  if (scene.primitive === "illustration") return { parts: scene.parts, base: arranged(scene), hidden: [], arrows: arrowsOf(scene), timeline: scene.timeline, mark: 0, schematic: scene.schematic };
   const drawing = "drawing" in scene ? scene.drawing : undefined;
   const from = scenes.find((s) => s.id === drawing?.from);
   const reused = from?.primitive === "illustration" ? from : undefined;
@@ -173,6 +177,8 @@ export const drawingOf = (scenes: Scene[], scene: Scene): Drawn => {
     // A reused timeline shows as the scene ended.
     timeline: reused?.timeline,
     mark: reused?.timeline ? markAt(ended, ended.length - 1, reused.timeline) : undefined,
+    // A reused sketch is still a sketch (T27c).
+    schematic: reused?.schematic,
   };
 };
 
