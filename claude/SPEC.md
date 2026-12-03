@@ -394,3 +394,4 @@ Conventions:
    - Does the narration start over the intro's hold (f38) or with scene 1? The default is scene 1.
    - Which tagline: "See how things work." or "One idea at a time."? It's used off-screen only.
    - ~~Confirm that a fixed bookend is not a "primitive"~~: confirmed 2026-12-02 (ADR 0012 accepted).
+10. **Courses, readings and quizzes** (raised 2026-12-03, sub-spec [specs/curriculum.md](specs/curriculum.md) approved 2026-12-03, ADR 0013 accepted). Macro-to-micro sequencing from Elaboration Theory, backward design, a tailored intake with a pre-quiz, and self-marking quiz pages. Specs go macro to micro; building goes bottom-up (quiz, reading, module, course). Tasks T28a–h.

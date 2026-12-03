@@ -1,0 +1,231 @@
+# Courses: macro-to-micro curricula with readings and quizzes (2026-12-03)
+
+**Status:** **APPROVED** · 2026-12-03, including the `course.json` and `quiz.json` formats ([ADR 0013](../adr/0013-course-and-quiz-files.md), accepted). Nothing is built. This is the **macro** spec: it covers every level at low detail. Each item kind gets its own **micro** spec before it's built (see "Spec order and build order").
+
+## Objective
+
+Grow the plugin from one video into a **course**: modules of videos, readings and quizzes that start with the big picture and then zoom into the parts. Claude researches and drafts the outline, tailors it to the learner, and the learner approves it before anything is generated. Quizzes check themselves when the learner submits them.
+
+**User:** the same learner as the MVP (SPEC → Objective), now wanting to learn a whole subject ("networking", "how compilers work") rather than one mechanism.
+
+**User story:**
+> As a learner, I run `/visually-learn-course how the internet works`. I answer four short questions and an optional short pre-quiz. Claude shows me a course outline with sources. I approve it or ask for changes. Then I get the first module in `./vla-out/<course-slug>/`: an overview video, deep-dive videos, a reading, and a quiz page that marks my answers when I submit.
+
+**Out of scope for this phase:** specializations (groups of courses), progress tracking across sessions, accounts, graded or proctored exams, free-text answers marked by code, LMS export, and any web server.
+
+## Spec order and build order
+
+The specs follow the same zoom-lens order as the courses do (Reigeluth & Stein, below): first the whole picture, then each part in detail, each part placed back in the whole.
+
+- **Specs go macro → micro.** This file describes all four levels and how they connect. Then each unit gets a micro spec, which itself opens with its overview:
+
+  | Level | Unit | Micro spec |
+  |---|---|---|
+  | Item | Video | [SPEC.md](../SPEC.md) (done, the MVP) |
+  | Item | Quiz | `specs/quiz.md` (next) |
+  | Item | Reading | `specs/reading.md` |
+  | Module | Module | this file, "Module" section, expanded when its tasks start |
+  | Course | Course | this file, "Course" section, expanded when its tasks start |
+  | Specialization | Specialization | this file, "Specialization" section; not built this phase |
+
+- **Building goes bottom-up**, from the smallest unit to the largest: quiz → reading → module → course → specialization. Each level is built from units that already work, so a module run only strings together a video, reading and quiz that each work on their own.
+- When a micro spec changes something here, this file is updated first (CLAUDE.md, "When a decision changes").
+
+## The four levels at a glance
+
+| Level | What it is | Opens with (rule 1) | Ends with |
+|---|---|---|---|
+| **Specialization** | An ordered list of courses with prerequisites | An overview course, or the first course's overview module | A capstone: applying several courses to one problem (Merrill's application; later) |
+| **Course** | 3–6 modules (**default**) toward 3–5 outcomes | An overview module | A cumulative final quiz |
+| **Module** | 3–6 items (**default**) toward 1–3 objectives | An overview item (usually a video) | A quiz |
+| **Item** | One video, reading or quiz | Its own activation step (Merrill, SPEC) | Its own integration step (Merrill, SPEC) |
+
+Other item kinds a platform like Coursera has, and where they stand:
+- **Practice exercises** (learner does the task, e.g. "trace this DNS lookup") are Merrill's *application* phase. They're a later item kind, once quiz marking works, since a practice item is a quiz with a worked solution.
+- **Discussion prompts and peer review** need other learners. Out of scope.
+
+## Design foundations
+
+The MVP's sources (SPEC → Design foundations) still apply inside each item. These are the new ones for the course level. The legend is the same as SPEC's: ✅ = checked against the source in this session; ◻ = citation confirmed (journal record, abstract or summaries) but the full text not read. All were checked on 2026-12-03.
+
+| Source | What we take from it |
+|---|---|
+| ◻ Reigeluth, C. M., & Stein, F. S. (1983). The elaboration theory of instruction. In C. M. Reigeluth (Ed.), *Instructional-design theories and models: An overview of their current status* (pp. 335–381). Erlbaum. Read via summaries and a scanned copy | **Simple-to-complex, "zoom lens" sequencing.** The first lesson is an **epitome**: it *teaches* the few most fundamental ideas of everything that follows, concretely, rather than summarising or listing topics. Later lessons each zoom into one part, then zoom back out to show where it fits. The same pattern repeats at each level. So a course opens with an overview module, and each module opens with an overview item |
+| ◻ van Merriënboer, J. J. G., & Kirschner, P. A. (2018). *Ten Steps to Complex Learning* (3rd ed.). Routledge. Read via summaries (EduTech Wiki, EdTech Books chapter) | 4C/ID: learners practise **whole tasks** from simple to complex versions, in task classes, with supporting information given as needed. So the overview item is a simplified version of the *whole* mechanism (one packet from browser to server), not a table of contents |
+| ◻ Ausubel, D. P. (1960). The use of advance organizers in the learning and retention of meaningful verbal material. *Journal of Educational Psychology, 51*, 267–272. doi:10.1037/h0046669. Read via abstract and summaries | Introducing broader, more general concepts **before** unfamiliar detail helped learning and retention. Later reviews found the first twenty years of results mixed but generally positive, strongest when the organizer links the familiar to the unfamiliar. So the overview item uses something the learner already knows as its anchor, and we treat this as an ordering rule, not a guaranteed effect |
+| ◻ Ausubel, D. P. (1968). *Educational Psychology: A Cognitive View.* Holt, Rinehart & Winston. Preface, p. vi, via several secondary quotations | "The most important single factor influencing learning is what the learner already knows." So the course starts by finding that out |
+| ◻ Kalyuga, S., Ayres, P., Chandler, P., & Sweller, J. (2003). The expertise reversal effect. *Educational Psychologist, 38*(1), 23–31. Abstract read | Methods that help novices can stop helping, or hurt, more experienced learners. So overview items and key-term scenes are shortened or skipped for learners who already know the basics |
+| ◻ Dunning, D., Heath, C., & Suls, J. M. (2004). Flawed self-assessment: Implications for health, education, and the workplace. *Psychological Science in the Public Interest, 5*. doi:10.1111/j.1529-1006.2004.00018.x. Abstract and summaries read | Self-ratings of skill correlate only moderately to meagrely with actual performance, and people tend to overrate themselves. So we don't tailor on self-rating alone: an optional pre-quiz checks it |
+| ◻ Richland, L. E., Kornell, N., & Kao, L. S. (2009). The pretesting effect: Do unsuccessful retrieval attempts enhance learning? *Journal of Experimental Psychology: Applied, 15*(3), 243–257. Abstract read | In five experiments, answering questions *before* reading improved later test scores, even on the items learners got wrong on the pretest. So the pre-quiz is worth taking even for beginners, and it doubles as the placement check |
+| ◻ Wiggins, G., & McTighe, J. (2005). *Understanding by Design* (expanded 2nd ed.). ASCD. Read via summaries (Vanderbilt CFT, University of Toronto) | **Backward design**, three stages: desired results → acceptable evidence → learning plan. So the outline is drafted in that order: outcomes, then quiz questions, then the items that teach toward them |
+| ◻ Biggs, J. (1996). Enhancing teaching through constructive alignment. *Higher Education, 32*(3), 347–364. doi:10.1007/BF00138871. Abstract read | Objectives, teaching activities and assessment are aligned to the same intended outcomes. So every quiz question traces to one objective, and every objective is checked by at least one question |
+| ◻ Dunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., & Willingham, D. T. (2013). Improving students' learning with effective learning techniques. *Psychological Science in the Public Interest, 14*(1), 4–58. Abstract and summaries read | Of ten techniques, only **practice testing** and **distributed practice** were rated high utility; interleaving was moderate; rereading and highlighting were low. So every module ends with a quiz, and quizzes come back to earlier modules |
+| ◻ Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., & Rohrer, D. (2006). Distributed practice in verbal recall tasks: A review and quantitative synthesis. *Psychological Bulletin, 132*(3), 354–380. doi:10.1037/0033-2909.132.3.354. Abstract read | 839 assessments in 317 experiments: spacing study over time beats massing it. So each module quiz includes review questions from earlier modules |
+| ◻ Brunmair, M., & Richter, T. (2019). Similarity matters: A meta-analysis of interleaved learning and its moderators. *Psychological Bulletin, 145*. PMID 31556629. Abstract read | 59 studies: interleaving helps overall (g = 0.42), most when categories are similar and easy to confuse, and it can hurt for expository texts and word learning. So we interleave **quiz questions** that tell similar things apart (TCP vs UDP), not the order of readings or videos |
+| ◻ Yang et al. (2021) and Wisniewski, Zierer & Hattie (2020), already in SPEC → Design foundations | Quizzing helps (g ≈ 0.50), more with corrective feedback; feedback helps more the more information it carries. So every option in a quiz explains why it is right or wrong |
+| ◻ Barbieri et al. (2023), already in SPEC | Worked examples beat unaided problem solving. Readings carry the worked example in full, at the learner's own pace |
+
+## Rules
+
+Each rule cites the row above it comes from. Defaults without a source are marked **default** and can be tuned.
+
+1. **Epitome first, at every level** (Reigeluth & Stein; 4C/ID). A course's first module, and a module's first item, teach the whole mechanism at its simplest, concrete version. A first item that only lists what's coming fails review.
+2. **Zoom in, then out** (Reigeluth & Stein; Merrill's integration, already in SPEC). Each deep-dive item opens by placing its part in the module's overview ("this is the DNS box from the overview") and ends by putting it back. This uses the existing `activation` and `integration` roles; no new scene type.
+3. **Anchor on the familiar** (Ausubel 1960). The overview uses an everyday example the intake shows the learner knows.
+4. **Design backwards** (Wiggins & McTighe; Biggs). Claude drafts the outline in this order: course outcomes → module objectives → quiz questions → items. Every question names one objective; every objective has at least one question; every item names the objectives it teaches. The course validator checks all three.
+5. **Objectives use revised-Bloom verbs** (Anderson & Krathwohl, already in SPEC). **Default:** 3–5 outcomes per course, 1–3 objectives per module.
+6. **Find out what the learner knows** (Ausubel 1968; Kalyuga et al.; Dunning et al.).
+   - The intake extends the MVP's two questions (`prior`, `goal`) with two more: how much time they have, and what they'll use it for.
+   - An optional diagnostic pre-quiz follows: **default** 5–8 questions spread across the planned modules, asked in chat so Claude reads the answers.
+   - A module whose pre-quiz questions are all answered correctly is marked "review only": its overview item is dropped and its videos use the expert profile.
+   - Self-rating alone never drops a module.
+7. **Pretest before teaching** (Richland et al.). The pre-quiz is offered to every learner, including beginners, and says up front that getting answers wrong is expected and useful.
+8. **Every module ends with a quiz** (Dunlosky et al.; Yang et al.). **Default:** 5–10 questions. Each option has its own feedback explaining why it is right or wrong (Wisniewski et al.).
+9. **Quizzes look back** (Cepeda et al.). From module 2 on, **default** about one in four questions comes from earlier modules.
+10. **Interleave only the look-alikes** (Brunmair & Richter). Questions that tell similar concepts apart are mixed, not grouped by topic. Videos and readings keep their simple-to-complex order.
+11. **Readings are the learner-paced layer** (Barbieri et al.; SPEC Open Question 4 on system-paced video). A reading carries the worked example in full, definitions and details to look things up in. It isn't a transcript of the video.
+12. **Facts are cited everywhere** (SPEC, unchanged). Every item and every quiz explanation that states a fact cites a source from the course's source list. Sources must be public URLs.
+13. **The learner approves the outline** before any item is generated. Generating a module costs money (one TTS run per video), so Claude says the number of videos before starting.
+
+## How it works
+
+```
+1. INTAKE         4 questions in chat → learner profile
+2. PRE-QUIZ       optional, in chat; Claude scores it → per-module placement
+3. RESEARCH       Claude finds and reads sources for the whole subject
+4. OUTLINE        course.json, drafted backwards (rule 4) → validate-course.ts
+5. APPROVAL       Claude shows outline.md (modules, items, objectives, sources); learner approves or asks for changes, loop to 4
+6. MODULE         for each item, in order:
+                    video   → the existing pipeline, given the module's overview and the item's objectives
+                    reading → reading.md from the item's lesson block
+                    quiz    → quiz.json → validate → quiz.html
+7. NEXT MODULE    only when the learner asks; one module per run
+```
+
+Output:
+
+```
+vla-out/<course-slug>/
+  course.json            the approved outline
+  outline.md             the same, for reading
+  learner.json           intake answers and pre-quiz placement
+  01-<module-slug>/
+    01-<item-slug>/      storyboard.json, video.mp4, video.srt, sources.md (unchanged pipeline)
+    02-<item-slug>/      reading.md
+    05-quiz/             quiz.json, quiz.html
+```
+
+## Formats (by example)
+
+`course.json`. Items reuse the storyboard's `lesson` block shape (`topic`, `learner`, `objectives`, `sources`), which ADR 0001 kept free of video-specific fields for exactly this. The zod schema lives in one new file beside `storyboard.ts`, importing the lesson schema rather than copying it.
+
+```json
+{
+  "title": "How the internet works",
+  "learner": { "prior": "some", "goal": "use", "hours": 4, "purpose": "debug web apps" },
+  "outcomes": [
+    { "id": "o1", "text": "Explain how a request travels from a browser to a server and back" }
+  ],
+  "sources": [
+    { "id": "s1", "title": "RFC 1034, Domain names: concepts and facilities", "url": "https://www.rfc-editor.org/rfc/rfc1034" }
+  ],
+  "modules": [
+    {
+      "id": "m1",
+      "title": "One request, end to end",
+      "objectives": [{ "id": "m1-a", "text": "Describe the steps of loading a web page", "outcome": "o1" }],
+      "placement": "teach",
+      "items": [
+        { "id": "overview", "kind": "video", "role": "epitome", "objectives": ["m1-a"] },
+        { "id": "dns", "kind": "video", "role": "elaboration", "objectives": ["m1-a"] },
+        { "id": "dns-reading", "kind": "reading", "objectives": ["m1-a"] },
+        { "id": "quiz", "kind": "quiz", "objectives": ["m1-a"] }
+      ]
+    }
+  ]
+}
+```
+
+`quiz.json`. Only question types code can mark: `single`, `multiple`, `number` (with a tolerance) and `exact` (short answers, compared after trimming and lower-casing, with a list of accepted forms).
+
+```json
+{
+  "module": "m1",
+  "questions": [
+    {
+      "id": "q1",
+      "objective": "m1-a",
+      "review": false,
+      "type": "single",
+      "prompt": "What does your computer ask a DNS resolver for?",
+      "options": [
+        { "text": "The IP address for a domain name", "correct": true, "why": "DNS maps names to addresses, so the browser knows where to connect.", "sources": ["s1"] },
+        { "text": "The web page itself", "correct": false, "why": "The page comes from the web server, after DNS has supplied its address.", "sources": ["s1"] }
+      ]
+    }
+  ]
+}
+```
+
+`quiz.html` is generated from `quiz.json` by a new script. It is one self-contained page: no server, no network, no new dependency.
+- The learner answers everything and presses Submit. The page marks each answer, shows each option's `why` and its sources, and shows the score per objective, so the learner knows what to revisit.
+- **Retry** shuffles question and option order.
+- Accessibility: native form controls with labels, keyboard only works, results announced to screen readers, and colour never the only signal (WCAG 2.2 SC 1.4.1, already in SPEC).
+- **Known limit:** the answer key is in the page source. That's fine for self-study and not suitable for graded exams.
+
+`reading.md` is Markdown with the item's sources listed at the end, the same format as `sources.md`.
+
+## Testing strategy
+
+- **Unit tests (`node --test`):** `validate-course.ts` fails one fixture per rule it checks: an objective with no question, a question naming an unknown objective, a module whose first item isn't an epitome, a module quiz from module 2 on with no review question, and a source that isn't a public URL.
+- **Quiz marking:** the marking function is plain TypeScript shared by the page and a test, with one test per question type, including the numeric tolerance and accepted short-answer forms.
+- **Human review, the real bar:** one module on one topic. A cold learner takes the pre-quiz, works through the module, then takes the module quiz. They should score at least 70% (**default**) and say the overview helped them place the later items.
+
+## Boundaries
+
+- **Always:** get outline approval before generating; say the number of videos (TTS cost) before a module run; cite every fact, including quiz feedback.
+- **Ask first:** the `course.json` and `quiz.json` formats (this spec) and any later change to them; a web server or any way of sending quiz results anywhere; LMS export formats.
+- **Never:** collect learner data outside `vla-out/`; send quiz answers or the learner profile to an external service; mark free text with code.
+
+## Success criteria
+
+1. `/visually-learn-course <topic>` runs intake, optional pre-quiz, research and outline, and stops for approval with `outline.md` shown.
+2. After approval, one module is generated: an epitome video, 2–4 deep-dive videos, at least one reading and a quiz page, all in the folder layout above.
+3. `validate-course.ts` passes on the result, and each rule it checks has a failing-fixture test.
+4. `quiz.html` works offline, marks all four question types correctly, and shows feedback and sources for every option.
+5. An "expert" learner who answers a module's pre-quiz questions correctly gets that module as review only, with no overview item.
+6. Human review as in the testing strategy.
+
+## Open questions
+
+1. **Progress across sessions.** The quiz page can't report a score back to Claude without a server. For now the learner can paste their score into chat. Is that enough, or should the page offer a "copy results" button?
+2. **Specializations.** A list of courses with prerequisites. Left out until one course works.
+3. **Reusing the overview picture.** Rule 2 would be clearest if a deep-dive video could reuse the overview video's drawing (`drawing.from` across storyboards). That's a schema change; undecided.
+4. **Reading format.** Markdown is simplest. An HTML page could embed diagrams from the videos. Undecided.
+5. **Length of a module.** No source here sets one. The default is 3–6 items and at most about 30 minutes of video per module; adjust after the first human review.
+6. **Coursera's own guidance.** The user's model is Coursera's course → module → item structure. We follow it in shape, but every rule above cites research, not a platform.
+
+## Module
+
+**Built third** (T28e–f). A module is a section of `course.json`; a module run generates its items in order from an outline holding one module.
+- Rules 1, 2, 4, 5, 8 and 11–13 apply. Rules 6, 7, 9 and 10 need more than one module, so they wait for the course level.
+- Its micro details (how an item is handed the overview's picture and objectives, what the module page or index looks like) are written here when T28e starts.
+
+## Course
+
+**Built fourth** (T28g–h). Adds what only exists across modules: the intake and pre-quiz (rules 6–7), review questions from earlier modules (rule 9), interleaving look-alikes (rule 10), outline approval for the whole course (rule 13) and a cumulative final quiz.
+
+## Specialization
+
+**Not built this phase.** An ordered list of courses with prerequisites, opening with an overview and ending with a capstone. Its file format waits until one course works end to end (ADR 0013, Consequences).
+
+## Tasks (bottom-up; tracked in [todo.md](../todo.md))
+
+- **T28a** Quiz micro spec, `specs/quiz.md`: question types, feedback, page behaviour and accessibility, in detail.
+- **T28b** Quiz: `quiz.json` schema, shared marking function, `scripts/quiz.ts` writing `quiz.html`, with tests. A hand-written quiz for an existing example works offline.
+- **T28c** Reading micro spec, `specs/reading.md`.
+- **T28d** Reading: format, checks and skill guidance; one reading for an existing example.
+- **T28e** Module: `course.json` schema (one module is enough), `validate-course.ts` with failing fixtures for the module rules.
+- **T28f** Module run: the skill generates one module (overview video, deep dives, reading, quiz) from an approved module outline. Human review. *Checkpoint.*
+- **T28g** Course: intake, pre-quiz, multi-module outline drafted backwards, approval; review questions and interleaving in quizzes.
+- **T28h** One course end to end on one topic, with the human review in "Testing strategy". *Checkpoint.*

@@ -641,3 +641,49 @@ Approved 2026-12-03: the three gaps judged general. Not taken: axis scale (the s
 - [x] **T27d: Skill guidance and the psychology storyboard**
   - Acceptance: SKILL.md mentions the three; the psychology storyboard uses them, validates, and its stills and lint are clean.
 - Done 2026-12-03 (T27a–d): step `highlight` (carried forward in `expandSteps`), `opacity` on moves (multiplied into shapes, halo, label and running line; kept by reused drawings), `schematic` on illustrations (`SchematicNote`, full size under reused drawings too). Root-cause fix found on the way: the validator judged "hidden by then" on a truncated beat list, so a part first shown in a later step counted as visible; it now judges on the whole scene. That catches 4 real cases in older local runs (compilers, dns, llms, recursion: a part lit before its step shows it). The psychology storyboard (copy in `vla-out/psych-t27/`) uses all three: validate OK, 77 stills, lint 0 flags, the changed frames checked by eye.
+
+
+## Phase 9: Courses, bottom-up (added 2026-12-03)
+Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0013](adr/0013-course-and-quiz-files.md). Specs go macro to micro; tasks go bottom-up, smallest unit first.
+
+### Quiz
+
+- [ ] **T28a: Quiz micro spec**
+  - Description: `claude/specs/quiz.md`, opening with its overview: question types (`single`, `multiple`, `number`, `exact`), per-option feedback and sources, page behaviour (submit, score per objective, retry with shuffling), accessibility, and the known limit (answer key in the source). Cite any new rule first.
+  - Acceptance: the user approves it; curriculum.md updated if anything changed.
+  - Size: S · Depends on: nothing
+- [ ] **T28b: Quiz page**
+  - Description: `quiz.json` zod schema, a shared marking function, and `scripts/quiz.ts` writing a self-contained `quiz.html`.
+  - Acceptance: one test per question type (including numeric tolerance and accepted short-answer forms); schema fixtures fail as specified; a hand-written quiz for an existing example opens offline, marks correctly and works by keyboard alone.
+  - Size: M · Depends on: T28a
+
+### Reading
+
+- [ ] **T28c: Reading micro spec**
+  - Description: `claude/specs/reading.md`: what a reading holds (worked example, definitions, look-up details), format, length, citations, and how it differs from the video.
+  - Acceptance: the user approves it.
+  - Size: S · Depends on: nothing
+- [ ] **T28d: Reading**
+  - Description: whatever the reading spec settles (format, checks, skill guidance); one reading for an existing example.
+  - Acceptance: set in T28c.
+  - Size: M · Depends on: T28c
+
+### Module
+
+- [ ] **T28e: Module outline**
+  - Description: expand curriculum.md's "Module" section; `course.json` zod schema (importing the lesson schema) and `validate-course.ts`.
+  - Acceptance: failing fixtures for the module rules (objective with no question, unknown objective, first item not an epitome, non-public source).
+  - Size: M · Depends on: T28b, T28d
+- [ ] **T28f: One module end to end**
+  - Description: the skill generates one module from an approved outline: overview video, deep-dive videos, a reading and a quiz.
+  - Acceptance: validate-course passes; a human works through it and scores ≥ 70% on the quiz. *Checkpoint G.*
+  - Size: L · Depends on: T28e
+
+### Course
+
+- [ ] **T28g: Course level**
+  - Description: expand curriculum.md's "Course" section; intake, pre-quiz, multi-module outline drafted backwards, approval; review and interleaved questions in quizzes.
+  - Size: L · Depends on: T28f
+- [ ] **T28h: One course end to end**
+  - Acceptance: curriculum.md's success criteria. *Checkpoint H.*
+  - Size: L · Depends on: T28g
