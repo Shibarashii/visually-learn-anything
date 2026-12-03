@@ -90,7 +90,7 @@ Write `vla-out/<slug>/storyboard.json`.
 
 **Every factual beat cites:** add `sources` ids to each beat in key-terms, demonstration and recap scenes, and to every beat of a chart. Cite hook and activation beats too when they state facts.
 
-**One highlight per beat:** `highlight` names the one thing the narration is talking about. A code trace also marks its running line with `run` (see the code-trace pattern); that is not a highlight.
+**One highlight per beat:** `highlight` names the one thing the narration is talking about. When a step makes the thing happen (a card lands in a box), put the `highlight` on that step, not on the beat, so it doesn't light before the thing arrives; it holds for the later steps. A code trace also marks its running line with `run` (see the code-trace pattern); that is not a highlight.
 
 **Choosing the graphic for each scene.** A graphic must show the content; it never decorates.
 
@@ -114,6 +114,8 @@ Write `vla-out/<slug>/storyboard.json`.
   - A message is an `envelope` whose label is its contents (`"SYN, seq 100"`); the label travels with it. Once a message is delivered and used, `hide` it (on that beat or a step), so used messages don't pile up.
   - **Time passing** (dates, a sequence over years, "weeks later") is the scene's `timeline`: `"timeline": ["1440", "1470", "1500"]` (2–6 marks, 3 words each at most), and `"time": "1470"` on the beat where the narration gets there. The renderer draws the strip along the bottom and slides a marker to each beat's mark; keep parts and labels above y 760. For a second episode ("weeks later"), use two marks and, on the same beat, `hide` the first episode's parts and `show` the second's. Never draw a timeline by hand.
   - **Growth** is a `scale` in a move (`{ "dough": { "scale": 1.5 } }`): the part grows around its `pivot`, or the centre of its box. A part grows as a whole, so several things in one part also spread apart; to grow each in place (bubbles), make each its own part. Leave room for the grown size.
+  - **Fading** (a memory weakening, a signal dimming) is an `opacity` in a move (`{ "word": { "opacity": 0.4 } }`, 0.1–1). It holds like any move; `{ "opacity": 1 }` brings it back. Fully gone is `hide`.
+  - **A sketched graph or quantity** (a curve drawn by hand, not plotted from a source's numbers): set `"schematic": true` on the illustration. The renderer writes "Illustration, not real data" under it, and on any scene that reuses its drawing. Leave the axes unnumbered rather than invent a scale.
   - **Let the renderer place groups.** Things in a row, a column or a ring, a chain with arrows, or items inside a container (a cell's organelles, a basket's goods) go in the scene's `arrange` (or its `drawing`'s, in a hook, prompt, recap or quiz): `[{ "parts": ["c1", "c2", "c3"], "at": [800, 450], "arrows": true }, { "parts": ["nucleus"], "in": "cell" }]` (`as`: row, column or ring; `gap` default 40). Draw each part anywhere, with its `labelAt` relative to how you drew it: the renderer moves the part, label and all, onto its slot. Prefer this to hand-placing coordinates.
   - **Arrows that point back or branch** (a commit to its parent, two steps from one) go in the scene's (or `drawing`'s) `arrows`: `[["c2", "c1"], ["c3", "c1"]]`, from part to part. Don't draw them as lines; the renderer keeps them on the parts' edges as they move.
   - **A label on its own** ("This year", a caption beside a group) is a part with `label` and `labelAt` and no `shapes`. Never draw a dummy shape to hang a label on.

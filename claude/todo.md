@@ -628,3 +628,16 @@ Goal: every video opens and closes with the blue owl and carries a grey watermar
   - Files: `renderer/src/storyboard.ts`, `renderer/src/motion.ts`, `renderer/src/primitives/Illustration.tsx`, `scripts/validate.ts`, `test/`, `skills/visually-learn/references/patterns/code-trace.md`
   - Size: M
 
+
+### Behaviour gaps from the psychology run (added 2026-12-03; vla-out/psych-spaced-repetition/review.md)
+Approved 2026-12-03: the three gaps judged general. Not taken: axis scale (the source has no numbers), a two-sided flashcard (too specific; swap with show/hide), plotting real curves in `chart` (bigger; later).
+
+- [x] **T27a: A highlight can change on a step**
+  - Acceptance: a step's `highlight` lights from that step and holds through later steps; the validator checks it names a part shown by then; test.
+- [x] **T27b: Partial fade**
+  - Acceptance: `opacity` on a move fades a part (shapes, halo, label) and holds; reused drawings keep it; the validator fails values outside 0.1–1 (schema); test.
+- [x] **T27c: Mark a sketched graph**
+  - Acceptance: `schematic: true` on an illustration draws the note in the bottom-left margin on it and on scenes reusing it; test.
+- [x] **T27d: Skill guidance and the psychology storyboard**
+  - Acceptance: SKILL.md mentions the three; the psychology storyboard uses them, validates, and its stills and lint are clean.
+- Done 2026-12-03 (T27a–d): step `highlight` (carried forward in `expandSteps`), `opacity` on moves (multiplied into shapes, halo, label and running line; kept by reused drawings), `schematic` on illustrations (`SchematicNote`, full size under reused drawings too). Root-cause fix found on the way: the validator judged "hidden by then" on a truncated beat list, so a part first shown in a later step counted as visible; it now judges on the whole scene. That catches 4 real cases in older local runs (compilers, dns, llms, recursion: a part lit before its step shows it). The psychology storyboard (copy in `vla-out/psych-t27/`) uses all three: validate OK, 77 stills, lint 0 flags, the changed frames checked by eye.
