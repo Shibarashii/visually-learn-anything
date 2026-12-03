@@ -136,8 +136,8 @@ This replaces the curriculum spec's `quiz.json` sketch: a quiz is now **self-con
 Written by `scripts/quiz.ts <quiz.json> [out.html]` (default: `quiz.html` beside the input).
 
 - **One self-contained file.** Styles and script are inline, including `mark()` with its types stripped by Node's built-in `node:module` `stripTypeScriptTypes`, so no bundler or new dependency is needed.
-- **No network.** There are no external fonts, scripts or images. It uses the system font stack, and a Content-Security-Policy meta tag (`default-src 'none'`, plus inline style and script) blocks any request. Only the source links leave the page, and only when clicked.
-- **Look:** colours come from `renderer/src/theme.ts` (the Material Calm tokens), in light and dark following `prefers-color-scheme`. Text meets WCAG AA contrast.
+- **No network.** There are no external fonts, scripts or images. The brand font is embedded in the file (reading.md → "Look"), and a Content-Security-Policy meta tag (`default-src 'none'`, plus inline style and script) blocks any request. Only the source links leave the page, and only when clicked.
+- **Look:** colours come from `renderer/src/theme.ts` (the Material Calm tokens), in light and dark following `prefers-color-scheme`. Text meets WCAG AA contrast, on the answer tints too. The type, brand header and column follow reading.md → "Look". Each option is a full-width bordered card at least 44px tall (WCAG 2.2 SC 2.5.8 asks for 24px at least, and 44px is the AAA target in SC 2.5.5), and the whole card can be clicked. A chosen option gets a blue border and tint. After marking, the right answer is green and a wrong pick is rose, each with a thicker left bar, and the verdict is an outlined pill. The results panel shows ✓ or ✗ before each objective (hidden from screen readers, since the text already says "below 80%"). Copy results is an outlined button beside the filled Retry.
 - **Before Submit:** all questions on one page, numbered, each a `<fieldset>` with its prompt as the `<legend>`.
 - **After Submit:**
   - Inputs lock.
@@ -165,7 +165,7 @@ The skill reads the same `quiz.json`, asks one question at a time in chat, and m
 - **Marking (`node --test`):** one test per type: right, wrong and unanswered; numeric tolerance edges; thousands commas; `exact` normalisation (case, spaces, NFKC); multiple choice with all-or-nothing marking.
 - **Validator:** one failing fixture for each check listed above.
 - **Page:**
-  - A test that the generated HTML has no `<script src>`, `<link href>`, `<img>` or `url(` reaching outside the file, and that it contains the CSP meta tag.
+  - A test that the generated HTML has no `<script src>`, `<link href>`, `<img>` or `url(` (other than the embedded font) reaching outside the file, and that it contains the CSP meta tag.
   - A test that quiz text containing `<script>` comes out escaped.
 - **By hand (T28b acceptance):** open a hand-written quiz for an existing example from `file://`, offline. Answer it with the keyboard alone, submit, retry and copy the results. Check the light and dark themes.
 

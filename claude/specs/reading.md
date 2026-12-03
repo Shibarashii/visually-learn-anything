@@ -114,7 +114,7 @@ Prose is written as data, like drawings (ADR 0004), so the validator can see eve
 Written by `scripts/reading.ts <reading.json> [out.html]` (default: `reading.html` beside the input).
 
 - **Shared shell with the quiz:**
-  - the same CSS tokens (light and dark), system fonts and a hashed-inline CSP;
+  - the same CSS tokens (light and dark), brand header and embedded font, and a hashed-inline CSP;
   - the same escaping: all text goes in as text, and only the two inline marks become `<code>` and `<strong>`;
   - the quiz's shell moves into one shared module rather than being copied.
 - **Figures:** `reading.ts` renders each scene's last frame as a PNG with Remotion's still render (as `stills.ts` already does), then embeds it as a `data:` URI. The CSP adds `img-src data:` and nothing else. This is the costly step, a few seconds per figure, so renders are cached by storyboard and scene.
@@ -125,6 +125,16 @@ Written by `scripts/reading.ts <reading.json> [out.html]` (default: `reading.htm
   - Code blocks are `<pre><code>`, scrollable, never wrapped mid-token.
 - **Print:** `@media print` drops the colours to black on white, opens every `<details>`, and prints each source's URL after its title.
 - **Reading time** is shown in the header as "About N minutes".
+
+### Look
+
+Decided 2026-12-03 with the user. It lives in `scripts/page.ts` (every page) and the `CSS` in `reading.ts` and `quiz.ts`.
+
+- **Brand:** each page opens with the small lockup (owl + "Visually Learn Anything"; [brand-identity.md](brand-identity.md) → "Learning pages"). Body text is set in Google Sans Flex, embedded as a `data:` font (Latin, weight axis only, about 50 KB; OFL, already a dependency). The CSP adds `font-src data:`. No site serves these pages (curriculum.md: no web server), so they carry the brand themselves; if a site later wraps them, it can drop the header.
+- **Type:** 18px with a line height of 1.6. Comprehension improved with size up to 18 pt, and extreme line spacing hurt it (Rello, Pielot & Marcos 2016, "Make It Big!", CHI '16, doi:10.1145/2858036.2858204). WCAG 2.2 SC 1.4.12 uses 1.5 as its line-height metric.
+- **Line length:** the text column is 38rem, about 70 characters. Comprehension peaks at medium lengths, and a review advises at most about 70 characters (Nanavati & Bias 2005, *Visible Language* 39(2), https://journals.uc.edu/index.php/vl/article/view/5765; Dyson 2004 found faster reading at longer lines, but readers prefer 45–72).
+- **Scanning:** readers skim headings and the first words of lines ("layer-cake" scanning, Nielsen Norman Group, https://www.nngroup.com/articles/text-scanning-patterns-eyetracking/). So `h2`s get a rule above them, and each box says what it is in its first words: a worked example has a blue left bar and numbered steps; Check yourself has a violet bar and a violet label. "Show answer" is a pill button, and the answer opens in an inset.
+- **Figures:** rounded, with a soft border, and dimmed to 88% brightness in dark mode, so the light scene doesn't glare.
 
 ## Testing strategy
 

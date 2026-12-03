@@ -132,6 +132,10 @@ Only `#8ab4f8` is new. It's used outside videos (README dark mode), so it only n
   - "Sources are listed with this video" (6 words), 32 px Regular `#5f6368`, centred at y ≈ 648. This points to `sources.md`.
 - **Motion:** cuts in on the background; the owl settles in from f0, the wordmark from f8 and the line from f15, all settled by f30; hold to the end. The last frame is the still.
 
+### Learning pages (outside the videos)
+
+- **Header:** every reading, quiz, module and course page opens with the lockup. The owl is about 28 px, beside "Visually" in brand blue and "Learn Anything" in ink, at 0.95rem Medium, above the title. It's inline SVG coloured by the page tokens, so dark mode gets the `#8ab4f8` head and `#f8f9fa` face. Lesson content follows, so the header is small and comes first, like the video intro (reading.md → "Look").
+
 ### GitHub (outside the videos)
 
 - **README header:** `brand/lockup` above the one-line description. Use `<picture>` with `prefers-color-scheme` so dark mode gets `brand/lockup-dark`.
