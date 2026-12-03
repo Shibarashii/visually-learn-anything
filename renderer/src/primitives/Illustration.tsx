@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { LABEL_FONT, SAFE_AREA, runMarks, TIMELINE, arrowHead, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
+import { LABEL_FONT, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
 import { HOME, runAt, crowdBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
@@ -337,7 +337,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
               position: "absolute",
               left: SAFE_AREA.x + placed(pose, centres[part.id], at)[0],
               top: SAFE_AREA.y + placed(pose, centres[part.id], at)[1],
-              transform: "translate(-50%, -50%)",
+              transform: `translate(-50%, -50%) scale(${labelScale(pose.scale)})`, // shrinks with its part (ADR 0014)
               opacity: opacity(part.id) * fade,
               padding: "6px 16px",
               borderRadius: 999,

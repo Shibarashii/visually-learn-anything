@@ -1,6 +1,6 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
-import { SAFE_AREA, TIMELINE, arrangeParts, placeLabels, shapeSegments, tileBox, type Box, type LabelItem } from "./layout.ts";
+import { SAFE_AREA, TIMELINE, arrangeParts, labelScale, placeLabels, shapeSegments, tileBox, type Box, type LabelItem } from "./layout.ts";
 import { FPS, beatAt, beatFrames, beatSeconds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
@@ -229,7 +229,7 @@ export const labelPlan = (
       const halo = beat.highlight === p.id && box && tile ? { x: box.x - HALO_REACH, y: box.y - HALO_REACH, width: box.width + 2 * HALO_REACH, height: box.height + 2 * HALO_REACH } : undefined;
       const xy = (q: { x: number; y: number }): [number, number] => [q.x, q.y];
       return {
-        id: p.id, text: p.label, box, segments, halo,
+        id: p.id, text: p.label, box, segments, halo, scale: labelScale(poseOf(p.id).scale),
         boxes: p.shapes.filter((s) => !PICTURE.has(s.shape)).flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }), // open shapes have no box
         pictures: p.shapes.filter((s) => PICTURE.has(s.shape)).flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }),
         hint: p.labelAt && xy(pt(p.id, p.labelAt)), previous: prev && xy(pt(p.id, prev)),

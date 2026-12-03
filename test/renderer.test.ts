@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, SHRINK, addPoses, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -655,6 +655,19 @@ test("placeLabels (ADR 0010): a clear hint is kept, a blocked one moves to the n
   // Two labels never overlap: the second moves.
   const two = placeLabels([{ ...part, hint: [550, 300] }, { id: "b", text: "Pump", hint: [560, 300], box, boxes: [], segments: [] }], area);
   assert.notDeepEqual(two.at.b, [560, 300]);
+});
+
+test("placeLabels (ADR 0014): a label takes a slot nearer its own part than any other, and shrinks with its part", () => {
+  const area = { x: 0, y: 0, width: 1600, height: 880 };
+  // A small envelope with a bigger box right under it: below would sit nearer the box, so the label goes elsewhere.
+  const env = { x: 700, y: 400, width: 60, height: 40 };
+  const bytes = { x: 600, y: 522, width: 300, height: 80 };
+  const r = placeLabels([{ id: "s", text: "Signature", box: env, boxes: [env], segments: [] }, { id: "b", box: bytes, boxes: [bytes], segments: [] }], area);
+  assert.ok(r.at.s[1] <= 420, `not below, by the bytes box: ${r.at.s}`);
+  assert.equal(labelScale(0.7), 0.7);
+  assert.equal(labelScale(2), 1, "a label never grows past its size");
+  assert.equal(labelScale(0.3), 0.7, "nor shrinks past 70%");
+  assert.ok(labelSize("Key", 0.7).width < labelSize("Key").width);
 });
 
 test("labelPlan: labels sit in drawn coordinates, follow moves, and keep last beat's slot while it stays clear", () => {

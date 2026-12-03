@@ -178,3 +178,13 @@ test("a part faded to 40% behind a highlight is still checked; one still fading 
   assert.deepEqual(rules(dimmed), ["text-overlap"]);
   assert.deepEqual(lintFrames([frame("s-1-start", box("text", "n", 500, 400, 200, 80, 0.2), box("text", "back", 500, 470, 400, 80))]), []);
 });
+
+test("a label nearer another part than its own is flagged (ADR 0014); one beside its own part, or in a container, is not", () => {
+  // "Signature" sits 60px below its envelope but 10px from the bytes box beside it.
+  const flags = lintFrames([frame("s-1-end", box("part", "signature", 400, 400, 60, 40), box("part", "bytes", 400, 510, 200, 50), box("label", "signature", 400, 500, 160, 0))]);
+  assert.deepEqual(rules(flags), ["label-ambiguous"]);
+  assert.deepEqual(flags[0].ids, ["signature", "bytes"]);
+  const ok = lintFrames([frame("s-1-end",
+    box("part", "panel", 300, 300, 800, 500), box("part", "key", 400, 400, 60, 40), box("label", "key", 380, 450, 100, 40))]);
+  assert.deepEqual(ok, []);
+});

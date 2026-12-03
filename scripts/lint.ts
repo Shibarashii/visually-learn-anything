@@ -4,7 +4,7 @@
 // Usage: node scripts/lint.ts <storyboard.json> <frames-dir>   (the folder stills.ts wrote) → exit 1 with flags
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { SAFE_AREA, crosses } from "../renderer/src/layout.ts";
+import { SAFE_AREA, boxGap as gap, crosses } from "../renderer/src/layout.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 import type { GeoBox } from "../renderer/src/geometry.tsx";
@@ -24,7 +24,7 @@ const overlap = (a: Rect, b: Rect) =>
 const contains = (outer: Rect, inner: Rect) =>
   inner.x >= outer.x - TOUCH && inner.y >= outer.y - TOUCH &&
   inner.x + inner.width <= outer.x + outer.width + TOUCH && inner.y + inner.height <= outer.y + outer.height + TOUCH;
-const centreIn = (r: Rect, outer: Rect) => contains(outer, { x: r.x + r.width / 2, y: r.y + r.height / 2, width: 0, height: 0 });
+const centreIn =(r: Rect, outer: Rect) => contains(outer, { x: r.x + r.width / 2, y: r.y + r.height / 2, width: 0, height: 0 });
 const SAFE = { x: SAFE_AREA.x, y: SAFE_AREA.y, width: SAFE_AREA.width, height: SAFE_AREA.height };
 
 const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
@@ -61,6 +61,17 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
       if (part.id !== label.id && overlap(label, part) && !contains(part, label)) {
         flag("label-on-part", [label.id, part.id], `label "${label.id}" runs across the edge of part "${part.id}"`);
       }
+    }
+  }
+  // A label reads as naming the part it sits closest to (ADR 0014; Imhof 1975), so one nearer another part is ambiguous.
+  // A part that holds the label or its own part (a container) doesn't count.
+  for (const label of labels) {
+    const own = parts.filter((p) => p.id === label.id);
+    if (!own.length) continue;
+    const ownGap = Math.min(...own.map((p) => gap(label, p)));
+    for (const other of parts) {
+      if (other.id === label.id || contains(other, label) || own.some((p) => contains(other, p))) continue;
+      if (gap(label, other) < ownGap) flag("label-ambiguous", [label.id, other.id], `label "${label.id}" sits nearer part "${other.id}" than its own`);
     }
   }
   // Halos are drawn under every part (T15a), but one reaching into a neighbour still merges the two. A part laid
