@@ -154,7 +154,7 @@ vla-out/<course-slug>/
 - Accessibility: native form controls with labels, keyboard only works, results announced to screen readers, and colour never the only signal (WCAG 2.2 SC 1.4.1, already in SPEC).
 - **Known limit:** the answer key is in the page source. That's fine for self-study and not suitable for graded exams.
 
-`reading.json`: see [reading.md](reading.md). Prose as data with figures taken from the module's storyboards, turned into one offline `reading.html` that shares the quiz page's shell.
+`reading.json`: see [reading.md](reading.md). Prose as data with figures taken from the module's storyboards or drawn for the reading, turned into one offline `reading.html` that shares the quiz page's shell.
 
 ## Testing strategy
 

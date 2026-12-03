@@ -44,7 +44,7 @@ SPEC's Mayer principles apply to text with pictures as much as to video: the mul
 3. **Check yourself between sections** (Hamaker). **Default:** one check after every one or two sections, at least two per reading. Each asks why, predict or compare, at the level of the objective (Anderson & Krathwohl, SPEC). The answer is hidden behind a button. These are practice, not marked: the quiz marks.
 4. **Every heading states its point** (signaling, SPEC). "Search finds the nearest meaning, not the same words", not "Search".
 5. **Key terms first, for novices only** (pre-training, SPEC; Kalyuga et al., curriculum). A `terms` block before the first section. It's left out when the learner profile says expert, and the validator checks that.
-6. **At least one figure, never decorative** (multimedia, SPEC; Rey). A figure is the end state of a scene from one of the module's storyboards, so the reading shows the same drawing the video built. It sits right after the paragraph that refers to it (spatial contiguity, SPEC). It has a caption and alt text (WCAG 2.2 SC 1.1.1).
+6. **At least one figure, never decorative** (multimedia, SPEC; Rey). A figure is either the end state of a scene from one of the module's storyboards, so the reading shows the same drawing the video built, or a drawing of its own (an illustration's `parts`), for something the video doesn't show (rule 1). Either way nothing is highlighted, unless the text refers to the lit part (`"highlight": true` on a scene figure). It sits right after the paragraph that refers to it (spatial contiguity, SPEC). It has a caption and alt text (WCAG 2.2 SC 1.1.1).
 7. **No seductive details** (Rey; coherence, SPEC). No anecdotes, history or trivia unless an objective needs them. *Judged in review.*
 8. **Cite facts** (curriculum rule 12). Paragraphs, steps, terms and check answers carry `sources`. Sources are numbered in the order they're first cited, and listed at the end with their links.
 9. **Second person, plain words** (personalization, SPEC). "You", short sentences, the same everyday anchor the module's overview used (curriculum rule 3).
@@ -92,6 +92,7 @@ Prose is written as data, like drawings (ADR 0004), so the validator can see eve
 ```
 
 - `learner` uses the storyboard's `lesson.learner` schema (imported, not copied) and drives rule 5.
+- A drawn figure is `{ "figure": { "parts": [...], "arrange"?: [...], "arrows"?: [...] }, "caption", "alt" }`, drawn on the illustration's 1600×880 canvas; `examples/rag/reading.json` has one.
 - `fits.href` and `figure.storyboard` are relative paths inside the course folder. A module run fills them in. A hand-written example points to its own storyboard.
 - A block is exactly one of `text`, `figure`, `example`, `code` or `check`.
 
@@ -106,6 +107,7 @@ Prose is written as data, like drawings (ADR 0004), so the validator can see eve
 - fewer than two `check` blocks;
 - no `figure`;
 - a figure with no alt text, or one whose storyboard or scene doesn't exist;
+- a drawn figure that breaks the storyboard validator's scene rules (parts, arrangements, arrows, icons, art, on-screen words), reported at its block; `reveal`, which paces parts to narration, and the whole-video rules don't apply;
 - `terms` present for an expert learner, or missing for a novice (`prior: "none"`);
 - a total length outside 600–1,800 words, or a section over 350.
 
@@ -117,7 +119,7 @@ Written by `scripts/reading.ts <reading.json> [out.html]` (default: `reading.htm
   - the same CSS tokens (light and dark), brand header and embedded font, and a hashed-inline CSP;
   - the same escaping: all text goes in as text, and only the two inline marks become `<code>` and `<strong>`;
   - the quiz's shell moves into one shared module rather than being copied.
-- **Figures:** `reading.ts` renders each scene's last frame as a PNG with Remotion's still render (as `stills.ts` already does), then embeds it as a `data:` URI. The CSP adds `img-src data:` and nothing else. This is the costly step, a few seconds per figure, so renders are cached by storyboard and scene.
+- **Figures:** `reading.ts` renders each scene's last frame (or drawn figure) as a PNG with Remotion's still render (as `stills.ts` already does), then embeds it as a `data:` URI. The CSP adds `img-src data:` and nothing else. This is the costly step, a few seconds per figure, so renders are cached by storyboard and scene.
 - **Checks and self-explanation answers** use `<details>`/`<summary>` ("Show answer"), so they work with the keyboard and screen readers and need no script. The page needs **no JavaScript at all**.
 - **Structure:**
   - `h1` title, then `h2` per section, one main landmark.
@@ -153,4 +155,5 @@ Decided 2026-12-03 with the user. It lives in `scripts/page.ts` (every page) and
 1. ~~**Markdown instead of JSON.**~~ **Resolved 2026-12-03:** JSON, approved by the user. Markdown is easier to write and reads well on GitHub. But turning it into a page needs a parser, which is a new dependency or a homemade subset, and it hides structure the validator needs: which paragraph cites what, where the checks are. JSON is recommended; say if you'd rather have Markdown.
 2. ~~**Figure rendering cost.**~~ **Resolved in T28d:** both RAG figures render in one Remotion pass in about 2 seconds, cached by storyboard contents and scene, so no reuse of review frames is needed.
 3. **Length defaults.** 600–1,800 words and 350 per section are starting points. Adjust after the first module review (T28f).
-4. **Figures keep the last beat's highlight** (raised in T28d). A scene's last frame has one part lit and the rest faded to 40%, as in the video. The labels stay readable (the dimmed text keeps 4.5:1), but a figure about the whole flow would read better with nothing highlighted. That needs a still-only render mode in the renderer. Decide after the first module review.
+4. ~~**Figures keep the last beat's highlight**~~ (raised in T28d). **Resolved 2026-12-03 with the user:** a scene figure renders with nothing highlighted, from a copy of the storyboard with every `highlight` removed (no renderer change; timing is unchanged, so the frame is the same). `"highlight": true` keeps the last beat's highlight, for when the reading's text refers to the lit part.
+5. ~~**Reading-only figures.**~~ **Resolved 2026-12-03 with the user (option A of two):** a figure can hold an illustration's `parts`, `arrange` and `arrows` (the storyboard's own types, imported), so a reading can draw what the video doesn't (rule 1). `scripts/reading.ts` wraps a reading's drawings into one throwaway storyboard, one single-beat illustration scene each (`drawnStoryboard` in `renderer/src/reading.ts`), and renders them in one Remotion pass, cached by the drawing's contents. Measured on the RAG reading, three figures (two scenes, one drawing; two passes) take 4.0 s uncached; cached runs stay about 0.2 s. The rejected option B, a side storyboard per reading, needed narration and beats nobody hears and tripped the storyboard's whole-video rules.
