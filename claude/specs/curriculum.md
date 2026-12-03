@@ -202,7 +202,7 @@ A module in `course.json` is checked by `scripts/validate-course.ts`. Items are 
   - A `review` module has no epitome (rule 6).
   - Elaborations follow, simple to complex (*judged*).
   - Exactly one quiz comes last.
-- **Size (defaults, rule 5):** 3–6 items and 1–3 objectives per module. The validator fails a module outside these.
+- **Size (defaults, rule 5):** 3–6 items and 1–3 objectives per module; a `review` module, having dropped its overview, may have 2 items. The validator fails a module outside these.
 - **Alignment** (rule 4):
   - Every module objective is taught by at least one video or reading.
   - Every module objective is listed on the quiz item, and the quiz lists only the module's own objectives. Questions from earlier modules are marked `review` inside `quiz.json` (rule 9), not here.

@@ -60,6 +60,7 @@ test("a review module has no epitome", () => {
 
 test("size defaults", () => {
   fails(broken((c) => { m1(c).items.splice(1, 2); }), "size", "2 items");
+  assert.deepEqual(broken((c) => { m1(c).placement = "review"; m1(c).items.splice(0, 2); }), [], "a review module may have 2 items");
   fails(broken((c) => { m1(c).items.splice(2, 0, ...Array.from({ length: 3 }, (_, i) => ({ id: `extra-${i}`, kind: "video", title: "More", objectives: ["m1-a"] }))); }), "size", "7 items");
   fails(broken((c) => { m1(c).objectives.push(...["b", "c", "d"].map((x) => ({ id: `m1-${x}`, text: "More", outcome: "o1" }))); m1(c).items.forEach((i: any) => (i.objectives = ["m1-a", "m1-b", "m1-c", "m1-d"])); }), "size", "4 objectives");
 });
@@ -75,4 +76,28 @@ test("alignment: objectives taught, quizzed, own module's, linked to outcomes", 
 test("a video title fits the intro card", () => {
   fails(broken((c) => { m1(c).items[1].title = "How the domain name system finds the server you asked for"; }), "title", "at most 9 words");
   assert.deepEqual(broken((c) => { m1(c).items[2].title = "How the domain name system finds the server you asked for"; }), [], "readings have no such cap");
+});
+
+// A course: the module above, repeated with its own ids, three times.
+const validMultiCourse = (): any => {
+  const c = validCourse();
+  const m = c.modules[0];
+  c.outcomes = ["o1", "o2", "o3"].map((id) => ({ id, text: `Outcome ${id}` }));
+  c.modules = ["m1", "m2", "m3"].map((mid, i) => ({
+    ...structuredClone(m), id: mid,
+    objectives: [{ id: `${mid}-a`, text: "Describe something", outcome: `o${i + 1}` }],
+    items: m.items.map((it: any) => ({ ...it, objectives: [`${mid}-a`] })),
+  }));
+  return c;
+};
+const brokenCourse = (change: (c: any) => void) => { const c = validMultiCourse(); change(c); return check(c); };
+
+test("a course: 3–6 modules, 3–5 outcomes, the intake, overview module first", () => {
+  assert.deepEqual(check(validMultiCourse()), []);
+  fails(brokenCourse((c) => { c.modules.pop(); c.outcomes.pop(); c.outcomes.push({ id: "o4", text: "x" }); c.modules[1].objectives[0].outcome = "o4"; }), "size", "2 modules");
+  fails(brokenCourse((c) => { c.outcomes.push({ id: "o4", text: "x" }, { id: "o5", text: "x" }, { id: "o6", text: "x" }); c.modules[0].objectives.push(...["o4", "o5", "o6"].map((o) => ({ id: `m1-${o}`, text: "x", outcome: o }))); c.modules[0].items.forEach((i: any) => i.objectives.push("m1-o4", "m1-o5", "m1-o6")); }), "size", "6 outcomes");
+  fails(brokenCourse((c) => { delete c.learner.hours; }), "learner", "`hours`");
+  fails(brokenCourse((c) => { delete c.learner.purpose; }), "learner", "`purpose`");
+  fails(brokenCourse((c) => { c.modules[0].placement = "review"; c.modules[0].items.shift(); }), "order", "stays `teach`");
+  assert.deepEqual(brokenCourse((c) => { c.modules[1].placement = "review"; c.modules[1].items.shift(); }), [], "a later module may be review");
 });

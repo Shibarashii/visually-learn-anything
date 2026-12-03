@@ -6,6 +6,8 @@ import { readJson } from "./page.ts";
 
 const ITEMS = { min: 3, max: 6 }; // defaults (curriculum "Module")
 const OBJECTIVES = { min: 1, max: 3 }; // rule 5
+const MODULES = { min: 3, max: 6 }; // a course of more than one module (curriculum "Course")
+const OUTCOMES = { min: 3, max: 5 }; // rule 5, a course
 const MAX_VIDEO_TITLE_WORDS = 9; // the intro card's cap (ADR 0012)
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -33,7 +35,9 @@ export const check = (input: unknown): string[] => {
   for (const m of course.modules) {
     const at = `module "${m.id}"`;
     unique(m.items.map((i) => i.id), `${at} item `);
-    if (m.items.length < ITEMS.min || m.items.length > ITEMS.max) errors.push(`[size] ${at}: ${m.items.length} items; a module has ${ITEMS.min}–${ITEMS.max}`);
+    // A review module has dropped its overview item (rule 6), so it may be one shorter.
+    const min = m.placement === "review" ? ITEMS.min - 1 : ITEMS.min;
+    if (m.items.length < min || m.items.length > ITEMS.max) errors.push(`[size] ${at}: ${m.items.length} items; a ${m.placement} module has ${min}–${ITEMS.max}`);
     if (m.objectives.length < OBJECTIVES.min || m.objectives.length > OBJECTIVES.max) errors.push(`[size] ${at}: ${m.objectives.length} objectives; a module has ${OBJECTIVES.min}–${OBJECTIVES.max}`);
     for (const o of m.objectives) {
       if (outcomes.has(o.outcome)) served.add(o.outcome);
@@ -67,6 +71,18 @@ export const check = (input: unknown): string[] => {
     }
   }
   for (const o of course.outcomes) if (!served.has(o.id)) errors.push(`[alignment] outcome "${o.id}" has no module objective`);
+
+  // A course (more than one module; one module is a module run, T28f): size, the intake, and the overview module first.
+  if (course.modules.length > 1) {
+    const n = course.modules.length;
+    if (n < MODULES.min || n > MODULES.max) errors.push(`[size] ${n} modules; a course has ${MODULES.min}–${MODULES.max}`);
+    const k = course.outcomes.length;
+    if (k < OUTCOMES.min || k > OUTCOMES.max) errors.push(`[size] ${k} outcomes; a course has ${OUTCOMES.min}–${OUTCOMES.max} (rule 5)`);
+    for (const field of ["hours", "purpose"] as const) {
+      if (course.learner[field] === undefined) errors.push(`[learner] a course needs the intake's \`${field}\` (rule 6)`);
+    }
+    if (course.modules[0].placement !== "teach") errors.push(`[order] module "${course.modules[0].id}" is the course's overview, so it stays \`teach\` (rule 1)`);
+  }
   return errors;
 };
 
