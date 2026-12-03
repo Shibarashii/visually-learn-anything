@@ -3,9 +3,10 @@
 // Usage: node scripts/validate-reading.ts <reading.json>   → exit 0 if valid, 1 with one line per problem
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { Reading, inlineRuns, readingMinutes, readingWords, sectionWords, type Block } from "../renderer/src/reading.ts";
+import { Reading, drawnStoryboard, inlineRuns, isDrawn, readingMinutes, readingWords, sectionWords, type Block } from "../renderer/src/reading.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 import { readJson } from "./page.ts";
+import { validate } from "./validate.ts";
 
 export const WORDS = { min: 600, max: 1800 }; // defaults, no source sets them (reading.md rule 10)
 export const SECTION_MAX_WORDS = 350;
@@ -61,6 +62,7 @@ export const check = (input: unknown, dir: string): string[] => {
   }
 
   const storyboards = new Map<string, Set<string> | string>();
+  const drawnAt: string[] = [];
   for (const { at, block } of blocks) {
     if ("text" in block) { inline(at, block.text); cites(at, block.sources); }
     else if ("check" in block) { inline(at, block.check); inline(at, block.answer); cites(at, block.sources); }
@@ -70,11 +72,21 @@ export const check = (input: unknown, dir: string): string[] => {
       block.steps.forEach((s, k) => cites(`${at} step ${k + 1}`, s.sources));
     } else if ("figure" in block) {
       inline(at, block.caption);
+      if (isDrawn(block.figure)) { drawnAt.push(at); continue; }
       const { storyboard, scene } = block.figure;
       if (!storyboards.has(storyboard)) storyboards.set(storyboard, scenesIn(dir, storyboard));
       const scenes = storyboards.get(storyboard)!;
       if (typeof scenes === "string") errors.push(`[figure] ${at}: ${scenes}`);
       else if (!scenes.has(scene)) errors.push(`[figure] ${at}: no scene "${scene}" in "${storyboard}"`);
+    }
+  }
+  // A drawn figure gets the storyboard validator's scene rules (parts, arrangements, icons, art); its whole-video
+  // rules (scene count, length, prompts) and `reveal`, which paces parts to narration, don't apply to a picture.
+  // Scene "figure-N" is the Nth drawn figure.
+  if (drawnAt.length) {
+    for (const e of validate(drawnStoryboard(reading), dir)) {
+      const m = e.match(/^\[([^\]]+)\] (.*)scene "figure-(\d+)"(.*)$/);
+      if (m && m[1] !== "reveal") errors.push(`[figure] ${drawnAt[Number(m[3]) - 1]}: ${m[2]}${m[4].replace(/^:? ?/, "")} (${m[1]})`);
     }
   }
   const kinds = blocks.map((b) => b.block);

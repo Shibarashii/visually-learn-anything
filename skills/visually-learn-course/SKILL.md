@@ -127,7 +127,7 @@ Fill `reading.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/reading.t
 - **Every heading states its point** ("Search finds the nearest meaning, not the same words").
 - **One worked example:** one step per entry, real values, concrete first. It ends with `explain`, a prompt to explain one step to yourself, and `answer`, a model answer to it.
 - **Check-yourself questions** after every one or two sections, at least two. Each asks why, predict or compare, not what a word means.
-- **Figures:** a `figure` is the end of a scene from one of the module's videos (`"storyboard": "../01-overview/storyboard.json"`). Put it right after the paragraph that refers to it, with a caption and alt text that says what it shows.
+- **Figures:** a `figure` is the end of a scene from one of the module's videos (`"storyboard": "../01-overview/storyboard.json"`), or a drawing of its own for something the video doesn't show (`"parts"`, `"arrange"`, `"arrows"`, exactly as in an illustration scene). Figures render with nothing highlighted; add `"highlight": true` to a scene figure only when the text refers to the part the video lit last. Put it right after the paragraph that refers to it, with a caption and alt text that says what it shows.
 - **Key terms** only for `none` or `some` learners. **No anecdotes, history or trivia** an objective doesn't need.
 - **Cite each factual paragraph, step, term and answer.** Inline text allows only `` `code` `` and `**bold**`.
 - 600–1,800 words, sections of at most 350.
@@ -137,7 +137,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-reading.ts" <item-folder>/reading.j
 node "${CLAUDE_PLUGIN_ROOT}/scripts/reading.ts" <item-folder>/reading.json
 ```
 
-Render the reading after its videos are final: figures are taken from them.
+Render the reading after its videos are final: scene figures are taken from them.
 
 ### 6c. The quiz
 

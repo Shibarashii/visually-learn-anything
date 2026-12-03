@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { inlineRuns, readingMinutes, readingWords, type Reading } from "../renderer/src/reading.ts";
+import { drawnStoryboard, inlineRuns, readingMinutes, readingWords, type Reading } from "../renderer/src/reading.ts";
+import { Storyboard } from "../renderer/src/storyboard.ts";
 import { figureKey, readingHtml } from "../scripts/reading.ts";
 import { check } from "../scripts/validate-reading.ts";
 
@@ -49,6 +50,30 @@ test("validator: figures need alt text and a real storyboard scene", () => {
   fails(broken((r) => { blocksOf(r).find((b: any) => "figure" in b).alt = ""; }), "schema", "alt");
   fails(broken((r) => { blocksOf(r).find((b: any) => "figure" in b).figure.scene = "nope"; }), "figure", 'no scene "nope"');
   fails(broken((r) => { blocksOf(r).find((b: any) => "figure" in b).figure.storyboard = "missing.json"; }), "figure", "doesn't exist");
+});
+
+// The RAG reading has one drawn figure (reading.md, Open Question 5); these break it.
+const drawn = (r: any) => blocksOf(r).find((b: any) => "figure" in b && "parts" in b.figure);
+
+test("validator: a drawn figure gets the storyboard's drawing rules, reported at its block", () => {
+  fails(broken((r) => { drawn(r).figure.arrange = [{ parts: ["nope"], as: "row" }]; }), "figure", "block 3");
+  fails(broken((r) => { drawn(r).figure.parts[1].shapes.push({ shape: "icon", name: "not-an-icon", x: 0, y: 0, size: 40 }); }), "figure", "not-an-icon");
+  fails(broken((r) => { drawn(r).figure.storyboard = "storyboard.json"; }), "schema", "figure");
+  // Three labelled parts at once would break the video's reveal pacing; a still has no narration to pace.
+  assert.ok(drawn(example()).figure.parts.filter((p: any) => p.label).length >= 3);
+});
+
+test("drawn figures become one unlit single-beat illustration scene each", () => {
+  const board = Storyboard.parse(drawnStoryboard(example()));
+  assert.deepEqual(board.video.scenes.map((s) => [s.id, s.primitive, s.beats.length, s.beats[0].highlight]), [["figure-1", "illustration", 1, undefined]]);
+});
+
+test("figure keys tell a lit scene from an unlit one, and drawings apart by contents", () => {
+  const scene = { storyboard: "storyboard.json", scene: "answer" };
+  assert.notEqual(figureKey(scene), figureKey({ ...scene, highlight: true }));
+  const d = drawn(example()).figure;
+  assert.equal(figureKey(d), figureKey(structuredClone(d)));
+  assert.notEqual(figureKey(d), figureKey({ ...d, parts: d.parts.slice(1) }));
 });
 
 test("validator: key terms for novices only", () => {

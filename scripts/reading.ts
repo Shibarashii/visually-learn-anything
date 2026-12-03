@@ -1,12 +1,12 @@
 // Writes a reading page from a reading.json (claude/specs/reading.md, "The page"): one offline file with no
-// JavaScript. Hidden answers use <details>, and figures are scenes from the module's storyboards rendered once
-// and embedded as data: images.
+// JavaScript. Hidden answers use <details>, and figures (scenes from the module's storyboards, or the reading's
+// own drawings) are rendered once and embedded as data: images.
 // Usage: node scripts/reading.ts <reading.json> [out.html]   → default: reading.html beside the input
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { inlineRuns, readingMinutes, type Block, type Reading } from "../renderer/src/reading.ts";
+import { drawnStoryboard, figuresOf, inlineRuns, isDrawn, readingMinutes, type Block, type Figure, type Reading } from "../renderer/src/reading.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 import { escapeHtml as esc, page, readJson } from "./page.ts";
 import { renderFrames, shotsFor } from "./stills.ts";
@@ -65,7 +65,8 @@ const inline = (s: string) => inlineRuns(s).runs
   .map((r) => (r.kind === "code" ? `<code>${esc(r.value)}</code>` : r.kind === "bold" ? `<strong>${esc(r.value)}</strong>` : esc(r.value)))
   .join("");
 
-export const figureKey = (f: { storyboard: string; scene: string }) => `${f.storyboard}#${f.scene}`;
+// A figure's id in the rendered-figures map: a scene (and whether it's lit), or a drawing's own contents.
+export const figureKey = (f: Figure) => (isDrawn(f) ? `drawn:${JSON.stringify(f)}` : `${f.storyboard}#${f.scene}${f.highlight ? "+lit" : ""}`);
 
 // The page, from a valid reading and its figures (figureKey → data: URI). Pure, so tests need no render.
 export const readingHtml = (reading: Reading, figures: Map<string, string>) => {
@@ -117,38 +118,52 @@ ${answer("Show answer", `${inline(b.answer)}${cite(b.sources)}`)}</section>`;
   return page({ title: reading.title, css: CSS, body: `<main>\n${parts.join("\n")}\n</main>`, dataImages: true });
 };
 
-// Renders each figure's scene end once (half size, 960×540) and caches the PNG in `cacheDir`, keyed by the
-// storyboard's contents and the scene, so a rewrite of the reading doesn't re-render unchanged figures.
+// Renders each figure once (its scene's last frame, half size, 960×540) and caches the PNG in `cacheDir`, keyed by
+// what it's drawn from, so a rewrite of the reading doesn't re-render unchanged figures. Each storyboard renders in
+// one Remotion pass: a module storyboard with its highlights removed (or kept, for `highlight: true`), and the
+// reading's own drawings as one throwaway storyboard (drawnStoryboard).
 export const renderFigures = (reading: Reading, dir: string, cacheDir: string) => {
   const figures = new Map<string, string>();
-  const wanted = reading.sections.flatMap((s) => s.blocks.flatMap((b) => ("figure" in b ? [b.figure] : [])));
-  const byStoryboard = new Map<string, typeof wanted>();
-  for (const f of wanted) byStoryboard.set(f.storyboard, [...(byStoryboard.get(f.storyboard) ?? []), f]);
+  const jobs = new Map<string, { board: Storyboard; items: Map<string, { scene: string; hash: string }> }>();
+  const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
+  for (const f of figuresOf(reading)) {
+    if (isDrawn(f)) continue;
+    const job = `${f.storyboard}${f.highlight ? "+lit" : ""}`;
+    if (!jobs.has(job)) {
+      const source = readFileSync(resolve(dir, f.storyboard), "utf8");
+      const board = Storyboard.parse(JSON.parse(source));
+      if (!f.highlight) for (const s of board.video.scenes) for (const b of s.beats) { delete b.highlight; for (const t of b.steps ?? []) delete t.highlight; }
+      jobs.set(job, { board, items: new Map() });
+    }
+    jobs.get(job)!.items.set(figureKey(f), { scene: f.scene, hash: hash(`${JSON.stringify(jobs.get(job)!.board)}\n${f.scene}`) });
+  }
+  const drawn = drawnStoryboard(reading);
+  if (drawn.video.scenes.length) {
+    const items = new Map(figuresOf(reading).filter(isDrawn).map((f, i) => [figureKey(f), { scene: `figure-${i + 1}`, hash: hash(JSON.stringify(f)) }]));
+    jobs.set("drawn", { board: drawn, items });
+  }
   mkdirSync(cacheDir, { recursive: true });
-  for (const [storyboard, list] of byStoryboard) {
-    const path = resolve(dir, storyboard);
-    const source = readFileSync(path, "utf8");
-    const board = Storyboard.parse(JSON.parse(source));
-    const items = [...new Map(list.map((f) => [f.scene, f])).values()].map((f) => {
-      const frame = shotsFor(board, f.scene).at(-1)!.frame; // the scene's last beat, settled
-      const key = createHash("sha256").update(`${source}\n${f.scene}`).digest("hex").slice(0, 12);
-      return { f, frame, file: join(cacheDir, `${f.scene}-${key}.png`) };
-    });
-    const missing = items.filter((i) => !existsSync(i.file));
+  for (const { board, items } of jobs.values()) {
+    const list = [...items].map(([key, i]) => ({ key, ...i, frame: shotsFor(board, i.scene).at(-1)!.frame, file: join(cacheDir, `${i.scene}-${i.hash}.png`) }));
+    const missing = list.filter((i) => !existsSync(i.file));
     if (missing.length) {
       const tmp = mkdtempSync(join(tmpdir(), "vla-figures-"));
       try {
-        const files = renderFrames(path, [...new Set(missing.map((i) => i.frame))].sort((a, b) => a - b), tmp, ["--scale=0.5"]);
+        const props = join(tmp, "storyboard.json");
+        writeFileSync(props, JSON.stringify(board));
+        const out = join(tmp, "frames");
+        mkdirSync(out);
+        const files = renderFrames(props, [...new Set(missing.map((i) => i.frame))].sort((a, b) => a - b), out, ["--scale=0.5"], {}, dir);
         for (const i of missing) {
           const file = files.get(i.frame);
-          if (!file) throw new Error(`Remotion wrote no image for scene "${i.f.scene}"`);
+          if (!file) throw new Error(`Remotion wrote no image for scene "${i.scene}"`);
           copyFileSync(file, i.file);
         }
       } finally {
         rmSync(tmp, { recursive: true, force: true });
       }
     }
-    for (const i of items) figures.set(figureKey(i.f), `data:image/png;base64,${readFileSync(i.file).toString("base64")}`);
+    for (const i of list) figures.set(i.key, `data:image/png;base64,${readFileSync(i.file).toString("base64")}`);
   }
   return figures;
 };

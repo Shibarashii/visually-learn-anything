@@ -40,9 +40,10 @@ export const shotsFor = (board: Storyboard, sceneId?: string) => {
 // `dir`, and returns frame number → file. Remotion reads remotion.config.ts from the folder it runs in, so it runs
 // from the plugin root (ADR 0002). `--public-dir`: the storyboard's folder, where its art/ lives (ADR 0008).
 // `--muted`: a narrated storyboard names its WAVs, which a render would otherwise fetch and fail on when absent.
-export const renderFrames = (path: string, frames: number[], dir: string, extra: string[] = [], env: Record<string, string> = {}) => {
+// `publicDir` overrides it for a storyboard written elsewhere (a reading's drawn figures).
+export const renderFrames = (path: string, frames: number[], dir: string, extra: string[] = [], env: Record<string, string> = {}, publicDir = dirname(path)) => {
   execFileSync("npx", ["remotion", "render", "Lesson", dir, `--frames=${frames.join(",")}`, "--image-format=png", "--muted",
-    "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, `--public-dir=${resolve(dirname(path))}`, "--is-production=false", "--log=error", ...extra],
+    "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, `--public-dir=${resolve(publicDir)}`, "--is-production=false", "--log=error", ...extra],
   { stdio: "inherit", cwd: resolve(import.meta.dirname, ".."), env: { ...process.env, ...env } });
   // Remotion zero-pads the frame number, so match files by number, not by name.
   return new Map(readdirSync(dir).map((f) => [Number(f.split(".")[0]), join(dir, f)]));

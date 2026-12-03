@@ -1,7 +1,7 @@
 // The only definition of the reading format (ADR 0013, claude/specs/reading.md). Prose is data, like drawings
 // (ADR 0004), so the validator can see every part. Cross-reference and length rules live in scripts/validate-reading.ts.
 import { z } from "zod";
-import { Learner } from "./storyboard.ts";
+import { Arrangement, Learner, Part, type Storyboard } from "./storyboard.ts";
 
 const id = z.string().min(1);
 const text = z.string().min(1);
@@ -10,8 +10,16 @@ const sources = z.array(id).optional();
 // A block is exactly one of these: strict objects, so a block can't be two kinds at once.
 export const Block = z.union([
   z.object({ text, sources }).strict(),
-  // The end state of a scene from one of the module's storyboards (path relative to the reading.json).
-  z.object({ figure: z.object({ storyboard: text, scene: id }).strict(), caption: text, alt: text }).strict(),
+  // A figure is either the end state of a scene from one of the module's storyboards (path relative to the
+  // reading.json), unlit unless `highlight` keeps the last beat's highlight for text that refers to it, or a drawing
+  // of its own: an illustration's parts, drawn with nothing highlighted (reading.md, Open Questions 4 and 5).
+  z.object({
+    figure: z.union([
+      z.object({ storyboard: text, scene: id, highlight: z.boolean().optional() }).strict(),
+      z.object({ parts: z.array(Part).min(1), arrange: z.array(Arrangement).optional(), arrows: z.array(z.tuple([id, id])).optional() }).strict(),
+    ]),
+    caption: text, alt: text,
+  }).strict(),
   // A worked example, one step per block, ending with a self-explanation prompt and its model answer (Bisra et al. 2018).
   z.object({ example: text, steps: z.array(z.object({ text, sources }).strict()).min(1), explain: text, answer: text, sources }).strict(),
   z.object({ code: text }).strict(),
@@ -32,7 +40,23 @@ export const Reading = z.object({
 });
 
 export type Block = z.infer<typeof Block>;
+export type Figure = Extract<Block, { figure: unknown }>["figure"];
 export type Reading = z.infer<typeof Reading>;
+
+export const figuresOf = (r: Reading): Figure[] => r.sections.flatMap((s) => s.blocks.flatMap((b) => ("figure" in b ? [b.figure] : [])));
+export const isDrawn = (f: Figure): f is Extract<Figure, { parts: unknown }> => "parts" in f;
+
+// The reading's own drawings as a throwaway storyboard, one single-beat illustration scene each, with no highlight,
+// so the renderer and the storyboard validator handle them as they would a video's (reading.md, Open Question 5).
+// Scene `figure-N` is the Nth drawn figure in reading order.
+export const drawnStoryboard = (r: Reading): Storyboard => ({
+  lesson: { topic: r.title, learner: r.learner, objectives: r.objectives.map((o) => o.text), sources: r.sources },
+  video: {
+    scenes: figuresOf(r).filter(isDrawn).map((f, i) => ({
+      id: `figure-${i + 1}`, role: "hook" as const, primitive: "illustration" as const, beats: [{ narration: "A figure." }], ...f,
+    })),
+  },
+} as Storyboard);
 
 // Words a reader reads: everything but code, the source list and the title.
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
