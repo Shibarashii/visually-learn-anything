@@ -36,6 +36,18 @@ export const shotsFor = (board: Storyboard, sceneId?: string) => {
   return shots;
 };
 
+// Renders chosen frames of a storyboard as PNGs in one pass (one bundle, one browser; `--frames`, v4.0.502+) into
+// `dir`, and returns frame number → file. Remotion reads remotion.config.ts from the folder it runs in, so it runs
+// from the plugin root (ADR 0002). `--public-dir`: the storyboard's folder, where its art/ lives (ADR 0008).
+// `--muted`: a narrated storyboard names its WAVs, which a render would otherwise fetch and fail on when absent.
+export const renderFrames = (path: string, frames: number[], dir: string, extra: string[] = [], env: Record<string, string> = {}) => {
+  execFileSync("npx", ["remotion", "render", "Lesson", dir, `--frames=${frames.join(",")}`, "--image-format=png", "--muted",
+    "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, `--public-dir=${resolve(dirname(path))}`, "--is-production=false", "--log=error", ...extra],
+  { stdio: "inherit", cwd: resolve(import.meta.dirname, ".."), env: { ...process.env, ...env } });
+  // Remotion zero-pads the frame number, so match files by number, not by name.
+  return new Map(readdirSync(dir).map((f) => [Number(f.split(".")[0]), join(dir, f)]));
+};
+
 if (import.meta.main) {
   // `--scale=0.5` goes straight to Remotion: smaller PNGs for the reviewers, same geometry (T19b).
   const args = process.argv.slice(2);
@@ -51,24 +63,16 @@ if (import.meta.main) {
     process.exit(1);
   }
   mkdirSync(outDir, { recursive: true });
-  // One bundle, one browser: Remotion renders just these frames as an image sequence (`--frames`, v4.0.502+).
   // Short beats can sample the same frame twice, so render each frame once and copy it to every name.
-  // `--public-dir`: the storyboard's folder, where its art/ lives (ADR 0008).
-  // `--muted`: a narrated storyboard names its WAVs, which a render would otherwise fetch and fail on when absent.
   const frames = [...new Set(shots.map((s) => s.frame))].sort((a, b) => a - b);
   const tmp = mkdtempSync(join(tmpdir(), "vla-frames-"));
-  // Remotion reads remotion.config.ts from the folder it runs in, so run it from the plugin root (ADR 0002).
   // REMOTION_GEOMETRY makes each frame write what it drew (renderer/src/geometry.tsx); the CLI puts those
   // artifacts in out/Lesson/geometry/ under that folder, so clear it first and move each file next to its PNG.
   const root = resolve(import.meta.dirname, "..");
   const geometry = join(root, "out", "Lesson", "geometry");
   rmSync(geometry, { recursive: true, force: true });
   try {
-    execFileSync("npx", ["remotion", "render", "Lesson", tmp, `--frames=${frames.join(",")}`, "--image-format=png", "--muted",
-      "--image-sequence-pattern=[frame].[ext]", `--props=${resolve(path)}`, `--public-dir=${resolve(dirname(path))}`, "--is-production=false", "--log=error", ...(scale ? [scale] : [])],
-    { stdio: "inherit", cwd: root, env: { ...process.env, REMOTION_GEOMETRY: "1" } });
-    // Remotion zero-pads the frame number, so match files by number, not by name.
-    const files = new Map(readdirSync(tmp).map((f) => [Number(f.split(".")[0]), join(tmp, f)]));
+    const files = renderFrames(path, frames, tmp, scale ? [scale] : [], { REMOTION_GEOMETRY: "1" });
     for (const { name, frame } of shots) {
       const file = files.get(frame);
       if (!file) throw new Error(`Remotion wrote no image for frame ${frame}`);

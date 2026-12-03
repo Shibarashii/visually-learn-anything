@@ -6,3 +6,6 @@ out/
 .env.*
 !.env.example
 .claude/settings.local.json
+# Pages written beside an example by quiz.ts and reading.ts, and reading figures
+examples/*/*.html
+examples/*/figures/

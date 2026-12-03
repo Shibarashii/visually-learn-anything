@@ -140,13 +140,16 @@ export const Scene = z.discriminatedUnion("primitive", [
   }),
 ]);
 
+// Who the lesson is for (SPEC step 1). Readings import it too (claude/specs/reading.md).
+export const Learner = z.object({
+  prior: z.enum(["none", "some", "expert"]),
+  goal: z.enum(["gist", "use"]),
+});
+
 export const Storyboard = z.object({
   lesson: z.object({
     topic: text,
-    learner: z.object({
-      prior: z.enum(["none", "some", "expert"]),
-      goal: z.enum(["gist", "use"]),
-    }),
+    learner: Learner,
     objectives: z.array(text).min(1),
     sources: z.array(z.object({ id, title: text, url: z.url() })),
   }),

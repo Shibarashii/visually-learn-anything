@@ -666,7 +666,8 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Description: `claude/specs/reading.md`: what a reading holds (worked example, definitions, look-up details), format, length, citations, and how it differs from the video.
   - Acceptance: the user approves it.
   - Size: S · Depends on: nothing
-- [ ] **T28d: Reading**
+- [x] **T28d: Reading**
+  - Done 2026-12-03: schema `renderer/src/reading.ts` (exports word counts and the inline `code`/**bold** tokenizer; `Learner` now exported from `storyboard.ts`, no schema change); `scripts/validate-reading.ts`; `scripts/reading.ts`, which renders each figure's scene end at half size in one Remotion pass through `renderFrames` (moved out of `stills.ts`), caches it in `figures/` beside the page, and embeds it as a `data:` image. The quiz's shell moved to `scripts/page.ts`, shared by both pages. `examples/rag/reading.json` (889 words, about 4 min, worked cosine-similarity example, 3 checks, 2 figures; facts checked against the AWS and OpenAI pages). `test/reading.test.ts`, 12 tests. Checked in the browser from `file://`: no script, figures load, answers open, no sideways scroll. Generated example pages and figures are gitignored. Not checked: print preview and dark mode by eye. Open: figures keep the last beat's highlight (reading.md Open Question 4).
   - Description: whatever the reading spec settles (format, checks, skill guidance); one reading for an existing example.
   - Acceptance: set in T28c.
   - Size: M · Depends on: T28c

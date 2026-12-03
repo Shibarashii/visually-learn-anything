@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Quiz } from "../renderer/src/quiz.ts";
-import { colours, quizHtml } from "../scripts/quiz.ts";
+import { colours } from "../scripts/page.ts";
+import { quizHtml } from "../scripts/quiz.ts";
 import { mark, markQuestion, normalise, parseNumber, summary } from "../scripts/quiz-mark.ts";
 import { check } from "../scripts/validate-quiz.ts";
 

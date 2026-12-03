@@ -35,6 +35,8 @@ node scripts/smoke.ts <dir>                    # checks a finished render
 node scripts/kit.ts                            # after editing renderer/src/kit.ts; rewrites references/kit.md
 node scripts/validate-quiz.ts <quiz.json>      # quiz checks (claude/specs/quiz.md)
 node scripts/quiz.ts <quiz.json> [out.html]    # writes a self-marking, offline quiz.html
+node scripts/validate-reading.ts <reading.json> # reading checks (claude/specs/reading.md)
+node scripts/reading.ts <reading.json> [out.html]  # writes an offline reading.html; renders its figures
 node scripts/icons.ts <word>...                # find Phosphor icon names
 node scripts/art.ts <word>...                  # find an object's drawing; prints a preview sheet (network)
 node scripts/art.ts save <candidate> <dir> <name>  # save it, cleaned and credited, to <dir>/art/
@@ -67,7 +69,7 @@ The full rule table, with citations, is in [claude/SPEC.md](claude/SPEC.md#desig
 
 - **Never commit secrets.** API keys come from environment variables (`ELEVENLABS_API_KEY`), and `.env` is gitignored.
 - **No personal data in committed files.** That means no names, emails, or absolute home paths such as `/home/<user>/...`. Use repo-relative paths.
-- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json` (and `quiz.json` when they have one), plus their `art/` folder when they use fetched art (cleaned, licensed and credited files; ADR 0008).
+- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json` (and `quiz.json` or `reading.json` when they have one), plus their `art/` folder when they use fetched art (cleaned, licensed and credited files; ADR 0008).
 - **Sources** in examples must be public URLs.
 - **Dependencies:** ask before adding one, and it must have an OSI-approved licence. Remotion is the known exception: it's source-available under its own licence, which must be stated in the README.
 

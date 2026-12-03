@@ -270,6 +270,9 @@ VisuallyLearnAnything/
   scripts/quiz-mark.ts          → marks a quiz; shared by the page and the tests
   scripts/quiz-page.ts          → the quiz page's behaviour, inlined into quiz.html
   scripts/quiz.ts, scripts/validate-quiz.ts → quiz.html writer and quiz checks
+  renderer/src/reading.ts       → zod schema for reading.json, word counts, inline marks (specs/reading.md)
+  scripts/reading.ts, scripts/validate-reading.ts → reading.html writer (figures via stills.ts's renderFrames) and reading checks
+  scripts/page.ts               → the page shell quiz.html and reading.html share: colours, escaping, CSP
   scripts/tts.ts                → per-beat narration
   scripts/captions.ts           → video.srt
   scripts/sources.ts            → sources.md

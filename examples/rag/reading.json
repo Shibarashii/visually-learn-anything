@@ -1,0 +1,83 @@
+{
+  "title": "How RAG finds and uses the right passages",
+  "learner": { "prior": "none", "goal": "gist" },
+  "objectives": [
+    { "id": "explain-grounding", "text": "Explain how retrieval-augmented generation grounds a language model's answer in your own documents" },
+    { "id": "describe-embedding", "text": "Describe what an embedding is and why it makes search by meaning possible" }
+  ],
+  "fits": { "text": "This goes deeper into the two halves of the video: building the library, and answering from it.", "href": "video.mp4" },
+  "sources": [
+    { "id": "lewis-2020", "title": "Lewis et al. 2020, Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (NeurIPS)", "url": "https://arxiv.org/abs/2005.11401" },
+    { "id": "aws-rag", "title": "What is Retrieval-Augmented Generation? (AWS)", "url": "https://aws.amazon.com/what-is/retrieval-augmented-generation/" },
+    { "id": "openai-embeddings", "title": "Vector embeddings (OpenAI API docs)", "url": "https://developers.openai.com/api/docs/guides/embeddings" }
+  ],
+  "terms": [
+    { "term": "Language model", "definition": "A model that writes text from what it learned in training, stored in its parameters.", "sources": ["lewis-2020"] },
+    { "term": "Embedding", "definition": "A list of numbers that a model computes from a piece of text. Texts that mean similar things get embeddings that sit close together.", "sources": ["openai-embeddings"] },
+    { "term": "Vector database", "definition": "A store of embeddings that can quickly find the ones closest to a given embedding.", "sources": ["aws-rag"] },
+    { "term": "Retrieval-augmented generation (RAG)", "definition": "Looking up relevant passages first, then letting the model answer from them.", "sources": ["lewis-2020"] }
+  ],
+  "sections": [
+    {
+      "heading": "A model on its own answers from memory, and its memory stops",
+      "objectives": ["explain-grounding"],
+      "blocks": [
+        { "text": "A language model keeps what it learned in training inside its parameters. You can think of that as its memory: it can't look anything up, and it can't show you where a fact came from.", "sources": ["lewis-2020"] },
+        { "text": "That memory also has an end date. Training data is fixed, so the model knows nothing that happened, or changed, after it was collected. Ask about your company's policy from last week and it has never seen it.", "sources": ["aws-rag"] },
+        { "text": "Worse, a model asked something it doesn't know may still answer, presenting false information with confidence, and nothing in it checks that answer against a document.", "sources": ["aws-rag"] },
+        { "text": "RAG fixes this the way an open-book exam does. The model gets a second memory, your documents, and it looks things up there before it answers.", "sources": ["lewis-2020"] },
+        { "check": "Your model was trained a year ago. Why would retraining it every week be a poor way to keep its answers about your documents current?", "answer": "Retraining is slow and costly, and the model still couldn't show where a fact came from. RAG lets you change the documents instead, with no retraining at all.", "sources": ["aws-rag", "lewis-2020"] }
+      ]
+    },
+    {
+      "heading": "The library is built before anyone asks a question",
+      "objectives": ["explain-grounding"],
+      "blocks": [
+        { "text": "RAG starts with your own documents: help pages, reports, policies, anything the model should answer from. An **embedding model** turns each passage into an embedding, and a **vector database** stores them, ready to be searched.", "sources": ["aws-rag"] },
+        { "figure": { "storyboard": "storyboard.json", "scene": "build-library" }, "caption": "Building the library: your documents pass through an embedding model into a vector database.", "alt": "A flow diagram: Your documents, then Embedding model, then Vector database." },
+        { "text": "When a document changes, only that document's embeddings need updating. That can happen as soon as the document changes, or in a regular batch, overnight for example. The language model itself is never retrained.", "sources": ["aws-rag"] },
+        { "check": "You edit 3 of the 400 documents in your library. Which part of the system has to change, and which doesn't?", "answer": "Only the embeddings of the 3 edited documents are recomputed and stored again. The other embeddings and the language model stay exactly as they were.", "sources": ["aws-rag"] }
+      ]
+    },
+    {
+      "heading": "Search finds the nearest meaning, not the same words",
+      "objectives": ["describe-embedding"],
+      "blocks": [
+        { "text": "An embedding is a list of numbers. The distance between two embeddings measures how related their texts are: a small distance means closely related, a large one means unrelated. That's what lets RAG search by meaning rather than by matching words.", "sources": ["openai-embeddings"] },
+        { "text": "A common way to measure that closeness is **cosine similarity**, which compares the directions the two lists of numbers point in. The closer it is to 1, the more alike they are.", "sources": ["openai-embeddings"] },
+        { "code": "cosine_similarity(a, b) = dot(a, b) / (length(a) * length(b))" },
+        {
+          "example": "Which passage is closest to the question?",
+          "steps": [
+            { "text": "Real embeddings hold many numbers. Here, to see the arithmetic, each one holds just two, and each list has length 1, so cosine similarity is just the dot product." },
+            { "text": "Your question \"How do I get my money back?\" becomes `[0.6, 0.8]`." },
+            { "text": "Passage A, \"Refunds are paid within 14 days\", is `[0.8, 0.6]`. Passage B, \"Our office opens at 9\", is `[-0.6, 0.8]`." },
+            { "text": "Question and A: `0.6 × 0.8 + 0.8 × 0.6 = 0.96`." },
+            { "text": "Question and B: `0.6 × -0.6 + 0.8 × 0.8 = 0.28`." },
+            { "text": "A scores far higher, so the search returns A, the refund passage, first." }
+          ],
+          "explain": "Passage A doesn't contain the words \"money\" or \"back\". Why does it still win?",
+          "answer": "The embeddings capture meaning, so a passage about refunds lands near a question about getting money back, even with no words in common.",
+          "sources": ["openai-embeddings"]
+        }
+      ]
+    },
+    {
+      "heading": "The answer is written from the passages search returns",
+      "objectives": ["explain-grounding", "describe-embedding"],
+      "blocks": [
+        { "text": "When you ask a question, it's turned into an embedding too, and the vector database returns the stored passages whose embeddings sit closest to it.", "sources": ["aws-rag"] },
+        { "figure": { "storyboard": "storyboard.json", "scene": "answer" }, "caption": "Answering: your question finds the nearest passages, and both go to the language model.", "alt": "A flow diagram: Your question, then Vector search, then Question plus passages, then Language model." },
+        { "text": "Those passages are added to your question, in the prompt the language model receives. The model now answers from text it can see, not only from memory, so its answer can include **citations** that point back to the passages it used.", "sources": ["aws-rag"] },
+        { "text": "Search always returns the closest passages it has, even when none of them really answers the question. So a RAG system is only as good as its library.", "sources": ["openai-embeddings"] },
+        { "check": "Why can a RAG answer point to its sources, when a model answering from memory can't?", "answer": "In RAG, the passages the answer came from are known: search returned them and they're in the prompt. A model answering from memory has no record of where each fact came from.", "sources": ["aws-rag", "lewis-2020"] }
+      ]
+    }
+  ],
+  "summary": [
+    "A model alone answers from fixed training memory; RAG gives it your documents to look things up in.",
+    "Your documents become embeddings in a vector database; when one changes, update its embeddings, not the model.",
+    "Embeddings place similar meanings close together, so search finds passages by meaning, measured with cosine similarity.",
+    "The closest passages are added to your question, so the answer can cite them, and it's only as good as the library."
+  ]
+}

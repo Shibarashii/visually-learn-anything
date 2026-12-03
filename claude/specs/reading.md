@@ -141,5 +141,6 @@ Written by `scripts/reading.ts <reading.json> [out.html]` (default: `reading.htm
 ## Open questions
 
 1. ~~**Markdown instead of JSON.**~~ **Resolved 2026-12-03:** JSON, approved by the user. Markdown is easier to write and reads well on GitHub. But turning it into a page needs a parser, which is a new dependency or a homemade subset, and it hides structure the validator needs: which paragraph cites what, where the checks are. JSON is recommended; say if you'd rather have Markdown.
-2. **Figure rendering cost.** A still render per figure adds seconds and needs Remotion's headless browser. The alternative is reusing frames already rendered by the render review loop (ADR 0006) when they exist. Decide in T28d.
+2. ~~**Figure rendering cost.**~~ **Resolved in T28d:** both RAG figures render in one Remotion pass in about 2 seconds, cached by storyboard contents and scene, so no reuse of review frames is needed.
 3. **Length defaults.** 600–1,800 words and 350 per section are starting points. Adjust after the first module review (T28f).
+4. **Figures keep the last beat's highlight** (raised in T28d). A scene's last frame has one part lit and the rest faded to 40%, as in the video. The labels stay readable (the dimmed text keeps 4.5:1), but a figure about the whole flow would read better with nothing highlighted. That needs a still-only render mode in the renderer. Decide after the first module review.
