@@ -736,6 +736,8 @@ test("illustration: run marks a line of one code panel, in range, with room for 
   assert.match(runs({ smoke: 1 }), /runs a line of "smoke", which is not a drawn part/);
   assert.match(runs({ valve: 1 }), /isn't one code panel/);
   assert.match(runs({ code: 3 }), /runs line 3 of "code", which has 2 lines/);
+  assert.equal(runs({ code: [1, 2] }), "");
+  assert.match(runs({ code: [1, 3] }), /runs line 3 of "code", which has 2 lines/);
   const tight = withCode();
   scene(tight, "mechanism").parts.at(-2).shapes[0].x = 20;
   scene(tight, "mechanism").beats[1].run = { code: 1 };

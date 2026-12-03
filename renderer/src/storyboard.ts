@@ -14,7 +14,9 @@ const Move = z.record(id, z.object({
 }));
 // The running line of a code trace (T26c): `{ "code-panel": 2 }` puts the code band and a pointer on line 2 (from 1)
 // of that part's code panel; it holds until changed, and `null` clears it. Not a highlight (SPEC, Guo 2013).
-const Run = z.record(id, z.number().int().positive().nullable());
+// `[4, 7]` bands lines 4 to 7 instead, for a block the narration names, with the pointer on its first line.
+const line = z.number().int().positive();
+const Run = z.record(id, z.union([line, z.tuple([line, line]).refine(([a, b]) => a <= b, "a line range runs from its first line to its last")]).nullable());
 export const Beat = z.object({
   narration: text,
   // One thing lit up at a time (signaling): a diagram node id, a compare panel id, or a code line number.

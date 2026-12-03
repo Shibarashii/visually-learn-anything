@@ -23,6 +23,8 @@ An `illustration` with two kinds of part, and a running line:
 
 **The running line** is not a part: a beat or step's `run: { "code-panel": 2 }` bands line 2 (from 1) of the panel and draws a pointer left of it, until a later `run` changes it (`null` clears it). It stays on while the highlight moves to the frame, so the viewer sees which line runs and what it does at once. Leave the panel's `x` at least 1.3 × its `size` for the pointer. A new call starts back at line 1. A scene starts with no running line, so set it on the first beat.
 
+**A block** the narration names (an `if`'s indented block, an `else` that gets skipped) is a range: `run: { "code-panel": [4, 7] }` bands lines 4 to 7, so the code lights up as it's spoken about. Never fake it with a second `text` part laid over the panel: its padding covers the neighbouring lines.
+
 ## The beat recipe
 
 1. **Point, then run.** Set `run` to the line first, in its own beat or step, and name the line ("first, line two: the base case"). Then show what that line does.

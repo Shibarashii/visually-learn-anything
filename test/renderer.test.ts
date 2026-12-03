@@ -733,7 +733,8 @@ test("runAt: a running line holds until changed, steps included, and null clears
     { narration: "c", durationInSeconds: 3, steps: [{ run: { code: 4 } }] },
     { narration: "d", durationInSeconds: 3, run: { code: null } },
   ]);
-  assert.deepEqual([-1, 0, 1, 2, 3, 4].map((i) => runAt(beats, i).code ?? null), [null, 1, 1, 1, 4, null]);
+  assert.deepEqual([-1, 0, 1, 2, 3, 4].map((i) => runAt(beats, i).code?.[0] ?? null), [null, 1, 1, 1, 4, null]);
+  assert.deepEqual(runAt([{ narration: "e", run: { code: [4, 7] } }], 0).code, [4, 7]);
 });
 
 test("expandSteps: a step's highlight lights from that step and holds for later steps (T27a)", () => {

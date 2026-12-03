@@ -230,7 +230,7 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
         const shape = parts.find((p) => p.id === id)?.shapes;
         if (!shape) fail("illustration", `${at} runs a line of "${id}", which is not a drawn part`);
         else if (shape.length !== 1 || shape[0].shape !== "text") fail("illustration", `${at} runs a line of "${id}", which isn't one code panel (a single text shape)`);
-        else if (line !== null && line > textBlock(shape[0]).lines.length) fail("illustration", `${at} runs line ${line} of "${id}", which has ${textBlock(shape[0]).lines.length} lines`);
+        else if (line !== null && (typeof line === "number" ? line : line[1]) > textBlock(shape[0]).lines.length) fail("illustration", `${at} runs line ${typeof line === "number" ? line : line[1]} of "${id}", which has ${textBlock(shape[0]).lines.length} lines`);
         else if (shape[0].x < RUN_POINTER * (shape[0].size ?? TEXT_SIZE)) fail("illustration", `${at} runs a line of "${id}", but its pointer needs x ≥ ${RUN_POINTER * (shape[0].size ?? TEXT_SIZE)} to fit left of the panel`);
       }
       if (!change.move) continue;

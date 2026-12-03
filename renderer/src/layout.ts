@@ -165,10 +165,11 @@ export const textBlock = (s: { x: number; y: number; text: string; size?: number
 // A code trace's running line (T26c): a band across line `line` (from 1; fractional while it slides) and a pointer
 // left of the panel, in units of the panel's text size: 0.9 wide, 0.4 clear of the panel (RUN_POINTER in all).
 export const RUN_POINTER = 1.3;
-export const runMarks = (b: ReturnType<typeof textBlock>, line: number) => {
+// A range [line, last] bands every line in it, with the pointer on its first.
+export const runMarks = (b: ReturnType<typeof textBlock>, line: number, last = line) => {
   const [y, s] = [b.y + b.pad + (line - 0.5) * b.lineHeight, b.size];
   return {
-    band: { x: b.x + 2, y: y - b.lineHeight / 2, width: b.width - 4, height: b.lineHeight },
+    band: { x: b.x + 2, y: y - b.lineHeight / 2, width: b.width - 4, height: (last - line + 1) * b.lineHeight },
     pointer: `${b.x - RUN_POINTER * s},${y - 0.45 * s} ${b.x - 0.4 * s},${y} ${b.x - RUN_POINTER * s},${y + 0.45 * s}`,
   };
 };

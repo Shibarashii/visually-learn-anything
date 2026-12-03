@@ -66,16 +66,18 @@ const CodeLine: React.FC<{ b: ReturnType<typeof textBlock>; i: number; line: str
 
 // A code trace's running line (T26c): the code band across that line and a pointer left of the panel, drawn above the
 // parts at full strength, so it stays readable while the panel is faded behind the highlight. It slides between lines.
-const Running: React.FC<{ shape: Shape; line: number; opacity: number }> = ({ shape, line, opacity }) => {
+const Running: React.FC<{ shape: Shape; line: number; last: number; opacity: number }> = ({ shape, line, last, opacity }) => {
   if (shape.shape !== "text") return null;
   const b = textBlock(shape);
-  const { band, pointer } = runMarks(b, line);
-  const near = Math.min(b.lines.length - 1, Math.max(0, Math.round(line - 1)));
+  const { band, pointer } = runMarks(b, line, last);
+  // Every line the band touches, even partly while it slides, is redrawn above it.
+  const [first, end] = [Math.max(0, Math.floor(line - 1)), Math.min(b.lines.length - 1, Math.ceil(last - 1))];
+  const lit = Array.from({ length: end - first + 1 }, (_, k) => first + k);
   return (
     <g opacity={opacity}>
       <rect {...band} fill={theme.codeHighlight} />
       <text style={{ fontFamily: theme.mono, fontSize: b.size, fontVariantLigatures: "none", whiteSpace: "pre" }}>
-        <CodeLine b={b} i={near} line={b.lines[near]} />
+        {lit.map((i) => <CodeLine key={i} b={b} i={i} line={b.lines[i]} />)}
       </text>
       <polygon points={pointer} fill={theme.text} />
     </g>
@@ -189,13 +191,13 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   const { index } = beatAt(beats, frame);
   const [before, after] = [posesAt(beats, index - 1), posesAt(beats, index)];
   const [ranBefore, ranAfter] = [runAt(beats, index - 1), runAt(beats, index)];
-  // Where a panel's running line is now: sliding from the last line, fading in from none or out to none.
-  const runOf = (id: string): { line: number; opacity: number } | undefined => {
+  // Where a panel's running lines are now: sliding (and stretching) from the last ones, fading in from none or out to none.
+  const runOf = (id: string): { line: number; last: number; opacity: number } | undefined => {
     const [a, b] = [ranBefore[id] ?? null, ranAfter[id] ?? null];
     if (a === null && b === null) return undefined;
-    if (a === null) return { line: b!, opacity: t };
-    if (b === null) return { line: a, opacity: 1 - t };
-    return { line: a + (b - a) * t, opacity: 1 };
+    if (a === null) return { line: b![0], last: b![1], opacity: t };
+    if (b === null) return { line: a[0], last: a[1], opacity: 1 - t };
+    return { line: a[0] + (b[0] - a[0]) * t, last: a[1] + (b[1] - a[1]) * t, opacity: 1 };
   };
   const t = settle(since);
   const poseOf = (id: string): Pose => {

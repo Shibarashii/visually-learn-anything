@@ -57,10 +57,13 @@ export const markAt = (beats: Beat[], index: number, marks: string[], start = 0)
   return mark;
 };
 
-// Which line of each code panel is running after beat `index` (T26c): the latest `run` for that part holds.
+// Which lines of each code panel are running after beat `index` (T26c), as [first, last]: the latest `run` for that
+// part holds. A single line is [n, n].
 export const runAt = (beats: Beat[], index: number) => {
-  const run: Record<string, number | null> = {};
-  for (const beat of beats.slice(0, Math.max(0, index + 1))) Object.assign(run, beat.run ?? {});
+  const run: Record<string, [number, number] | null> = {};
+  for (const beat of beats.slice(0, Math.max(0, index + 1))) {
+    for (const [id, line] of Object.entries(beat.run ?? {})) run[id] = typeof line === "number" ? [line, line] : line;
+  }
   return run;
 };
 
