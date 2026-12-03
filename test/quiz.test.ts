@@ -102,6 +102,22 @@ test("validator: options and item-writing", () => {
   fails(broken((f) => { delete f.questions[0].options![1].why; }), "schema", "why");
 });
 
+test("validator: cues that give the answer away (quiz.md rule 2)", () => {
+  fails(broken((f) => { f.questions[0].options![1].text = "It never fails"; }), "item-writing", "never");
+  fails(broken((f) => { f.questions[0].prompt = "Which one is NOT true?"; }), "item-writing", "negative");
+  fails(broken((f) => { f.questions[0].prompt = "Which of these is not a step?"; }), "item-writing", "negative");
+  fails(broken((f) => { f.questions[0].options![0].text = "Right, and much longer than the rest"; }), "item-writing", "longer than every wrong option");
+  // Four choice questions whose right option is longest in three: a pattern a test-wise learner can follow.
+  const longest = (f: any) => {
+    for (const id of ["a", "b", "c"]) {
+      f.questions.push({ id: `q-${id}`, objective: "o1", type: "single", prompt: "Pick one",
+        options: [{ text: "Right one", correct: true, why: "Yes" }, { text: "Wrong 1", why: "No" }, { text: "Wrong 2", why: "No" }] });
+    }
+  };
+  fails(broken(longest), "item-writing", "longest in 3 of 5");
+  assert.deepEqual(broken((f) => { f.questions[0].options![0].text = "Right, a bit longer"; f.questions[0].options![1].text = "Wrong, about as long"; }), []);
+});
+
 test("validator: number and exact questions", () => {
   fails(broken((f) => { f.questions[2].tolerance = -1; }), "number", "negative");
   fails(broken((f) => { f.questions[3].accept = []; }), "exact", "at least one");

@@ -9,6 +9,11 @@ const MULTIPLE_OPTIONS = { min: 3, max: 6 };
 const MAX_EXACT_WORDS = 5;
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const CATCH_ALL = /\b(all|none) of the above\b/i; // Haladyna, Downing & Rodriguez 2002
+const DETERMINER = /\b(always|never|completely|absolutely)\b/i; // specific determiners mark an option as wrong (same)
+const NEGATIVE_STEM = [/\b(NOT|EXCEPT)\b/, /\bwhich\b[^?]*\b(is|are|does|do)\s+not\b/i];
+const LENGTH_CUE = 1.25; // default: a right option this much longer than every wrong one stands out
+const LONGEST_SHARE = 0.5; // default: right option longest in more than half of a quiz's choice questions (chance: a third)
+const LONGEST_MIN_QUESTIONS = 4;
 
 export const check = (input: unknown): string[] => {
   const parsed = Quiz.safeParse(input);
@@ -36,9 +41,21 @@ export const check = (input: unknown): string[] => {
     for (const s of list ?? []) if (!sourceIds.has(s)) errors.push(`[source] ${at}: unknown source "${s}"`);
   };
 
+  let choice = 0;
+  let rightLongest = 0;
   for (const q of quiz.questions) {
     const at = `question "${q.id}"`;
     if (!objectiveIds.has(q.objective)) errors.push(`[alignment] ${at}: unknown objective "${q.objective}"`);
+    if (NEGATIVE_STEM.some((r) => r.test(q.prompt))) errors.push(`[item-writing] ${at}: negative stem; ask what is, not what isn't`);
+    if (q.type === "single" || q.type === "multiple") {
+      const right = q.options.filter((o) => o.correct).map((o) => o.text.length);
+      const wrong = q.options.filter((o) => !o.correct).map((o) => o.text.length);
+      if (right.length && wrong.length) {
+        choice++;
+        if (Math.max(...right) > Math.max(...wrong)) rightLongest++;
+        if (Math.min(...right) >= LENGTH_CUE * Math.max(...wrong)) errors.push(`[item-writing] ${at}: the right option is ${LENGTH_CUE}× or more longer than every wrong option; make them alike in length`);
+      }
+    }
     switch (q.type) {
       case "single":
       case "multiple": {
@@ -49,6 +66,8 @@ export const check = (input: unknown): string[] => {
         if (q.type === "multiple" && (right === 0 || right === q.options.length)) errors.push(`[options] ${at}: multiple choice needs at least one correct and one wrong option`);
         q.options.forEach((o, i) => {
           if (CATCH_ALL.test(o.text)) errors.push(`[item-writing] ${at} option ${i + 1}: no "all of the above" or "none of the above"`);
+          const word = DETERMINER.exec(o.text)?.[1];
+          if (word) errors.push(`[item-writing] ${at} option ${i + 1}: "${word}" marks an option as wrong; say what happens instead`);
           cites(`${at} option ${i + 1}`, o.sources);
         });
         break;
@@ -66,6 +85,9 @@ export const check = (input: unknown): string[] => {
         cites(at, q.sources);
         break;
     }
+  }
+  if (choice >= LONGEST_MIN_QUESTIONS && rightLongest > LONGEST_SHARE * choice) {
+    errors.push(`[item-writing] the right option is the longest in ${rightLongest} of ${choice} choice questions; a learner who picks the longest wins. Even out lengths`);
   }
   return errors;
 };
