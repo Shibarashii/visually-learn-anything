@@ -30,7 +30,7 @@ export const outlineMd = (course: Course): string => {
   return [
     `# ${course.title}`,
     "",
-    `For: ${prior} prior knowledge, ${goal === "gist" ? "the gist" : "using it"}${hours ? `, ${hours} hours` : ""}${purpose ? `, for ${purpose}` : ""}.`,
+    `For: ${prior === "none" ? "no" : prior} prior knowledge, ${goal === "gist" ? "the gist" : "using it"}${hours ? `, ${hours} hours` : ""}${purpose ? `, for ${purpose}` : ""}.`,
     "",
     "## After this course, you can",
     "",
