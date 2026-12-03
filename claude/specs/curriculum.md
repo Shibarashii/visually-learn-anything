@@ -227,6 +227,65 @@ The folders are `NN-<module-id>/NN-<item-id>/`, numbered in order. A module also
 
 **Built fourth** (T28g–h). Adds what only exists across modules: the intake and pre-quiz (rules 6–7), review questions from earlier modules (rule 9), interleaving look-alikes (rule 10), outline approval for the whole course (rule 13) and a cumulative final quiz.
 
+A course is the same `course.json` with 3–6 modules. Every Module rule above still applies to each module. Modules are built one per run, in order, when the learner asks for the next one.
+
+### Intake (T28g)
+
+Four questions in one AskUserQuestion call (rule 6). They fill `course.json`'s `learner`, and all four are required once a course has more than one module:
+
+| Question | Field | What it changes |
+|---|---|---|
+| How much do you know already? | `prior`: `none`, `some`, `expert` | Every item's learner profile, as in the MVP |
+| Do you want the gist, or to use it? | `goal`: `gist`, `use` | Video length and outcome verbs (understand vs apply) |
+| How much time do you have, in total? | `hours` | The number of modules: **default** about 30 minutes per module (the HTTPS module was 8.5 min of video, a 6 min reading and an 8-question quiz), clamped to 3–6. Under 1.5 hours gets one module, not a course |
+| What will you use it for? | `purpose`, free text | The everyday example the overview anchors on (rule 3), and which parts the outline zooms into |
+
+### Pre-quiz and placement (T28g)
+
+Offered to every learner, beginners included, with a line saying wrong answers are expected and help (rules 6–7).
+
+- **When:** after research and a draft outline, so the questions can follow the planned modules. Before approval, so placement shows in the outline the learner approves.
+- **Format:** `prequiz.json` in the course folder, in the quiz format ([quiz.md](quiz.md)). Every question is `single` and names a module objective. Each has an "I don't know yet" option, which counts as wrong; it saves guessing.
+- **How it's asked:** in chat, one AskUserQuestion call per four questions, so Claude sees the answers. Claude writes them to `learner.json`.
+- **Size (default):** two questions per module that could be reviewed, 4–8 in all. Two, because one correct guess among three options would mark a module as known a third of the time.
+- **Placement:** `scripts/placement.ts` marks the answers with the quiz marking function and sets each module's `placement`. A module is `review` only when every one of its questions is right (rule 6). Self-rating never changes placement.
+- **The first module always stays `teach`.** It's the course's overview (rule 1); a learner who knows it all gets a short version anyway, because their `prior` is `expert`.
+- **The learner can override** any placement at approval.
+
+### The outline across modules (T28g)
+
+`validate-course.ts` adds these checks when there's more than one module:
+
+- 3–6 modules (**default**) and 3–5 outcomes (rule 5).
+- `hours` and `purpose` are set.
+- Module 1 is `teach` and is the course's epitome: its own overview item teaches the whole subject at its simplest, so the outline order is judged as simple to complex across modules (*judged*).
+- Every outcome is served by objectives in at least one module (already checked).
+
+### Quizzes look back (T28g)
+
+From module 2 on, each module quiz mixes in questions on earlier modules (rule 9).
+
+- `module.ts init` adds the earlier modules' objectives to `quiz.json`, each with `revisit` links into those modules (`../../01-<module>/NN-<item>/…`). The writer uses the ones it needs.
+- A question on an earlier objective is marked `"review": true`.
+- **Default:** 20–40% of a quiz's questions are review questions, so about one in four.
+- **Look-alikes are interleaved** (rule 10). When two objectives are easy to confuse (TCP vs UDP), their questions alternate instead of sitting in topic blocks. This is *judged*; the page already shuffles on retry.
+- **`module.ts index` checks** the built quiz: non-review questions name this module's objectives, review questions name an earlier module's, and the review share is in range. It refuses to write the index otherwise.
+
+### The final quiz (T28g)
+
+A course ends with one cumulative quiz, `NN-final/quiz.json` after the last module (rule 8, Dunlosky's practice testing).
+
+- **Default:** 10–15 questions, at least one per module, naming module objectives. Look-alikes interleaved.
+- `revisit` links point into each module.
+- It's built when the learner finishes the last module, like a module.
+
+### Approval and the course page (T28g)
+
+- **`outline.md`:** written by `scripts/outline.ts` from `course.json`. It shows each module with its placement, items, objectives, estimated minutes, the number of videos and narration characters, and the source list. The learner approves it (rule 13).
+- **Narration choice at approval:** narrated (costs one ElevenLabs run per video) or a **silent preview**: the same videos rendered muted, with `video.srt` captions timed from the 150 words-a-minute estimate. A silent preview can be narrated later without rewriting the storyboards.
+- **Course `index.html`:** lists the modules in order with their placement and a link to each module's `index.html`, or "not built yet". `module.ts index` rewrites it after each module.
+- **`learner.json`:** the intake answers, the pre-quiz answers and the placement. It stays in `vla-out/` (Boundaries).
+
 ## Specialization
 
 **Not built this phase.** An ordered list of courses with prerequisites, opening with an overview and ending with a capstone. Its file format waits until one course works end to end (ADR 0013, Consequences).

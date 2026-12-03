@@ -690,6 +690,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
 - [ ] **T28g: Course level**
   - Description: expand curriculum.md's "Course" section; intake, pre-quiz, multi-module outline drafted backwards, approval; review and interleaved questions in quizzes.
   - Size: L · Depends on: T28f
+  - Spec approved 2026-12-03 (curriculum.md → Course). Steps, in order:
+    - [ ] T28g-1: course checks in `validate-course.ts` (3–6 modules, 3–5 outcomes, `hours` and `purpose`, module 1 `teach`), failing fixtures.
+    - [ ] T28g-2: `scripts/placement.ts`: mark `prequiz.json` from `learner.json`, set each module's placement (two right per module, first stays `teach`), tests.
+    - [ ] T28g-3: look-back quizzes: `module.ts init` adds earlier objectives with revisit links; `module.ts index` checks review questions (20–40%) and writes the course `index.html`.
+    - [ ] T28g-4: final quiz (`NN-final/`, 10–15 questions, one per module at least) and `scripts/outline.ts` writing `outline.md` (minutes, videos, narration characters, placement).
+    - [ ] T28g-5: course skill: intake, pre-quiz, outline, approval with narrated or silent preview, one module per run, final quiz.
 - [ ] **T28h: One course end to end**
   - Acceptance: curriculum.md's success criteria. *Checkpoint H.*
   - Size: L · Depends on: T28g
