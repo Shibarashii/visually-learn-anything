@@ -10,27 +10,41 @@ import { check } from "./validate-quiz.ts";
 
 const CSS = `
 .intro,.hint,.sources{color:var(--textDim)}
+.intro{margin-bottom:1.5rem}
 .hint,.sources{font-size:.9rem;margin:.25rem 0}
-.question{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:0 0 1rem}
-legend{font-weight:600;padding:0 .25rem;float:left;width:100%;margin-bottom:.5rem}
+.question{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:1.1rem 1.25rem 1.25rem;margin:0 0 1.25rem}
+legend{font-weight:600;line-height:1.45;padding:0;float:left;width:100%;margin-bottom:.75rem}
 legend+*{clear:both}
-.option{border-radius:8px;padding:.25rem .5rem;margin:.25rem 0}
-.option label,.typed{display:block;cursor:pointer}
-input[type=radio],input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:var(--accent);vertical-align:-.15rem}
-input[type=text]{font:inherit;color:var(--text);background:var(--background);border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem;width:12rem}
-.key{background:var(--rightTint)}
-.distractor .why{color:var(--textDim)}
-.why{font-size:.95rem;margin:.25rem 0 .25rem 1.6rem}
-.typed+.why{margin-left:0}
-.verdict{font-weight:600;margin:0 0 .5rem;clear:both}
+.option{border:1px solid var(--rule);border-radius:10px;margin:.5rem 0;transition:border-color .15s,background .15s}
+.option label{display:flex;gap:.75rem;align-items:flex-start;padding:.65rem .9rem;min-height:2.75rem;cursor:pointer}
+.option:hover{border-color:var(--accent)}
+.option:has(input:checked){border-color:var(--accent);background:var(--selected)}
+.typed{display:block;cursor:pointer}
+input[type=radio],input[type=checkbox]{flex:none;width:1.15rem;height:1.15rem;margin:.25rem 0 0;accent-color:var(--accent)}
+input[type=text]{font:inherit;color:var(--text);background:var(--background);border:1px solid var(--line);border-radius:8px;padding:.45rem .65rem;min-height:2.75rem;width:12rem;margin-left:.25rem}
+input:disabled,input:disabled+*{cursor:default}
+.option:has(input:disabled):hover{border-color:var(--rule)}
+.key,.key:has(input:checked),.key:hover{background:var(--rightTint);border-color:var(--right);border-left-width:4px}
+.distractor:has(input:checked),.distractor:has(input:checked):hover{background:var(--wrongTint);border-color:var(--wrong);border-left-width:4px}
+.distractor:not(:has(input:checked)) .why{color:var(--textDim)}
+.why{font-size:.95rem;line-height:1.5;margin:0 .9rem .7rem 2.8rem}
+.typed+.why{margin:.75rem 0 0}
+.verdict{display:inline-block;font-weight:600;font-size:.9rem;border:1.5px solid currentColor;border-radius:999px;padding:.1rem .75rem;margin:0 0 .75rem;clear:both}
 .right{color:var(--right)} .wrong{color:var(--wrong)}
-button{font:inherit;font-weight:600;color:var(--background);background:var(--accent);border:0;border-radius:999px;padding:.6rem 1.5rem;cursor:pointer;margin-right:.5rem}
-button:disabled{opacity:.5;cursor:default}
-#result{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0}
-#result h2{margin:0 0 .5rem}
-#result li{margin:.25rem 0}
+button{font:inherit;font-weight:600;color:var(--background);background:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:.6rem 1.5rem;min-height:2.75rem;cursor:pointer;margin:.25rem .5rem 0 0}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:default;filter:none}
+#copy{background:transparent;color:var(--accent)}
+#result{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:14px;padding:1.25rem 1.25rem 1.4rem;margin:0 0 1.5rem}
+#result h2{font-size:1.6rem;margin:0 0 .75rem}
+#result h2:focus{outline:none}
+#result ul{list-style:none;padding:0;margin:0 0 1rem}
+#result li{color:var(--text);position:relative;padding-left:1.75rem;margin:.5rem 0}
+#result li::before{position:absolute;left:0;font-weight:700}
+#result li.right::before{content:"✓";content:"✓" / "";color:var(--right)}
+#result li.wrong::before{content:"✗";content:"✗" / "";color:var(--wrong)}
 .revisit{color:var(--text)}
-textarea{width:100%;font:14px/1.4 ui-monospace,monospace;margin-top:.75rem}
+textarea{width:100%;font:14px/1.4 ui-monospace,monospace;margin-top:.75rem;background:var(--background);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:.5rem}
 #status{min-height:1.5em;font-weight:600}
 `;
 

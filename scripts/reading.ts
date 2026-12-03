@@ -14,34 +14,49 @@ import { check } from "./validate-reading.ts";
 
 const CSS = `
 .meta,figcaption,.fits{color:var(--textDim)}
-.meta{margin:0 0 1rem}
-h2{font-size:1.35rem;line-height:1.3;margin:2.25rem 0 .5rem}
-h3{font-size:1.05rem;margin:0 0 .5rem}
-.objectives{margin:.25rem 0 1.5rem}
+.meta{margin:0 0 1.25rem}
+.goals{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:1rem 1.25rem;margin:0 0 1.5rem}
+.goals p{margin:0 0 .25rem}
+.goals ul{margin:0;padding-left:1.25rem}
+.goals li{margin:.2rem 0}
+h2{margin:2.5rem 0 .75rem;padding-top:1.5rem;border-top:1px solid var(--rule)}
+h3{font-size:1.1rem;line-height:1.35;font-weight:600;margin:0 0 .75rem}
+dl{border-left:3px solid var(--rule);padding-left:1rem}
 dt{font-weight:600}
-dd{margin:0 0 .75rem}
-figure{margin:1.25rem 0}
-figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
-figcaption{font-size:.9rem;margin-top:.4rem}
-code{font-family:ui-monospace,"JetBrains Mono",monospace;font-size:.88em}
-:not(pre)>code{background:var(--code);padding:.05em .3em;border-radius:4px}
-pre{background:var(--code);padding:.75rem 1rem;border-radius:8px;overflow-x:auto}
-.example,.check{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1.25rem 0}
-.example ol{padding-left:1.4rem}
-.example li{margin:.35rem 0}
+dd{margin:0 0 .85rem}
+figure{margin:1.75rem 0}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:12px}
+@media (prefers-color-scheme:dark){figure img{filter:brightness(.88)}}
+figcaption{font-size:.9rem;line-height:1.45;margin-top:.5rem}
+code{font-family:ui-monospace,"JetBrains Mono",monospace;font-size:.86em}
+:not(pre)>code{background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--rule);padding:.85rem 1rem;border-radius:10px;overflow-x:auto;line-height:1.5}
+.example,.check{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:12px;padding:1.1rem 1.25rem;margin:1.75rem 0}
+.check{border-left-color:var(--check)}
+.check>p:first-child strong{color:var(--check)}
+.example ol{list-style:none;counter-reset:step;padding:0;margin:0 0 1rem}
+.example li{counter-increment:step;position:relative;padding-left:2.4rem;margin:.6rem 0}
+.example li::before{content:counter(step);position:absolute;left:0;top:.1rem;width:1.65rem;height:1.65rem;border-radius:50%;background:var(--accent);color:var(--background);font-size:.85rem;font-weight:600;line-height:1.65rem;text-align:center}
 .check p:first-child,.prompt{margin-top:0}
-summary{cursor:pointer;color:var(--accent);font-weight:600}
-details p{margin:.5rem 0 0}
+summary{display:inline-block;cursor:pointer;color:var(--accent);font-weight:600;font-size:.95rem;border:1px solid var(--line);border-radius:999px;padding:.35rem 1rem;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";content:"▸ " / ""}
+details[open] summary::before{content:"▾ ";content:"▾ " / ""}
+summary:hover{background:var(--selected)}
+details>p{margin:.85rem 0 0;padding-left:1rem;border-left:3px solid var(--rule)}
 sup{line-height:0}
-sup a{text-decoration:none}
-.sources li{margin:.35rem 0;overflow-wrap:anywhere}
+sup a{text-decoration:none;font-weight:600;font-size:.85em}
+.sources{font-size:.95rem}
+.sources li{margin:.4rem 0;overflow-wrap:anywhere}
 @media print{
 body{background:#fff;color:#000;font-size:12pt}
-main{max-width:none;padding:0}
-a,summary,.meta,figcaption,.fits{color:#000}
-.example,.check{border-color:#000;break-inside:avoid}
+main,.brand{max-width:none;padding:0}
+a,summary,.meta,figcaption,.fits,.check>p:first-child strong{color:#000}
+.example,.check,.goals{border-color:#000;break-inside:avoid}
 figure{break-inside:avoid}
+figure img{filter:none}
 details::details-content{content-visibility:visible;display:block}
+summary{border:0;padding:0}
 .sources a::after{content:" (" attr(href) ")"}
 }
 `;
@@ -75,7 +90,7 @@ export const readingHtml = (reading: Reading, figures: Map<string, string>) => {
     }
     if ("example" in b) {
       return `<section class="example" aria-label="Worked example"><h3>Worked example: ${inline(b.example)}${cite(b.sources)}</h3>
-<ol>${b.steps.map((s) => `<li>${inline(s.text)}${cite(s.sources)}</li>`).join("")}</ol>
+<ol role="list">${b.steps.map((s) => `<li>${inline(s.text)}${cite(s.sources)}</li>`).join("")}</ol>
 <p class="prompt"><strong>Explain it to yourself:</strong> ${inline(b.explain)}</p>
 ${answer("Show a model answer", inline(b.answer))}</section>`;
     }
@@ -87,7 +102,7 @@ ${answer("Show answer", `${inline(b.answer)}${cite(b.sources)}`)}</section>`;
   const parts: string[] = [
     `<h1>${esc(reading.title)}</h1>`,
     `<p class="meta">About ${readingMinutes(reading)} minute${readingMinutes(reading) > 1 ? "s" : ""} to read</p>`,
-    `<p><strong>After this, you can:</strong></p><ul class="objectives">${reading.objectives.map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>`,
+    `<div class="goals"><p><strong>After this, you can:</strong></p><ul>${reading.objectives.map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul></div>`,
   ];
   if (reading.fits) parts.push(`<p class="fits">${inline(reading.fits.text)} <a href="${esc(reading.fits.href)}">Open it</a></p>`);
   if (reading.terms) {

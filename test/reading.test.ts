@@ -77,7 +77,7 @@ const html = (r: Reading = example()) => {
 test("the page has no script and loads nothing from outside", () => {
   const page = html();
   assert.doesNotMatch(page, /<script/i);
-  assert.match(page, /content="default-src 'none'; style-src 'sha256-[^']+'; img-src data:;/);
+  assert.match(page, /content="default-src 'none'; style-src 'sha256-[^']+'; font-src data:; img-src data:;/);
   for (const [, url] of page.matchAll(/\ssrc="([^"]*)"/g)) assert.ok(url.startsWith("data:image/png;base64,"), url);
   for (const [, url] of page.matchAll(/\shref="([^"]*)"/g)) assert.ok(url.startsWith("#") || url.startsWith("https://") || url === "video.mp4", url);
   for (const [, alt] of page.matchAll(/<img[^>]*\salt="([^"]*)"/g)) assert.ok(alt.length > 0);

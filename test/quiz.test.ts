@@ -117,7 +117,7 @@ test("the page loads nothing from outside and escapes quiz text", () => {
   assert.doesNotMatch(html, /<script[^>]*\ssrc=/i);
   assert.doesNotMatch(html, /<link\b/i);
   assert.doesNotMatch(html, /<img\b/i, "quiz text must not become markup");
-  assert.doesNotMatch(html, /url\(/i);
+  assert.doesNotMatch(html, /url\((?!data:font\/woff2;base64,)/i, "only the embedded font");
   assert.doesNotMatch(html, /<script>alert/);
   assert.equal(html.match(/<\/script>/g)!.length, 2, "only the page's own two scripts close");
 });
@@ -138,7 +138,10 @@ test("page colours keep 4.5:1 for text and 3:1 for lines, light and dark", () =>
       for (const fg of [c.text, c.textDim, c.accent, c.right, c.wrong]) assert.ok(contrast(fg, bg) >= 4.5, `${mode}: ${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}:1`);
       assert.ok(contrast(c.line, bg) >= 3, `${mode}: line ${c.line} on ${bg}`);
     }
-    assert.ok(contrast(c.text, c.rightTint) >= 4.5, `${mode}: text on the right-answer tint`);
+    assert.ok(contrast(c.check, c.surface) >= 4.5, `${mode}: Check-yourself label`);
+    for (const tint of [c.rightTint, c.wrongTint, c.selected]) {
+      for (const fg of [c.text, c.textDim, c.accent]) assert.ok(contrast(fg, tint) >= 4.5, `${mode}: ${fg} on tint ${tint} is ${contrast(fg, tint).toFixed(2)}:1`);
+    }
     assert.ok(contrast(c.background, c.accent) >= 4.5, `${mode}: button text`);
   }
 });
