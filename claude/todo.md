@@ -679,11 +679,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Description: expand curriculum.md's "Module" section; `course.json` zod schema (importing the lesson schema) and `validate-course.ts`.
   - Acceptance: failing fixtures for the module rules (objective with no question, unknown objective, first item not an epitome, non-public source).
   - Size: M · Depends on: T28b, T28d
-- [ ] **T28f: One module end to end**
+- [x] **T28f: One module end to end**
   - Description: the skill generates one module from an approved outline: overview video, deep-dive videos, a reading and a quiz.
   - Acceptance: validate-course passes; a human works through it and scores ≥ 70% on the quiz. *Checkpoint G.*
   - Size: L · Depends on: T28e
-  - Built 2026-12-03, waiting on Checkpoint G: skill `skills/visually-learn-course/SKILL.md` and `scripts/module.ts` (`init`, `index`). Test run "How HTTPS keeps a connection private" (learner some/gist, 9 sources), one module, 5 items: overview, certificates and key-exchange videos (each through the full review loop: critic per video, then one mute test across all three), a 1,204-word reading with 3 figures and a worked Diffie–Hellman example, and an 8-question quiz. The learner asked for no narration, so the videos are silent previews with no captions. Findings: a video's `drawing.from` scenes can't `show`, so messages the predict, recap or quiz scenes refer to must stay on screen at the end of the scene they reuse; and the overview's single picture carried well into the deep dives.
+  - Closed 2026-12-03 by the user without a recorded quiz score (the ≥ 70% criterion went unmeasured), after the full course run (T28h) passed human review. *Checkpoint G closed.*
+  - Built 2026-12-03: skill `skills/visually-learn-course/SKILL.md` and `scripts/module.ts` (`init`, `index`). Test run "How HTTPS keeps a connection private" (learner some/gist, 9 sources), one module, 5 items: overview, certificates and key-exchange videos (each through the full review loop: critic per video, then one mute test across all three), a 1,204-word reading with 3 figures and a worked Diffie–Hellman example, and an 8-question quiz. The learner asked for no narration, so the videos are silent previews with no captions. Findings: a video's `drawing.from` scenes can't `show`, so messages the predict, recap or quiz scenes refer to must stay on screen at the end of the scene they reuse; and the overview's single picture carried well into the deep dives.
 
 ### Course
 
