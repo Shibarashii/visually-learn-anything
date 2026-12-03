@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Course } from "../renderer/src/course.ts";
-import { indexHtml, starts } from "../scripts/module.ts";
+import { Quiz } from "../renderer/src/quiz.ts";
+import { outlineMd } from "../scripts/outline.ts";
+import { checkFinal, checkLookBack, courseHtml, finalStart, indexHtml, starts } from "../scripts/module.ts";
 
 const course = () => Course.parse({
   title: "How the internet works",
@@ -49,4 +51,65 @@ test("the index lists items in order, with links and lengths, escaped", () => {
   assert.match(html, /A DNS lookup &lt;step by step&gt;/);
   assert.match(html, /Video, the overview · 2.5 min video/);
   assert.doesNotMatch(html, /<script/);
+});
+
+// A course of three modules, each a copy of the one above with its own ids.
+const threeModules = () => {
+  const c = course();
+  const m = c.modules[0];
+  c.modules = ["one", "two", "three"].map((id) => ({
+    ...structuredClone(m), id,
+    objectives: m.objectives.map((o) => ({ ...o, id: `${id}-${o.id}` })),
+    items: m.items.map((i) => ({ ...i, objectives: i.objectives.map((o) => `${id}-${o}`) })),
+  }));
+  return c;
+};
+const q = (id: string, objective: string, review = false) => ({ id, objective, ...(review ? { review } : {}), type: "exact" as const, prompt: "?", accept: ["x"], why: "x" });
+const quizOf = (questions: ReturnType<typeof q>[]) => Quiz.parse({ title: "Check", objectives: [{ id: "any", text: "Any" }], sources: [], questions });
+
+test("from module 2 on, the quiz starts with every earlier objective, linked into its module", () => {
+  const c = threeModules();
+  const quiz = starts(c, c.modules[1]).at(-1)!.file as any;
+  assert.deepEqual(quiz.objectives.map((o: any) => o.id), ["two-steps", "two-dns", "one-steps", "one-dns"]);
+  assert.deepEqual(quiz.objectives[3].revisit.map((r: any) => r.href), ["../../01-one/02-dns/video.mp4", "../../01-one/03-dns-reading/reading.html"]);
+  assert.equal((starts(c, c.modules[0]).at(-1)!.file as any).objectives.length, 2, "module 1 has nothing to look back at");
+});
+
+test("a quiz looks back 20–40% of the time, at earlier modules only", () => {
+  const c = threeModules();
+  const [one, two] = c.modules;
+  const own = ["a", "b", "c"].map((x) => q(`q-${x}`, "two-steps"));
+  assert.deepEqual(checkLookBack(c, two, quizOf([...own, q("r", "one-dns", true)])), []);
+  assert.match(checkLookBack(c, two, quizOf(own)).join("\n"), /0% review questions/);
+  assert.match(checkLookBack(c, two, quizOf([...own, q("r", "three-dns", true)])).join("\n"), /isn't an earlier module's objective/);
+  assert.match(checkLookBack(c, two, quizOf([...own, q("r", "one-dns")])).join("\n"), /mark it `"review": true`/);
+  assert.deepEqual(checkLookBack(c, one, quizOf(own.map((x) => ({ ...x, objective: "one-steps" })))), [], "module 1 has no look-back share");
+});
+
+test("the final quiz covers every module, 10–15 questions", () => {
+  const c = threeModules();
+  const all = ["one", "two", "three"].flatMap((m) => [1, 2, 3, 4].map((k) => q(`${m}-${k}`, `${m}-steps`)));
+  assert.deepEqual(checkFinal(c, quizOf(all)), []);
+  assert.match(checkFinal(c, quizOf(all.slice(0, 8))).join("\n"), /8 questions/);
+  assert.match(checkFinal(c, quizOf(all.filter((x) => !x.id.startsWith("three")).concat(all.slice(0, 4)))).join("\n"), /no question on module "three"/);
+  assert.equal(finalStart(c).path, "04-final/quiz.json");
+});
+
+test("the course page links built modules and marks the rest", () => {
+  const c = threeModules();
+  c.modules[1].placement = "review";
+  const html = courseHtml(c, [true, false, false], false);
+  assert.deepEqual([...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), ["01-one/index.html"]);
+  assert.match(html, /Review · not built yet/);
+  assert.match(html, /Final check <span class="kind">Quiz on every module · after the last module/);
+});
+
+test("outline.md shows each module's items, placement, time and narration cost", () => {
+  const c = threeModules();
+  c.modules[1].placement = "review";
+  const md = outlineMd(c);
+  assert.match(md, /## Module 2: One request, end to end \(review: your pre-quiz showed you know it, about 19 min\)/);
+  assert.match(md, /\| 1 \| Video \(overview\) \| One web request \| Describe the steps of loading a page \|/);
+  assert.match(md, /- 6 videos\. Narrated, they send about 12,000 characters/);
+  assert.match(md, /## Then: the final quiz/);
 });
