@@ -700,3 +700,4 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
 - [ ] **T28h: One course end to end**
   - Acceptance: curriculum.md's success criteria. *Checkpoint H.*
   - Size: L · Depends on: T28g
+  - In progress 2026-12-03: "How the internet works" (prior none, gist, 1.5 h, everyday curiosity). The course skill ran from intake to approval: 3 modules, 4-question pre-quiz (all "I don't know yet", so every module stays teach), `outline.md` approved, silent preview. Module 1 is built: 3 muted, captioned videos (2:26, 2:11, 2:10), a reading (1,429 words, 5 figures, one drawn by the reading itself) and an 8-question quiz. Each video got a critic round, fixes, a round-2 check, and a mute test on the overview. Findings: `outline.md` read "none prior knowledge" (fixed); in prompt, recap and quiz scenes the shrunk drawing makes labels small and moves label hints. Waiting for the learner's module 1 quiz result, then modules 2–3 and the final quiz.
