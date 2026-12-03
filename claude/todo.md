@@ -674,7 +674,8 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
 
 ### Module
 
-- [ ] **T28e: Module outline**
+- [x] **T28e: Module outline**
+  - Done 2026-12-03: curriculum.md's "Module" section now has the outline rules (item fields and titles, order, size, alignment, ids) and how each item gets its context and the module's `index.html` (for T28f). Schema `renderer/src/course.ts` (imports `Learner`; items are `video`/`reading` with an `epitome` or `elaboration` role, or `quiz`); `scripts/validate-course.ts`; `test/course.test.ts`, 7 tests, including that the spec's own example validates. Changed in the spec's example: items now have titles (a video title is at most 9 words, ADR 0012).
   - Description: expand curriculum.md's "Module" section; `course.json` zod schema (importing the lesson schema) and `validate-course.ts`.
   - Acceptance: failing fixtures for the module rules (objective with no question, unknown objective, first item not an epitome, non-public source).
   - Size: M · Depends on: T28b, T28d

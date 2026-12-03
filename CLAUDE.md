@@ -36,6 +36,7 @@ node scripts/kit.ts                            # after editing renderer/src/kit.
 node scripts/validate-quiz.ts <quiz.json>      # quiz checks (claude/specs/quiz.md)
 node scripts/quiz.ts <quiz.json> [out.html]    # writes a self-marking, offline quiz.html
 node scripts/validate-reading.ts <reading.json> # reading checks (claude/specs/reading.md)
+node scripts/validate-course.ts <course.json>  # course outline checks (claude/specs/curriculum.md)
 node scripts/reading.ts <reading.json> [out.html]  # writes an offline reading.html; renders its figures
 node scripts/icons.ts <word>...                # find Phosphor icon names
 node scripts/art.ts <word>...                  # find an object's drawing; prints a preview sheet (network)
