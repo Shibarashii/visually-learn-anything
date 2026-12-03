@@ -1,0 +1,145 @@
+# Reading: the learner-paced layer of a module (micro spec, T28c)
+
+**Status:** **APPROVED** · 2026-12-03, with JSON as the format (Open Question 1 settled). Nothing is built (T28d). Macro spec: [curriculum.md](curriculum.md) (rules 2, 11, 12; Open Question 4, which this spec answers). Decision: [ADR 0013](../adr/0013-course-and-quiz-files.md).
+
+## Overview
+
+A reading is the part of a module the learner goes through at their own pace, rereads, and comes back to. It isn't a transcript of the video. It carries what a 6-minute video can't hold:
+- the worked example in full, with real values;
+- definitions to look up;
+- the details and edge cases.
+
+It reuses pictures from the module's videos, so the reading and the videos point at the same drawing. Short "check yourself" questions sit between sections.
+
+It's written as `reading.json` and turned into one offline `reading.html`, with the same page shell as the quiz (look, CSP, accessibility). Pictures are embedded in the file, so it's still a single file with no network.
+
+| Part | What it does | Why |
+|---|---|---|
+| Header | Title, "after this you can…" (the objectives), reading time | Alignment (curriculum rule 4); reading time from Brysbaert (2019) |
+| Where this fits | One or two sentences placing it in the module overview, with a link | Zoom in (curriculum rule 2) |
+| Key terms | Short definitions, before the sections that use them. Left out for expert learners | Pre-training (SPEC); expertise reversal (curriculum) |
+| Sections | Each heading states its point. Text, figures, code | Signaling (SPEC) |
+| Worked example | Steps with real values, then a self-explanation prompt | Worked examples (SPEC); self-explanation (Bisra et al.) |
+| Check yourself | A "why" or "predict" question with a hidden answer, after a section | Adjunct questions (Hamaker) |
+| Summary and sources | What to keep, and where to read further | Integration (Merrill, SPEC); citations (curriculum rule 12) |
+
+**In scope:** the parts above, figures taken from the module's storyboards, verbatim code blocks, a validator, and a page that also prints well.
+**Out of scope:** maths notation, interactive figures, external images, comments or highlighting, and saving reading progress.
+
+## Design foundations
+
+SPEC's Mayer principles apply to text with pictures as much as to video: the multimedia, coherence, signaling, spatial contiguity, pre-training and personalization principles all began with printed lessons. So does Barbieri et al. (2023) on worked examples. These are new. The legend is the same as before: ◻ = citation confirmed but the full text not read. All were checked on 2026-12-03.
+
+| Source | What we take from it |
+|---|---|
+| ◻ Rey, G. D. (2012). A review of research and a meta-analysis of the seductive detail effect. *Educational Research Review, 7*(3), 216–237. doi:10.1016/j.edurev.2012.05.003. Abstract read | 39 effects: interesting but irrelevant text and pictures hurt retention (small to medium) and transfer (medium), and they hurt more when study time is short. So a reading has no anecdotes, trivia or decorative pictures that don't serve an objective, even though readers have more time than viewers |
+| ◻ Hamaker, C. (1986). The effects of adjunct questions on prose learning. *Review of Educational Research, 56*(2), 212–242. Abstract read | Questions inserted into a text strongly helped on the same questions later and somewhat on related ones. Higher-order questions helped higher-order tests and may help more broadly. So "check yourself" questions ask why or what would happen, not what a word means |
+| ◻ Bisra, K., Liu, Q., Nesbit, J. C., Salimi, F., & Winne, P. H. (2018). Inducing self-explanation: A meta-analysis. *Educational Psychology Review, 30*. doi:10.1007/s10648-018-9434-x. Abstract and summaries read | 69 effect sizes from 64 reports: prompting learners to explain things to themselves helped, g = 0.55. So a worked example ends with a prompt to explain a step, with a model answer hidden until the learner opens it |
+| ◻ Brysbaert, M. (2019). How many words do we read per minute? A review and meta-analysis of reading rate. *Journal of Memory and Language*. Abstract read | 190 studies (18,573 participants): adults read English non-fiction silently at about 238 words per minute. So the page shows reading time as words ÷ 238, rounded up. It's an estimate for adults reading in their first language, and the page says "about" |
+
+## Rules
+
+1. **Add, don't repeat** (curriculum rule 11). A reading isn't the narration written down. Each reading has at least one thing the video doesn't: the worked example in full, a detail or an edge case. *Judged in review.*
+2. **One worked example, in full** (Barbieri et al.; Fyfe et al., both in SPEC). Real values, one step per block, concrete first. It ends with a self-explanation prompt and its model answer, hidden (Bisra et al.).
+3. **Check yourself between sections** (Hamaker). **Default:** one check after every one or two sections, at least two per reading. Each asks why, predict or compare, at the level of the objective (Anderson & Krathwohl, SPEC). The answer is hidden behind a button. These are practice, not marked: the quiz marks.
+4. **Every heading states its point** (signaling, SPEC). "Search finds the nearest meaning, not the same words", not "Search".
+5. **Key terms first, for novices only** (pre-training, SPEC; Kalyuga et al., curriculum). A `terms` block before the first section. It's left out when the learner profile says expert, and the validator checks that.
+6. **At least one figure, never decorative** (multimedia, SPEC; Rey). A figure is the end state of a scene from one of the module's storyboards, so the reading shows the same drawing the video built. It sits right after the paragraph that refers to it (spatial contiguity, SPEC). It has a caption and alt text (WCAG 2.2 SC 1.1.1).
+7. **No seductive details** (Rey; coherence, SPEC). No anecdotes, history or trivia unless an objective needs them. *Judged in review.*
+8. **Cite facts** (curriculum rule 12). Paragraphs, steps, terms and check answers carry `sources`. Sources are numbered in the order they're first cited, and listed at the end with their links.
+9. **Second person, plain words** (personalization, SPEC). "You", short sentences, the same everyday anchor the module's overview used (curriculum rule 3).
+10. **Length** (**default**, no source sets one): 600–1,800 words, about 3–8 minutes at 238 wpm; sections at most 350 words. The validator fails a reading outside these limits.
+
+## Format (by example)
+
+Prose is written as data, like drawings (ADR 0004), so the validator can see every part. Inline text allows only `` `code` `` and `**key term**`. There are no links (sources are cited by id) and no HTML.
+
+```json
+{
+  "title": "How RAG finds the right passages",
+  "learner": { "prior": "some", "goal": "use" },
+  "objectives": [
+    { "id": "describe-embedding", "text": "Describe what an embedding is and why it makes search by meaning possible" }
+  ],
+  "fits": { "text": "This zooms into the search step from the overview video.", "href": "../01-overview/video.mp4" },
+  "sources": [
+    { "id": "openai-embeddings", "title": "Vector embeddings (OpenAI API docs)", "url": "https://developers.openai.com/api/docs/guides/embeddings" }
+  ],
+  "terms": [
+    { "term": "Embedding", "definition": "A list of numbers a model computes from text.", "sources": ["openai-embeddings"] }
+  ],
+  "sections": [
+    {
+      "heading": "Search finds the nearest meaning, not the same words",
+      "objectives": ["describe-embedding"],
+      "blocks": [
+        { "text": "Texts with similar meanings get **embeddings** that sit close together.", "sources": ["openai-embeddings"] },
+        { "figure": { "storyboard": "../01-overview/storyboard.json", "scene": "answer" }, "caption": "Your question's embedding lands near the closest passages.", "alt": "A question's dot among passage dots, with the three nearest circled." },
+        { "example": "Finding the closest passage",
+          "steps": [
+            { "text": "Your question becomes `[0.12, 0.80]`.", "sources": ["openai-embeddings"] },
+            { "text": "Passage A is `[0.10, 0.82]`, passage B is `[0.90, 0.05]`; A is far closer.", "sources": ["openai-embeddings"] }
+          ],
+          "explain": "Why does A win, even if it shares no words with your question?",
+          "answer": "Distance between embeddings measures meaning, not shared words." },
+        { "code": "similarity = dot(a, b) / (norm(a) * norm(b))" },
+        { "check": "If two passages say the same thing in different words, where do their embeddings sit?", "answer": "Close together, because they mean the same thing.", "sources": ["openai-embeddings"] }
+      ]
+    }
+  ],
+  "summary": ["Embeddings turn meaning into position.", "Search returns the nearest positions, so a relevant passage can share no words with your question."]
+}
+```
+
+- `learner` uses the storyboard's `lesson.learner` schema (imported, not copied) and drives rule 5.
+- `fits.href` and `figure.storyboard` are relative paths inside the course folder. A module run fills them in. A hand-written example points to its own storyboard.
+- A block is exactly one of `text`, `figure`, `example`, `code` or `check`.
+
+**Validator** (`scripts/validate-reading.ts`) fails on:
+- schema errors;
+- ids that aren't kebab-case or are duplicated;
+- an unknown objective or source;
+- an objective no section names;
+- a source URL that isn't `https://`;
+- inline markup other than code and bold, including unclosed markers;
+- no `example` block;
+- fewer than two `check` blocks;
+- no `figure`;
+- a figure with no alt text, or one whose storyboard or scene doesn't exist;
+- `terms` present for an expert learner, or missing for a novice (`prior: "none"`);
+- a total length outside 600–1,800 words, or a section over 350.
+
+## The page
+
+Written by `scripts/reading.ts <reading.json> [out.html]` (default: `reading.html` beside the input).
+
+- **Shared shell with the quiz:**
+  - the same CSS tokens (light and dark), system fonts and a hashed-inline CSP;
+  - the same escaping: all text goes in as text, and only the two inline marks become `<code>` and `<strong>`;
+  - the quiz's shell moves into one shared module rather than being copied.
+- **Figures:** `reading.ts` renders each scene's last frame as a PNG with Remotion's still render (as `stills.ts` already does), then embeds it as a `data:` URI. The CSP adds `img-src data:` and nothing else. This is the costly step, a few seconds per figure, so renders are cached by storyboard and scene.
+- **Checks and self-explanation answers** use `<details>`/`<summary>` ("Show answer"), so they work with the keyboard and screen readers and need no script. The page needs **no JavaScript at all**.
+- **Structure:**
+  - `h1` title, then `h2` per section, one main landmark.
+  - Figures are `<figure>` with `<figcaption>` and `alt`.
+  - Code blocks are `<pre><code>`, scrollable, never wrapped mid-token.
+- **Print:** `@media print` drops the colours to black on white, opens every `<details>`, and prints each source's URL after its title.
+- **Reading time** is shown in the header as "About N minutes".
+
+## Testing strategy
+
+- **Validator (`node --test`):** one failing fixture per check listed above, plus a valid fixture. A test that the committed example validates.
+- **Page:**
+  - no `<script>` at all;
+  - no outside requests (`src`/`href` only `data:` images and the source links);
+  - escaping of `<` in text;
+  - `**`/`` ` `` turn into only `<strong>`/`<code>`;
+  - every `<img>` has a non-empty `alt`;
+  - the reading time equals words ÷ 238, rounded up.
+- **By hand (T28d acceptance):** the RAG example's reading from `file://`: keyboard through the answers, print preview, and a check against rules 1 and 7, which are judged.
+
+## Open questions
+
+1. ~~**Markdown instead of JSON.**~~ **Resolved 2026-12-03:** JSON, approved by the user. Markdown is easier to write and reads well on GitHub. But turning it into a page needs a parser, which is a new dependency or a homemade subset, and it hides structure the validator needs: which paragraph cites what, where the checks are. JSON is recommended; say if you'd rather have Markdown.
+2. **Figure rendering cost.** A still render per figure adds seconds and needs Remotion's headless browser. The alternative is reusing frames already rendered by the render review loop (ADR 0006) when they exist. Decide in T28d.
+3. **Length defaults.** 600–1,800 words and 350 per section are starting points. Adjust after the first module review (T28f).

@@ -23,7 +23,7 @@ The specs follow the same zoom-lens order as the courses do (Reigeluth & Stein, 
   |---|---|---|
   | Item | Video | [SPEC.md](../SPEC.md) (done, the MVP) |
   | Item | Quiz | [specs/quiz.md](quiz.md) (approved 2026-12-03) |
-  | Item | Reading | `specs/reading.md` |
+  | Item | Reading | [specs/reading.md](reading.md) (approved 2026-12-03) |
   | Module | Module | this file, "Module" section, expanded when its tasks start |
   | Course | Course | this file, "Course" section, expanded when its tasks start |
   | Specialization | Specialization | this file, "Specialization" section; not built this phase |
@@ -97,7 +97,7 @@ Each rule cites the row above it comes from. Defaults without a source are marke
 5. APPROVAL       Claude shows outline.md (modules, items, objectives, sources); learner approves or asks for changes, loop to 4
 6. MODULE         for each item, in order:
                     video   → the existing pipeline, given the module's overview and the item's objectives
-                    reading → reading.md from the item's lesson block
+                    reading → reading.json → validate → reading.html (reading.md)
                     quiz    → quiz.json → validate → quiz.html
 7. NEXT MODULE    only when the learner asks; one module per run
 ```
@@ -111,7 +111,7 @@ vla-out/<course-slug>/
   learner.json           intake answers and pre-quiz placement
   01-<module-slug>/
     01-<item-slug>/      storyboard.json, video.mp4, video.srt, sources.md (unchanged pipeline)
-    02-<item-slug>/      reading.md
+    02-<item-slug>/      reading.json, reading.html
     05-quiz/             quiz.json, quiz.html
 ```
 
@@ -154,7 +154,7 @@ vla-out/<course-slug>/
 - Accessibility: native form controls with labels, keyboard only works, results announced to screen readers, and colour never the only signal (WCAG 2.2 SC 1.4.1, already in SPEC).
 - **Known limit:** the answer key is in the page source. That's fine for self-study and not suitable for graded exams.
 
-`reading.md` is Markdown with the item's sources listed at the end, the same format as `sources.md`.
+`reading.json`: see [reading.md](reading.md). Prose as data with figures taken from the module's storyboards, turned into one offline `reading.html` that shares the quiz page's shell.
 
 ## Testing strategy
 
@@ -182,7 +182,7 @@ vla-out/<course-slug>/
 1. **Progress across sessions.** The quiz page can't report a score back to Claude without a server. For now the learner can paste their score into chat. [quiz.md](quiz.md) adds a **Copy results** button that copies a plain-text summary for pasting. Cross-session tracking beyond that is still open.
 2. **Specializations.** A list of courses with prerequisites. Left out until one course works.
 3. **Reusing the overview picture.** Rule 2 would be clearest if a deep-dive video could reuse the overview video's drawing (`drawing.from` across storyboards). That's a schema change; undecided.
-4. **Reading format.** Markdown is simplest. An HTML page could embed diagrams from the videos. Undecided.
+4. **Reading format.** **Resolved 2026-12-03** in [reading.md](reading.md): `reading.json` → an offline HTML page with figures from the module's videos.
 5. **Length of a module.** No source here sets one. The default is 3–6 items and at most about 30 minutes of video per module; adjust after the first human review.
 6. **Coursera's own guidance.** The user's model is Coursera's course → module → item structure. We follow it in shape, but every rule above cites research, not a platform.
 

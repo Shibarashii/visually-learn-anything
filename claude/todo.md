@@ -661,7 +661,8 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
 
 ### Reading
 
-- [ ] **T28c: Reading micro spec**
+- [x] **T28c: Reading micro spec**
+  - Done 2026-12-03: [specs/reading.md](specs/reading.md), approved with JSON as the format. Proposes `reading.json` → a script-free offline `reading.html` sharing the quiz shell, figures from the module's storyboards.
   - Description: `claude/specs/reading.md`: what a reading holds (worked example, definitions, look-up details), format, length, citations, and how it differs from the video.
   - Acceptance: the user approves it.
   - Size: S · Depends on: nothing
