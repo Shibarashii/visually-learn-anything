@@ -138,7 +138,7 @@ Only `#8ab4f8` is new. It's used outside videos (README dark mode), so it only n
 
 ### GitHub (outside the videos)
 
-- **README header:** `brand/lockup` above the one-line description. Use `<picture>` with `prefers-color-scheme` so dark mode gets `brand/lockup-dark`.
+- **README header:** `brand/lockup` above the one-line description. Two `<img>` tags, `lockup.svg#gh-light-mode-only` and `lockup-dark.svg#gh-dark-mode-only`, so the lockup follows GitHub's own theme. *(Changed 2026-12-03: `<picture>` with `prefers-color-scheme` followed the browser's mode instead, so the ink "Learn Anything" vanished when GitHub's theme and the browser's mode differed. Other Markdown viewers show both images.)*
 - **Social preview:** 1280×640, with the owl at 200 px, the wordmark and the description, kept inside the central 1200×560.
 
 ## Checks against the project's rules
@@ -206,7 +206,7 @@ They're in order, with what each needs approved first. None adds a dependency: G
 4. **T25d: Outro bookend.** 90 frames after the last scene, with the same time shifts as T25c for the total length.
 5. **T25e: Repo assets.**
    - Export `owl.svg`, `owl-dark.svg`, `lockup.svg`, `lockup-dark.svg` and `social-preview.png` from the Figma brand kit and the GitHub page.
-   - Use them in the README header via `<picture>`.
+   - Use them in the README header via the `#gh-light-mode-only` / `#gh-dark-mode-only` pair.
    - *Approval:* the folder (suggest `docs/brand/`). Uploading the social preview in GitHub settings is the user's step, since it publishes.
 6. **T25f: Record the decision.**
    - Update SPEC → Look with an "Owl mark and bookends" paragraph that links here.
