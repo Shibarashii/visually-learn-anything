@@ -24,6 +24,12 @@ test("a label straddling another part's edge is flagged", () => {
   assert.deepEqual(flags[0].ids, ["hint", "phone"]);
 });
 
+test("a label touching a part's edge, its own included, is flagged (its pill would cover the border)", () => {
+  const flags = lintFrames([frame("s-1-end", box("text", "rule", 400, 350, 250, 80), box("label", "rule", 400, 290, 300, 62))]);
+  assert.deepEqual(rules(flags), ["label-on-part"]);
+  assert.deepEqual(lintFrames([frame("s-1-end", box("text", "rule", 400, 350, 250, 80), box("label", "rule", 400, 280, 300, 62))]), []);
+});
+
 test("a label inside another part (a container), or on its own part, is not flagged", () => {
   const flags = lintFrames([frame("s-1-end",
     box("part", "phone", 400, 300, 300, 500), box("label", "hint", 450, 350, 200, 60),
@@ -34,7 +40,7 @@ test("a label inside another part (a container), or on its own part, is not flag
 test("a halo that reaches into a neighbouring part or label is flagged", () => {
   const flags = lintFrames([frame("s-2-end",
     box("part", "a", 400, 400, 200, 100), box("halo", "a", 380, 380, 240, 140),
-    box("part", "b", 610, 400, 200, 100), box("label", "c", 300, 500, 120, 60))]);
+    box("part", "b", 610, 400, 200, 100), box("label", "c", 270, 510, 120, 60))]);
   assert.deepEqual(rules(flags), ["halo-crowds", "halo-crowds"]);
   assert.deepEqual(flags.map((f) => f.ids), [["a", "b"], ["a", "c"]]);
 });

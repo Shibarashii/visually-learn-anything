@@ -4,7 +4,7 @@
 // Usage: node scripts/lint.ts <storyboard.json> <frames-dir>   (the folder stills.ts wrote) → exit 1 with flags
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { SAFE_AREA, boxGap as gap, crosses } from "../renderer/src/layout.ts";
+import { LABEL_CLEAR, SAFE_AREA, boxGap as gap, crosses } from "../renderer/src/layout.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 import type { GeoBox } from "../renderer/src/geometry.tsx";
@@ -58,8 +58,9 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
         if (part.id !== label.id && onLine(label, part)) flag("label-on-part", [label.id, part.id], `label "${label.id}" runs across the edge of part "${part.id}"`);
         continue;
       }
-      if (part.id !== label.id && overlap(label, part) && !contains(part, label)) {
-        flag("label-on-part", [label.id, part.id], `label "${label.id}" runs across the edge of part "${part.id}"`);
+      // Any part, its own too: a pill touching a border hides it (the same air placement keeps, LABEL_CLEAR).
+      if (gap(label, part) < LABEL_CLEAR && !contains(part, label) && !(part.id === label.id && centreIn(label, part))) { // centred on its own: text-overflow
+        flag("label-on-part", [label.id, part.id], `label "${label.id}" runs across or touches the edge of part "${part.id}"`);
       }
     }
   }

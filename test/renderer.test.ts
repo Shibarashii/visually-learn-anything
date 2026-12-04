@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { drawingBox, fitDrawing, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, SHRINK, addPoses, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -630,6 +630,9 @@ test("placeLabels (ADR 0010): a clear hint is kept, a blocked one moves to the n
   const box = { x: 500, y: 400, width: 100, height: 100 };
   const part = { id: "a", text: "Pump", box, boxes: [box], segments: [] };
   assert.deepEqual(placeLabels([{ ...part, hint: [550, 300] }], area).at.a, [550, 300], "clear hint kept exactly");
+  // A hint whose pill would touch its own part's edge (64 px high, centred 34 px above the top) moves off it.
+  const touching = placeLabels([{ ...part, hint: [550, 368] }], area).at.a;
+  assert.ok(touching[1] + labelSize("Pump").height / 2 <= 400 - LABEL_CLEAR, `pill clears the part's top edge: ${touching}`);
   // Hint on a neighbour's edge: the nearest clear slot to the hint wins (above the part, where the author aimed).
   const wall = { id: "w", boxes: [{ x: 560, y: 280, width: 300, height: 40 }], segments: [] };
   const moved = placeLabels([{ ...part, hint: [550, 300] }, wall], area);

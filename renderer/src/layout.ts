@@ -419,6 +419,8 @@ export const LABEL_FONT = 40;
 export const labelScale = (partScale = 1) => Math.min(1, Math.max(0.7, partScale));
 export const labelSize = (text: string, scale = 1) => ({ width: (textWidth(text, LABEL_FONT) + 32) * scale, height: (Math.round(LABEL_FONT * 1.3) + 12) * scale });
 const LABEL_GAP = 12;
+// px of air a label keeps from every part's edge, its own included: the pill's fill would otherwise cover a border.
+export const LABEL_CLEAR = 6;
 const EDGE_TOUCH = 4; // px: edges this close only touch, as in lint
 export type Segment = [Point, Point];
 // One labelled (or obstructing) thing at a beat's end, already posed: its shapes' boxes, its lines, its whole box,
@@ -461,8 +463,8 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
     const shares = (b: Box, loose = false) => !!item.box && (holds(b, item.box) || (loose && !!centre && holds(b, centre)));
     const clear = (l: Box, hinted: boolean, loose = false) => holds(area, l) && !taken.some((t) => overlaps(t, l)) && items.every((o) =>
       // Inside another part only when its own part is inside that one too (a token in a box); otherwise it names the wrong part.
-      o.boxes.every((b) => !overlaps(l, b) || (holds(b, l) && (o.id === item.id || shares(b, loose)))) &&
-      (o.pictures ?? []).every((b) => !overlaps(l, b) || (hinted && holds(b, l))) &&
+      o.boxes.every((b) => boxGap(l, b) >= LABEL_CLEAR || (holds(b, l) && (o.id === item.id || shares(b, loose)))) &&
+      (o.pictures ?? []).every((b) => boxGap(l, b) >= LABEL_CLEAR || (hinted && holds(b, l))) &&
       o.segments.every(([p, q]) => !crosses(p, q, l, -EDGE_TOUCH)) &&
       (!o.halo || o.id === item.id || !overlaps(l, o.halo) || holds(o.halo, l)));
     const around = item.box ?? (item.hint && { x: item.hint[0], y: item.hint[1], width: 0, height: 0 });
