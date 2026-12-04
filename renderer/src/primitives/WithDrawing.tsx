@@ -1,7 +1,7 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { SAFE_AREA, drawingBox, fitDrawing } from "../layout.ts";
 import { kit } from "../kit.ts";
-import { continues, drawingOf, settle } from "../motion.ts";
+import { continues, crowdBeats, drawingOf, expandSteps, labelPlan, settle, shownAfter } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 import { Canvas, SchematicNote } from "./Illustration.tsx";
@@ -19,8 +19,15 @@ const thingBox = (name: string) => kit.get(name)?.box;
 // A timeline owns the canvas's bottom band, so a drawing with one keeps the whole canvas.
 const placement = (scenes: Scene[], scene: Scene) => {
   if (scene.primitive === "illustration") return { scale: 1, dx: 0, dy: 0 };
-  const { parts, base, hidden, timeline } = drawingOf(scenes, scene);
-  return fitDrawing((!timeline && drawingBox(parts, base, hidden, thingBox)) || WHOLE, ROOM);
+  const { parts, base, hidden, arrows, timeline } = drawingOf(scenes, scene);
+  if (timeline) return fitDrawing(WHOLE, ROOM);
+  // Fit what this scene ever shows: a reused part it hides from the start, or a part it never shows, takes no room.
+  // Labels count where Canvas actually places them on each beat (same beats, same plan), not where they were drawn.
+  const beats = crowdBeats(parts, expandSteps(scene.beats), hidden);
+  const shown = shownAfter(beats, hidden);
+  const unseen = parts.map((p) => p.id).filter((id) => !beats.some((_, i) => shown(id, i)));
+  const labels = labelPlan(parts, beats, base, hidden, arrows, false).boxes;
+  return fitDrawing(drawingBox(parts, base, unseen, thingBox, labels) || WHOLE, ROOM);
 };
 
 export const WithDrawing: React.FC<{ scenes: Scene[]; scene: Scene; children: React.ReactNode }> = ({ scenes, scene, children }) => {

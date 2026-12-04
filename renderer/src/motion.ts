@@ -1,6 +1,6 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
-import { SAFE_AREA, TIMELINE, arrangeParts, labelScale, placeLabels, shapeSegments, tileBox, type Box, type LabelItem } from "./layout.ts";
+import { SAFE_AREA, TIMELINE, arrangeParts, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem } from "./layout.ts";
 import { FPS, beatAt, beatFrames, beatSeconds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
@@ -222,6 +222,7 @@ export const labelPlan = (
   const centres = Object.fromEntries(parts.map((p) => [p.id, partCentre(p)]));
   const at: Record<string, [number, number]>[] = [];
   const unplaced: { beat: number; id: string }[] = [];
+  const boxes: Box[] = []; // every label as placed at each beat's end, in canvas coordinates (for WithDrawing's fit)
   beats.forEach((beat, i) => {
     const poses = posesAt(beats, i);
     const poseOf = (id: string) => addPoses(base[id], poses[id]);
@@ -254,6 +255,10 @@ export const labelPlan = (
       if (a && b) items.push({ id: `${from}>${to}`, boxes: [], segments: [[{ x: a.x + a.width / 2, y: a.y + a.height / 2 }, { x: b.x + b.width / 2, y: b.y + b.height / 2 }]] });
     }
     const placedNow = placeLabels(items, area);
+    for (const it of items) {
+      const c = placedNow.at[it.id];
+      if (c && it.text) { const { width, height } = labelSize(it.text, it.scale); boxes.push({ x: c[0] - width / 2, y: c[1] - height / 2, width, height }); }
+    }
     // Back into drawn coordinates (undo the pose), so the label follows the part's move and scale.
     const drawn: Record<string, [number, number]> = { ...at[i - 1] };
     for (const [id, [x, y]] of Object.entries(placedNow.at)) {
@@ -267,7 +272,7 @@ export const labelPlan = (
     at.push(drawn);
     unplaced.push(...placedNow.unplaced.map((id) => ({ beat: i, id })));
   });
-  return { at, unplaced };
+  return { at, unplaced, boxes };
 };
 
 // ADR 0011. Whether a narration names a part: one of the significant words of its label or id appears in it, with

@@ -4,7 +4,7 @@
 // Usage: node scripts/lint.ts <storyboard.json> <frames-dir>   (the folder stills.ts wrote) → exit 1 with flags
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { LABEL_CLEAR, SAFE_AREA, boxGap as gap, crosses } from "../renderer/src/layout.ts";
+import { LABEL_CLEAR, SAFE_AREA, boxGap as gap, crosses, labelSize } from "../renderer/src/layout.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 import type { GeoBox } from "../renderer/src/geometry.tsx";
@@ -52,6 +52,8 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
   // A measured line or polyline is judged by its segments, not its box, as placement does (ADR 0010).
   const onLine = (label: Rect, s: GeoBox) =>
     s.points!.slice(1).some((q, i) => crosses({ x: s.points![i][0], y: s.points![i][1] }, { x: q[0], y: q[1] }, label, -TOUCH));
+  // The air scales with the label: one shrunk on a crowded beat, or under a prompt's text band, needs less.
+  const clearOf = (label: Rect) => LABEL_CLEAR * Math.min(1, label.height / labelSize("x").height);
   for (const label of labels) {
     for (const part of [...parts, ...strokes]) {
       if (part.points?.length && part.kind === "stroke") {
@@ -59,7 +61,7 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
         continue;
       }
       // Any part, its own too: a pill touching a border hides it (the same air placement keeps, LABEL_CLEAR).
-      if (gap(label, part) < LABEL_CLEAR && !contains(part, label) && !(part.id === label.id && centreIn(label, part))) { // centred on its own: text-overflow
+      if (gap(label, part) < clearOf(label) && !contains(part, label) && !(part.id === label.id && centreIn(label, part))) { // centred on its own: text-overflow
         flag("label-on-part", [label.id, part.id], `label "${label.id}" runs across or touches the edge of part "${part.id}"`);
       }
     }

@@ -771,13 +771,15 @@ test("schematic: an illustration's sketch flag carries into scenes that reuse it
 test("a reused drawing fits its own box under the text band, not the whole canvas (T29)", () => {
   const room = { x: 160, y: 350, width: 1600, height: 625 };
   const icon = (x: number, y: number) => [{ shape: "icon" as const, name: "lightning", x, y, size: 200 }];
-  const parts = [{ id: "a", label: "A", labelAt: [100, 240] as [number, number], shapes: icon(0, 0) }, { id: "b", shapes: icon(400, 0) }, { id: "gone", shapes: icon(1400, 800) }];
+  const parts = [{ id: "a", shapes: icon(0, 0) }, { id: "b", shapes: icon(400, 0) }, { id: "gone", shapes: icon(1400, 800) }];
   // The hidden part and a faded one stay out; a move shifts its part.
   const box = drawingBox(parts, { b: { x: 100, y: 0 } }, ["gone"], () => undefined)!;
   assert.equal(box.x, 0);
   assert.equal(box.width, 700);
   assert.equal(box.y, 0);
-  assert.ok(box.y + box.height > 240 + 20, "the label's line is inside");
+  // Placed labels count where they landed, a free-standing one included.
+  const withLabel = drawingBox(parts, { b: { x: 100, y: 0 } }, ["gone"], () => undefined, [{ x: 50, y: 820, width: 300, height: 60 }])!;
+  assert.equal(withLabel.y + withLabel.height, 880);
   assert.equal(drawingBox(parts, { a: { x: 0, y: 0, opacity: 0 }, b: { x: 0, y: 0, opacity: 0 } }, ["gone"], () => undefined), undefined);
   // A small drawing keeps its own size (never enlarged), centred in the room.
   const small = fitDrawing({ x: 0, y: 0, width: 700, height: 300 }, room);

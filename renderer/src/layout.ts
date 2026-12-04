@@ -521,16 +521,18 @@ export const shapeSegments = (s: Shape): Segment[] => {
 
 // A reused drawing under a text band (prompt, recap, quiz): the box its visible parts and their labels cover, in canvas
 // coordinates, and the scale and offset that fit that box into the room below the band. Fitting the drawing rather
-// than the whole canvas keeps a small drawing large and readable (T29).
-// ponytail: a label without `labelAt` is assumed to sit within a label's height above or below its part; rotation is ignored.
+// than the whole canvas keeps a small drawing large and readable (T29). `labels` are the label boxes as placed
+// (labelPlan's `boxes`), so a label the renderer moves, or a free-standing one, is inside too.
+// ponytail: parts are measured at their start pose, and rotation is ignored.
 type Placed = { x: number; y: number; scale?: number; opacity?: number };
 export const drawingBox = (
-  parts: { id: string; label?: string; labelAt?: [number, number]; shapes: Shape[] }[],
+  parts: { id: string; shapes: Shape[] }[],
   poses: Record<string, Placed | undefined>, hidden: string[], thingBox: (name: string) => [number, number] | undefined,
+  labels: Box[] = [],
 ): Box | undefined => {
   const xs: number[] = [];
   const ys: number[] = [];
-  const labelHeight = LABEL_FONT * 1.6;
+  for (const b of labels) { xs.push(b.x, b.x + b.width); ys.push(b.y, b.y + b.height); }
   for (const part of parts) {
     const pose = poses[part.id];
     if (hidden.includes(part.id) || pose?.opacity === 0) continue;
@@ -547,15 +549,6 @@ export const drawingBox = (
     const [cx, cy, k] = [(x0 + x1) / 2, (y0 + y1) / 2, pose?.scale ?? 1];
     const at = (x: number, y: number) => { xs.push(cx + (x - cx) * k + (pose?.x ?? 0)); ys.push(cy + (y - cy) * k + (pose?.y ?? 0)); };
     at(x0, y0); at(x1, y1);
-    if (part.label) {
-      if (part.labelAt) {
-        const half = textWidth(part.label, LABEL_FONT) / 2;
-        at(part.labelAt[0] - half, part.labelAt[1] - labelHeight / 2); at(part.labelAt[0] + half, part.labelAt[1] + labelHeight / 2);
-      } else {
-        const half = Math.max(0, textWidth(part.label, LABEL_FONT) - (x1 - x0)) / 2;
-        at(x0 - half, y0 - labelHeight); at(x1 + half, y1 + labelHeight);
-      }
-    }
   }
   if (!xs.length) return undefined;
   const [x, y] = [Math.min(...xs), Math.min(...ys)];
