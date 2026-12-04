@@ -1,6 +1,6 @@
 # Teaching critic
 
-Two briefs for a fresh subagent (curriculum rule 14). The video critic (`skills/visually-learn/references/critic.md`) judges frames; this one judges whether the course teaches. It reads text only, so it costs a fraction of a frame review. Leave the model as the session's.
+Three briefs for a fresh subagent (curriculum rules 14 and 15): the outline review, the module review, and the source check that follows it. The video critic (`skills/visually-learn/references/critic.md`) judges frames; this one judges whether the course teaches. It reads text only, so it costs a fraction of a frame review. Leave the model as the session's.
 
 Item-writing flaws that code can see (option length, "all of the above", "always" and "never", negative stems) are `validate-quiz.ts` checks: rules catch them more reliably than a model does (Moore et al. 2023). Run the validators first; the critic judges only what code can't.
 
@@ -49,8 +49,27 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 >   "issues": [{ "file": "05-quiz/quiz.json", "where": "question ttl-loop", "check": 2, "problem": "…", "fix": "…" }] }
 > ```
 
+## Source check
+
+**When:** step 6d, after you've applied the module review's fixes (curriculum rule 15). A reviewer's proposed text is a model's claim too: it gets checked before it ships.
+
+**Give it:** the module's file paths, as for the module review, plus the list of what you changed (file, where, and the new text). Nothing else.
+
+> You are fact-checking one module of a course. Read the files at the paths given and the list of changes. Collect two kinds of claims:
+> - every factual claim in the changed text;
+> - every fact the module states in more than one file (a video's narration, the reading, a quiz option's `why`): the same fact, told twice.
+>
+> For each claim, write one short yes/no question ("Does a 403 response mean the server knows who the client is?"). Answer it from the claim's cited source alone: open the URL in the file's `sources` that the claim cites, and read only what it says. Don't answer from memory, and don't look at the claim's wording while answering. Then compare.
+>
+> A claim fails when its source doesn't support it, says something different, or isn't cited; and when two files state the same fact differently ("your browser asks again" in one, "your laptop asks again" in another). For a gist learner a simplification passes if it isn't wrong. Report only failures. Answer with JSON only:
+> ```json
+> { "has_issues": true,
+>   "issues": [{ "file": "05-quiz/quiz.json", "where": "question status-403, option 1", "claim": "…", "question": "…", "source": "https://…", "finding": "…", "fix": "…" }] }
+> ```
+
 ## Using the answer
 
 - **Fix** each issue in the JSON it names, then validate again. For an outline, also regenerate `outline.md` before showing it.
-- **One round.** A second round only when a fix rewrote a whole item.
+- **A module (rule 15):** fix the module review's issues, run the source check on your changes and fix what it finds, then take a **second look at the changed items only**: `module.ts check`, and the module review's checks on those items. At most two rounds; never loop until a reviewer is happy.
+- **An outline:** one round. A second only when a fix rewrote a whole module.
 - Anything left open goes in the module's `review.md`, under the video issues: the file, the problem, and why it's still open.

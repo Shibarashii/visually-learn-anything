@@ -164,7 +164,13 @@ First run every code check on the module at once (each item's validator, then th
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" check vla-out/<course-slug>/course.json <module-id>
 ```
 
-Then run the **module review**: brief a fresh subagent as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/teaching-critic.md` says, with this module's reading, quiz and video storyboards. Fix what it finds, validate again, and put anything left open in the videos' `review.md`. Then build the pages (the reading after its videos are final: scene figures are taken from them):
+Then the review loop (curriculum rule 15), each pass a fresh subagent briefed as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/teaching-critic.md` says:
+
+1. **Module review**, with this module's reading, quiz and video storyboards. Fix what it finds. Check the facts in any text it proposes before you use it.
+2. **Source check**, with the same files and the list of what you changed. Fix what it finds.
+3. **Second look**, at the changed items only: `module.ts check`, then the module review's checks on those items. At most two rounds in all. Put anything still open in the videos' `review.md`, with why.
+
+The learner's own pass in step 7 is the last stage of this loop: the module isn't done until they've taken it. Then build the pages (the reading after its videos are final: scene figures are taken from them):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/reading.ts" <item-folder>/reading.json
@@ -188,7 +194,7 @@ Give the learner:
 - the sources, and anything left out because the sources didn't support it;
 - every open issue from each video's `review.md`. Never hide one.
 
-Ask them to take the quiz and paste the result (the page's **Copy results** button) into the chat. **Stop here.** Build the next module only when they ask for it; use a quiz result below 80% on an objective to point them back to its `revisit` items first.
+Ask them to watch, read, take the quiz and paste the result (the page's **Copy results** button) into the chat, plus anything that confused them. This is the learner tryout (curriculum rule 15): fix what it shows before calling the module done. **Stop here.** Build the next module only when they ask for it; use a quiz result below 80% on an objective to point them back to its `revisit` items first.
 
 ## 8. The final quiz
 
