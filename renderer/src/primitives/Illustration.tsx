@@ -189,8 +189,9 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 // (representational animation, Höffler & Leutner 2007).
 // `base` is where reused parts start and `hidden` which of them start hidden: an earlier scene's drawing as it
 // ended (drawingOf in motion.ts).
-export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[]; arrows?: [string, string][]; timeline?: string[]; mark?: number }> = (
-  { parts, beats: written, base = {}, hidden = [], arrows = [], timeline, mark = 0 },
+// `still`: the drawing is already on screen from the scene before (T31), so it doesn't fade in again.
+export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<string, Pose>; hidden?: string[]; arrows?: [string, string][]; timeline?: string[]; mark?: number; still?: boolean }> = (
+  { parts, beats: written, base = {}, hidden = [], arrows = [], timeline, mark = 0, still = false },
 ) => {
   // Out-of-focus parts shrink on crowded beats (ADR 0011), as moves, so labels and arrows follow.
   const beats = useMemo(() => crowdBeats(parts, expandSteps(written), hidden), [parts, written, hidden]);
@@ -232,7 +233,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   };
 
   return (
-    <AbsoluteFill style={enter(frame)}>
+    <AbsoluteFill style={still ? undefined : enter(frame)}>
       <svg
         style={{ position: "absolute", left: SAFE_AREA.x, top: SAFE_AREA.y, overflow: "visible" }}
         width={SAFE_AREA.width}

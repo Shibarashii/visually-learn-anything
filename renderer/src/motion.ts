@@ -185,6 +185,15 @@ export const drawingOf = (scenes: Scene[], scene: Scene): Drawn => {
   };
 };
 
+// The scene before, when it already showed this scene's drawing: the illustration it reuses, or another scene reusing it
+// (T31). The drawing then carries over on screen instead of fading in again.
+export const continues = (scenes: Scene[], scene: Scene) => {
+  const from = "drawing" in scene ? scene.drawing?.from : undefined;
+  const before = scenes[scenes.findIndex((s) => s.id === scene.id) - 1];
+  if (!from || !before) return undefined;
+  return before.id === from || ("drawing" in before && before.drawing?.from === from) ? before : undefined;
+};
+
 // Recap points appear with the beats that say them (temporal contiguity): spread evenly over the beats, so point i
 // lands on beat ⌊i × beats / points⌋, and points that share a beat come in one after another.
 const RECAP_STAGGER = 12; // frames between points on the same beat

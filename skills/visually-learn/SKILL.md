@@ -70,6 +70,7 @@ Write `vla-out/<slug>/storyboard.json`.
 - Real values first, then name the idea.
 - Work the first step slowly and in full. Then let the rest run in one beat's `steps`, one step at a time; never jump to the end. Show the working once for each new kind of result (the first negative, the first zero).
 - Never leave the picture: hook, prompts, recap and quiz get a `drawing` (`from` an earlier illustration), not a text screen.
+- Draw what the question is about. If a prompt or quiz asks about something the reused drawing lacks (a lost packet, a friend's phone), add it as the scene's own `drawing.parts` and `show` it on the beat that names it; `hide` a reused part that would give the answer away. Put the scene straight after the illustration it reuses when you can: the picture then stays on screen instead of fading in again.
 - A label that stays on screen must stay true as the picture changes. A result from a step you never show gets named as such ("learned weights").
 - A part laid over a reused part hides it, so draw the hidden part again on top. A highlight only shows on a labelled or uncoloured part.
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, SHRINK, addPoses, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, SHRINK, addPoses, continues, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -788,4 +788,17 @@ test("a reused drawing fits its own box under the text band, not the whole canva
   assert.equal(whole.scale, 625 / 880);
   const top = whole.dy + 100 * whole.scale;
   assert.ok(top >= room.y - 1e-9 && top + 880 * whole.scale <= room.y + room.height + 1e-9);
+});
+
+test("a reused drawing carries over from the scene before only when that scene showed it (T31)", () => {
+  const beats = [{ narration: "x", seconds: 1 }];
+  const pic = (id: string) => ({ id, role: "explanation", primitive: "illustration", beats, parts: [{ id: `${id}-p`, label: "P", shapes: [] }] });
+  const ask = (id: string, from: string) => ({ id, role: "application", primitive: "prompt", question: "Q?", beats, drawing: { from } });
+  const scenes = [pic("a"), ask("p1", "a"), pic("b"), ask("p2", "a"), ask("p3", "a"), ask("p4", "b")] as any[];
+  const after = (id: string) => continues(scenes, scenes.find((s) => s.id === id))?.id;
+  assert.equal(after("p1"), "a", "straight after its illustration");
+  assert.equal(after("p2"), undefined, "another picture came between");
+  assert.equal(after("p3"), "p2", "the scene before reused the same drawing");
+  assert.equal(after("p4"), undefined, "the scene before reused a different one");
+  assert.equal(after("a"), undefined, "an illustration always enters");
 });
