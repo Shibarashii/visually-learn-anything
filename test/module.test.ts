@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { Course } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkFinal, checkLookBack, courseHtml, finalStart, indexHtml, starts } from "../scripts/module.ts";
+import { checkFinal, checkLookBack, checkModule, courseHtml, finalStart, indexHtml, starts } from "../scripts/module.ts";
 
 const course = () => Course.parse({
   title: "How the internet works",
@@ -112,4 +115,22 @@ test("outline.md shows each module's items, placement, time and narration cost",
   assert.match(md, /\| 1 \| Video \(overview\) \| One web request \| Describe the steps of loading a page \|/);
   assert.match(md, /- 6 videos\. Narrated, they send about 12,000 characters/);
   assert.match(md, /## Then: the final quiz/);
+});
+
+test("check runs each item's own validator, prefixed with its folder, and reports items not started", () => {
+  const c = course();
+  const root = mkdtempSync(join(tmpdir(), "vla-module-"));
+  try {
+    // Every start except the reading: fresh starts fail their validators (no scenes, no questions).
+    for (const { path, file } of starts(c, c.modules[0]).filter((s) => !s.path.includes("reading"))) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), JSON.stringify(file));
+    }
+    const { errors } = checkModule(root, c, c.modules[0]);
+    assert.ok(errors.some((e) => e.startsWith("01-overview/storyboard.json: ")), errors.join("\n"));
+    assert.ok(errors.some((e) => e === "03-dns-reading/reading.json: not started (module.ts init)"));
+    assert.ok(errors.some((e) => e.startsWith("04-quiz/quiz.json: [")), "the quiz's own validator ran");
+  } finally {
+    rmSync(root, { recursive: true });
+  }
 });

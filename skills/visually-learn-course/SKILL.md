@@ -158,7 +158,13 @@ The validator also rejects cues that give answers away: a right option much long
 
 ### 6d. Teaching review, then the pages
 
-Run the **module review**: brief a fresh subagent as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/teaching-critic.md` says, with this module's reading, quiz and video storyboards. Fix what it finds, validate again, and put anything left open in the videos' `review.md`. Then build the pages (the reading after its videos are final: scene figures are taken from them):
+First run every code check on the module at once (each item's validator, then the quiz's look-back rules), and fix until it prints `OK`:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" check vla-out/<course-slug>/course.json <module-id>
+```
+
+Then run the **module review**: brief a fresh subagent as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/teaching-critic.md` says, with this module's reading, quiz and video storyboards. Fix what it finds, validate again, and put anything left open in the videos' `review.md`. Then build the pages (the reading after its videos are final: scene figures are taken from them):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/reading.ts" <item-folder>/reading.json

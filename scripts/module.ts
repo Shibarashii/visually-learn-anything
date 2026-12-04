@@ -1,6 +1,7 @@
 // A module run's bookkeeping (claude/specs/curriculum.md, "Module" and "Course").
 //   node scripts/module.ts init <course.json> <module-id>    → item folders, each with its file started from the outline
 //   node scripts/module.ts index <course.json> <module-id>   → the module's index.html once every item is built, and the course page
+//   node scripts/module.ts check <course.json> <module-id>   → every validator on the module's files, in item order
 //   node scripts/module.ts init|index <course.json> final    → the course's cumulative final quiz, NN-final/quiz.json
 // Paths are relative to the folder holding course.json: <NN-module-id>/<NN-item-id>/.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,6 +12,9 @@ import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import { escapeHtml as esc, page, readJson } from "./page.ts";
 import { check } from "./validate-course.ts";
+import { check as checkQuiz } from "./validate-quiz.ts";
+import { check as checkReading } from "./validate-reading.ts";
+import { check as checkStoryboard } from "./validate.ts";
 
 const nn = (i: number) => String(i + 1).padStart(2, "0");
 export const moduleFolder = (course: Course, m: Module) => `${nn(course.modules.indexOf(m))}-${m.id}`;
@@ -142,6 +146,27 @@ const writeCoursePage = (root: string, course: Course) => {
   console.log(`Wrote ${join(root, "index.html")}`);
 };
 
+// One module's code checks in one pass (the teaching review then judges what code can't): each item's own validator,
+// prefixed with its folder, then the quiz's look-back rules. Notes are the storyboard validator's warnings.
+export const checkModule = (root: string, course: Course, m: Module) => {
+  const errors: string[] = [];
+  const notes: string[] = [];
+  const dir = join(root, moduleFolder(course, m));
+  for (const item of m.items) {
+    const at = `${itemFolder(m, item)}/${FILE[item.kind]}`;
+    const file = join(dir, at);
+    if (!existsSync(file)) { errors.push(`${at}: not started (module.ts init)`); continue; }
+    let data: unknown;
+    try { data = JSON.parse(readFileSync(file, "utf8")); } catch (e) { errors.push(`${at}: ${(e as Error).message}`); continue; }
+    const found = item.kind === "video" ? checkStoryboard(data, dirname(file))
+      : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : checkQuiz(data), notes: [] };
+    errors.push(...found.errors.map((e) => `${at}: ${e}`));
+    notes.push(...found.notes.map((n) => `${at}: ${n}`));
+    if (item.kind === "quiz" && !found.errors.length) errors.push(...checkLookBack(course, m, Quiz.parse(data)).map((e) => `${at}: ${e}`));
+  }
+  return { errors, notes };
+};
+
 const fail = (errors: string[]) => {
   if (!errors.length) return;
   console.error(errors.join("\n"));
@@ -150,8 +175,8 @@ const fail = (errors: string[]) => {
 
 if (import.meta.main) {
   const [command, path, moduleId] = process.argv.slice(2);
-  const usage = "Usage: node scripts/module.ts init|index <path/to/course.json> <module-id|final>";
-  const input = readJson(command === "init" || command === "index" ? path : undefined, usage);
+  const usage = "Usage: node scripts/module.ts init|index|check <path/to/course.json> <module-id|final>";
+  const input = readJson(["init", "index", "check"].includes(command) ? path : undefined, usage);
   fail(check(input));
   const course = input as Course;
   const root = dirname(path!);
@@ -174,7 +199,12 @@ if (import.meta.main) {
   } else {
     const m = course.modules.find((x) => x.id === moduleId);
     if (!m) fail([`No module "${moduleId}" in ${path}. ${usage}`]);
-    if (command === "init") for (const { path: rel, file } of starts(course, m!)) write(rel, file);
+    if (command === "check") {
+      const { errors, notes } = checkModule(root, course, m!);
+      if (notes.length) console.error(notes.join("\n"));
+      fail(errors);
+      console.log(`OK: module "${m!.id}", ${m!.items.length} items. Next: the teaching review (teaching-critic.md).`);
+    } else if (command === "init") for (const { path: rel, file } of starts(course, m!)) write(rel, file);
     else {
       const dir = join(root, moduleFolder(course, m!));
       const missing = m!.items.map((item) => join(dir, itemFolder(m!, item), PAGE[item.kind])).filter((f) => !existsSync(f));
