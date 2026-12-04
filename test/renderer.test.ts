@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { drawingBox, fitDrawing, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, SHRINK, addPoses, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -763,4 +763,26 @@ test("schematic: an illustration's sketch flag carries into scenes that reuse it
   const recap = { id: "r", role: "integration", primitive: "recap", points: ["p"], drawing: { from: "d" }, beats: [{ narration: "z" }] } as const;
   assert.equal(drawingOf([drawn] as any, drawn as any).schematic, true);
   assert.equal(drawingOf([drawn, recap] as any, recap as any).schematic, true);
+});
+
+test("a reused drawing fits its own box under the text band, not the whole canvas (T29)", () => {
+  const room = { x: 160, y: 350, width: 1600, height: 625 };
+  const icon = (x: number, y: number) => [{ shape: "icon" as const, name: "lightning", x, y, size: 200 }];
+  const parts = [{ id: "a", label: "A", labelAt: [100, 240] as [number, number], shapes: icon(0, 0) }, { id: "b", shapes: icon(400, 0) }, { id: "gone", shapes: icon(1400, 800) }];
+  // The hidden part and a faded one stay out; a move shifts its part.
+  const box = drawingBox(parts, { b: { x: 100, y: 0 } }, ["gone"], () => undefined)!;
+  assert.equal(box.x, 0);
+  assert.equal(box.width, 700);
+  assert.equal(box.y, 0);
+  assert.ok(box.y + box.height > 240 + 20, "the label's line is inside");
+  assert.equal(drawingBox(parts, { a: { x: 0, y: 0, opacity: 0 }, b: { x: 0, y: 0, opacity: 0 } }, ["gone"], () => undefined), undefined);
+  // A small drawing keeps its own size (never enlarged), centred in the room.
+  const small = fitDrawing({ x: 0, y: 0, width: 700, height: 300 }, room);
+  assert.equal(small.scale, 1);
+  assert.equal(small.dx + 160 + 350, 160 + 1600 / 2);
+  // A drawing that fills the canvas shrinks exactly as much as the room needs, and its box lands inside the room.
+  const whole = fitDrawing({ x: 0, y: 0, width: 1600, height: 880 }, room);
+  assert.equal(whole.scale, 625 / 880);
+  const top = whole.dy + 100 * whole.scale;
+  assert.ok(top >= room.y - 1e-9 && top + 880 * whole.scale <= room.y + room.height + 1e-9);
 });

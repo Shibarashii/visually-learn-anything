@@ -516,3 +516,54 @@ export const shapeSegments = (s: Shape): Segment[] => {
     : [];
   return pts.slice(1).map((q, i): Segment => [pts[i], q]);
 };
+
+// A reused drawing under a text band (prompt, recap, quiz): the box its visible parts and their labels cover, in canvas
+// coordinates, and the scale and offset that fit that box into the room below the band. Fitting the drawing rather
+// than the whole canvas keeps a small drawing large and readable (T29).
+// ponytail: a label without `labelAt` is assumed to sit within a label's height above or below its part; rotation is ignored.
+type Placed = { x: number; y: number; scale?: number; opacity?: number };
+export const drawingBox = (
+  parts: { id: string; label?: string; labelAt?: [number, number]; shapes: Shape[] }[],
+  poses: Record<string, Placed | undefined>, hidden: string[], thingBox: (name: string) => [number, number] | undefined,
+): Box | undefined => {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const labelHeight = LABEL_FONT * 1.6;
+  for (const part of parts) {
+    const pose = poses[part.id];
+    if (hidden.includes(part.id) || pose?.opacity === 0) continue;
+    const pts: [number, number][] = [];
+    const solid = tileBox(part.shapes, thingBox);
+    if (solid) pts.push([solid.x, solid.y], [solid.x + solid.width, solid.y + solid.height]);
+    for (const s of part.shapes) {
+      if (s.shape === "line") pts.push([s.x1, s.y1], [s.x2, s.y2]);
+      if (s.shape === "polyline") { const n = s.points.split(/[\s,]+/).filter(Boolean).map(Number); for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]); }
+    }
+    if (!pts.length) continue;
+    const [x0, y0] = [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1]))];
+    const [x1, y1] = [Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+    const [cx, cy, k] = [(x0 + x1) / 2, (y0 + y1) / 2, pose?.scale ?? 1];
+    const at = (x: number, y: number) => { xs.push(cx + (x - cx) * k + (pose?.x ?? 0)); ys.push(cy + (y - cy) * k + (pose?.y ?? 0)); };
+    at(x0, y0); at(x1, y1);
+    if (part.label) {
+      if (part.labelAt) {
+        const half = textWidth(part.label, LABEL_FONT) / 2;
+        at(part.labelAt[0] - half, part.labelAt[1] - labelHeight / 2); at(part.labelAt[0] + half, part.labelAt[1] + labelHeight / 2);
+      } else {
+        const half = Math.max(0, textWidth(part.label, LABEL_FONT) - (x1 - x0)) / 2;
+        at(x0 - half, y0 - labelHeight); at(x1 + half, y1 + labelHeight);
+      }
+    }
+  }
+  if (!xs.length) return undefined;
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+};
+
+// The scale and screen offset that fit `content` (canvas coordinates) centred in `room` (screen coordinates), never
+// larger than the drawing's own size.
+export const fitDrawing = (content: Box, room: Box, max = 1) => {
+  const scale = Math.min(room.width / content.width, room.height / content.height, max);
+  const screen = { x: SAFE_AREA.x + content.x, y: SAFE_AREA.y + content.y };
+  return { scale, dx: room.x + (room.width - content.width * scale) / 2 - screen.x * scale, dy: room.y + (room.height - content.height * scale) / 2 - screen.y * scale };
+};
