@@ -1,6 +1,6 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { BOX_BORDER, ICON_GAP, LABEL_PADDING, LINE_HEIGHT, layoutStack } from "../layout.ts";
-import { enter, useHighlight } from "../motion.ts";
+import { enter, useHighlight, CROWD } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 import { boxLook } from "./FlowDiagram.tsx";
@@ -13,7 +13,7 @@ type StackScene = Extract<Scene, { primitive: "stack" }>;
 export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { boxes, fontSize, iconSize } = layoutStack(scene.layers);
-  const { focus, readable } = useHighlight(scene.beats);
+  const { focus, readable } = useHighlight(scene.beats, () => scene.layers.length > CROWD);
   return (
     <AbsoluteFill>
       {scene.layers.map((layer, i) => {

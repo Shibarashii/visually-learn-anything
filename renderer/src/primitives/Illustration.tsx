@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
 import { LABEL_FONT, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
-import { HOME, runAt, crowdBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { HOME, runAt, crowdBeats, dimBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { tokenize } from "../syntax.ts";
@@ -197,7 +197,8 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   // Out-of-focus parts shrink on crowded beats (ADR 0011), as moves, so labels and arrows follow.
   const beats = useMemo(() => crowdBeats(parts, expandSteps(written), hidden, base), [parts, written, hidden, base]);
   const frame = useCurrentFrame();
-  const { focus, readable, since } = useHighlight(beats);
+  const dims = useMemo(() => dimBeats(parts, beats, hidden), [parts, beats, hidden]);
+  const { focus, readable, since } = useHighlight(beats, (i) => dims[i]);
   const { index } = beatAt(beats, frame);
   const [before, after] = [posesAt(beats, index - 1), posesAt(beats, index)];
   const [ranBefore, ranAfter] = [runAt(beats, index - 1), runAt(beats, index)];

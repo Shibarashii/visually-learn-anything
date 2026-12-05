@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { BOX_BORDER, ICON_GAP, LABEL_PADDING, LINE_HEIGHT, PILL_PADDING, arrowHead, flowRoute, layoutFlow, pointAlong, tokenEdge, type Box } from "../layout.ts";
-import { SETTLE_FRAMES, enter, settle, useHighlight } from "../motion.ts";
+import { SETTLE_FRAMES, enter, settle, useHighlight, CROWD } from "../motion.ts";
 import type { Hue, Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 import { Icon } from "./Icon.tsx";
@@ -83,7 +83,7 @@ export const NodeBox: React.FC<{ id: string; box: Box; label: string; icon?: str
 export const FlowDiagram: React.FC<{ scene: FlowScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { boxes, fontSize, iconSize } = layoutFlow(scene.nodes, scene.edges);
-  const { focus, readable, previous, current, since } = useHighlight(scene.beats);
+  const { focus, readable, previous, current, since } = useHighlight(scene.beats, () => scene.nodes.length > CROWD);
   const edge = tokenEdge(previous, current, scene.edges);
   const token = edge && boxes[edge[0]] && boxes[edge[1]] ? pointAlong(flowRoute(boxes, edge[0], edge[1]), settle(since)) : null;
 

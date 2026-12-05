@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, SHRINK, addPoses, continues, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, SHRINK, addPoses, dimBeats, continues, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -854,4 +854,15 @@ test("a reused drawing carries over from the scene before only when that scene s
   assert.equal(after("p3"), "p2", "the scene before reused the same drawing");
   assert.equal(after("p4"), undefined, "the scene before reused a different one");
   assert.equal(after("a"), undefined, "an illustration always enters");
+});
+
+test("dimBeats (T40): a highlight fades the rest only on a busy screen, and a caption never does", () => {
+  const box = (id: string, x: number) => ({ id, label: id, shapes: [{ shape: "rect", x, y: 100, width: 100, height: 80 + x / 10 }] });
+  const caption = { id: "cap", label: "The response", labelAt: [500, 400], shapes: [] };
+  const five = [box("a", 0), box("b", 200), box("c", 400), box("d", 600), box("e", 800)];
+  const beats = [{ narration: "a", highlight: "a" }, { narration: "the response", highlight: "cap" }, { narration: "x" }] as any;
+  assert.deepEqual(dimBeats([...five, caption] as any, beats), [true, false, false], "5 labelled parts: busy; a caption or no highlight dims nothing");
+  assert.deepEqual(dimBeats([...five.slice(0, 4), caption] as any, beats), [false, false, false], "4 labelled parts: the halo is enough");
+  // A part not yet shown doesn't count toward busy.
+  assert.deepEqual(dimBeats([...five, caption] as any, [{ narration: "a", highlight: "a" }, { narration: "e", show: ["e"], highlight: "e" }] as any), [false, true]);
 });

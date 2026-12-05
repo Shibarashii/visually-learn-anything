@@ -17,7 +17,8 @@ export const enter = (frame: number, delay = 0) => {
 
 // Signaling: each beat lights up the one thing its `highlight` names. Returns, per id,
 // focus (1 = lit) and readable (0 = faded because something else is lit), crossfading from the previous beat's state.
-export const useHighlight = (beats: Beat[]) => {
+// `dims(i)` says whether beat i's highlight fades the rest (T40): only on a busy screen, never for a caption.
+export const useHighlight = (beats: Beat[], dims: (index: number) => boolean = () => true) => {
   const frame = useCurrentFrame();
   const { index, startFrame } = beatAt(beats, frame);
   const current = beats[index].highlight;
@@ -32,7 +33,7 @@ export const useHighlight = (beats: Beat[]) => {
     since, // frames into this beat, counting the boundary frame as 1
     focus: (id: string) => blend(previous === id ? 1 : 0, current === id ? 1 : 0),
     readable: (id: string) =>
-      blend(previous === undefined || previous === id ? 1 : 0, current === undefined || current === id ? 1 : 0),
+      blend(previous === undefined || previous === id || (index > 0 && !dims(index - 1)) ? 1 : 0, current === undefined || current === id || !dims(index) ? 1 : 0),
   };
 };
 
@@ -312,6 +313,18 @@ export const namedIn = (part: Pick<Part, "id" | "label">, narration: string) => 
 // width sharing a left or top edge, after the scene's arrangement (`base`). ponytail: a geometric guess, not the author's
 // intent; two same-size boxes that happen to share an edge are grouped too. Add an explicit group if that misfires.
 export const CROWD = 4;
+// T40: whether each beat's highlight fades the rest of an illustration: only when it lights a part with a shape (a caption,
+// a free label, lights just its pill) and more than CROWD solid labelled parts are on screen; on a sparse screen the
+// halo alone finds the focus.
+export const dimBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = []): boolean[] => {
+  const shown = shownAfter(beats, hidden);
+  const thing = (name: string) => kit.get(name)?.box;
+  const solid = parts.filter((p) => p.label && tileBox(p.shapes, thing));
+  return beats.map((beat, i) => {
+    const lit = parts.find((p) => p.id === beat.highlight);
+    return !!lit?.shapes.length && solid.filter((p) => shown(p.id, i)).length > CROWD;
+  });
+};
 export const SHRINK = 0.7;
 const END_REACH = 24; // px: a line end this close to a part's box is on it
 export const crowdBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = [], base: Record<string, Pose> = {}): Beat[] => {

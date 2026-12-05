@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { arrowHead, cycleArc, layoutCycle, pointAlong, tokenEdge } from "../layout.ts";
-import { SETTLE_FRAMES, enter, settle, useHighlight } from "../motion.ts";
+import { SETTLE_FRAMES, enter, settle, useHighlight, CROWD } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 import { NodeBox, TOKEN_RADIUS } from "./FlowDiagram.tsx";
@@ -12,7 +12,7 @@ type CycleScene = Extract<Scene, { primitive: "cycle" }>;
 export const Cycle: React.FC<{ scene: CycleScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const layout = layoutCycle(scene.nodes);
-  const { focus, readable, previous, current, since } = useHighlight(scene.beats);
+  const { focus, readable, previous, current, since } = useHighlight(scene.beats, () => scene.nodes.length > CROWD);
   const ids = layout.ids;
   const arcs = ids.map((_, i) => cycleArc(layout, i));
   const edge = tokenEdge(previous, current, ids.map((id, i) => [id, ids[(i + 1) % ids.length]] as [string, string]));

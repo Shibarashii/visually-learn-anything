@@ -1,5 +1,5 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { enter, useHighlight } from "../motion.ts";
+import { enter, useHighlight, CROWD } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 import { boxLook } from "./FlowDiagram.tsx";
@@ -10,7 +10,7 @@ type CompareScene = Extract<Scene, { primitive: "compare" }>;
 // Two labelled panels side by side; a beat's `highlight` names the panel being discussed.
 export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
-  const { focus, readable } = useHighlight(scene.beats);
+  const { focus, readable } = useHighlight(scene.beats, () => scene.panels.length > CROWD);
   return (
     <AbsoluteFill
       style={{ flexDirection: "row", padding: "100px 160px", gap: 64, ...enter(frame) }}

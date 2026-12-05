@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolateColors, useCurrentFrame } from "remotion";
 import { LINE_HEIGHT, SAFE_AREA, formatValue, layoutChart } from "../layout.ts";
-import { enter, settle, useHighlight } from "../motion.ts";
+import { enter, settle, useHighlight, CROWD } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
@@ -11,7 +11,7 @@ type ChartScene = Extract<Scene, { primitive: "chart" }>;
 export const Chart: React.FC<{ scene: ChartScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { bars, baseline, slot, labelFont } = layoutChart(scene.points);
-  const { focus, readable } = useHighlight(scene.beats);
+  const { focus, readable } = useHighlight(scene.beats, () => scene.points.length > CROWD);
   const grow = (i: number) => settle(frame - i * 3);
   const centre = (i: number) => bars[i].x + bars[i].width / 2;
   const tip = (i: number) => ({ x: centre(i), y: baseline - bars[i].height * grow(i) });
