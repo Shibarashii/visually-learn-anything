@@ -48,11 +48,16 @@ export const place = (course: Course, prequiz: Quiz, answers: Record<string, Ans
   });
 };
 
-// A review module drops its overview item (rule 6); a module placed back in teach keeps what it has.
+// A review module drops its overview item (rule 6), and any lesson left with nothing to teach, its check included.
+// A module placed back in teach keeps what it has.
 export const applyPlacement = (course: Course, placements: Placement[]): Course => ({
   ...course,
   modules: course.modules.map((m, i) => placements[i].placement === "review"
-    ? { ...m, placement: "review", items: m.items.filter((it) => it.kind === "quiz" || it.role !== "epitome") }
+    ? {
+      ...m, placement: "review",
+      lessons: m.lessons.map((l) => ({ ...l, items: l.items.filter((it) => it.kind === "quiz" || it.role !== "epitome") }))
+        .filter((l) => l.items.some((it) => it.kind !== "quiz")),
+    }
     : { ...m, placement: "teach" }),
 });
 

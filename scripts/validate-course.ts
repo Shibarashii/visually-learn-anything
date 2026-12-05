@@ -4,9 +4,11 @@
 import { Course } from "../renderer/src/course.ts";
 import { readJson } from "./page.ts";
 
-const ITEMS = { min: 3, max: 6 }; // defaults (curriculum "Module")
-const OBJECTIVES = { min: 1, max: 3 }; // rule 5
-const MODULES = { min: 3, max: 6 }; // a course of more than one module (curriculum "Course")
+const LESSONS = { min: 2, max: 4 }; // defaults, rule 16 (Coursera: most modules hold 2–3 lessons)
+const LESSON_ITEMS = { min: 1, max: 5 }; // videos and readings per lesson, rule 16
+const LESSON_OBJECTIVES = { min: 1, max: 2 }; // rule 16 (Coursera: a lesson has 1–2 objectives)
+const OBJECTIVES = { min: 2, max: 6 }; // per module, rules 5 and 16
+const MODULES = { min: 2, max: 6 }; // a course of more than one module, rule 16
 const OUTCOMES = { min: 3, max: 5 }; // rule 5, a course
 const MAX_VIDEO_TITLE_WORDS = 9; // the intro card's cap (ADR 0012)
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -34,40 +36,58 @@ export const check = (input: unknown): string[] => {
   const served = new Set<string>();
   for (const m of course.modules) {
     const at = `module "${m.id}"`;
-    unique(m.items.map((i) => i.id), `${at} item `);
-    // A review module has dropped its overview item (rule 6), so it may be one shorter.
-    const min = m.placement === "review" ? ITEMS.min - 1 : ITEMS.min;
-    if (m.items.length < min || m.items.length > ITEMS.max) errors.push(`[size] ${at}: ${m.items.length} items; a ${m.placement} module has ${min}–${ITEMS.max}`);
+    const items = m.lessons.flatMap((l) => l.items);
+    unique(m.lessons.map((l) => l.id), `${at} lesson `);
+    unique([...items.map((i) => i.id), m.quiz.id], `${at} item `);
+    // A review module has dropped its overview (rule 6), so its first lesson may have gone too.
+    const min = m.placement === "review" ? 1 : LESSONS.min;
+    if (m.lessons.length < min || m.lessons.length > LESSONS.max) errors.push(`[size] ${at}: ${m.lessons.length} lessons; a ${m.placement} module has ${min}–${LESSONS.max} (rule 16)`);
     if (m.objectives.length < OBJECTIVES.min || m.objectives.length > OBJECTIVES.max) errors.push(`[size] ${at}: ${m.objectives.length} objectives; a module has ${OBJECTIVES.min}–${OBJECTIVES.max}`);
     for (const o of m.objectives) {
       if (outcomes.has(o.outcome)) served.add(o.outcome);
       else errors.push(`[alignment] ${at} objective "${o.id}": unknown outcome "${o.outcome}"`);
     }
 
-    // Order: epitome first in a teach module, none in a review module, one quiz, last (rules 1, 6, 8).
-    const epitomes = m.items.filter((i) => i.kind !== "quiz" && i.role === "epitome");
-    const first = m.items[0];
+    // Order: the epitome opens a teach module, a review module has none (rules 1, 6).
+    const epitomes = items.filter((i) => i.kind !== "quiz" && i.role === "epitome");
+    const first = items[0];
     if (m.placement === "teach") {
       if (first.kind === "quiz" || first.role !== "epitome") errors.push(`[order] ${at}: a module starts with its epitome, the overview of the whole (rule 1); "${first.id}" isn't one`);
       if (epitomes.length > 1) errors.push(`[order] ${at}: ${epitomes.length} epitome items; a module has one`);
     } else if (epitomes.length) errors.push(`[order] ${at}: a review module has no epitome (rule 6); drop "${epitomes[0].id}"`);
-    const quizzes = m.items.filter((i) => i.kind === "quiz");
-    if (quizzes.length !== 1) errors.push(`[order] ${at}: ${quizzes.length} quiz items; a module ends with exactly one (rule 8)`);
-    else if (m.items.at(-1)!.kind !== "quiz") errors.push(`[order] ${at}: the quiz comes last (rule 8)`);
 
-    // Alignment (rule 4): items teach the module's own objectives, every objective is taught and quizzed.
+    // Lessons (rules 8 and 16): 1–5 videos and readings on 1–2 objectives, closed by a check that names what the
+    // lesson taught and nothing the module hasn't taught yet. The last lesson may leave its check to the module quiz.
     const own = new Set(m.objectives.map((o) => o.id));
-    for (const item of m.items) {
+    const taughtSoFar = new Set<string>();
+    m.lessons.forEach((l, k) => {
+      const lat = `${at} lesson "${l.id}"`;
+      const teaching = l.items.filter((i) => i.kind !== "quiz");
+      const quizzes = l.items.filter((i) => i.kind === "quiz");
+      if (teaching.length < LESSON_ITEMS.min || teaching.length > LESSON_ITEMS.max) errors.push(`[size] ${lat}: ${teaching.length} videos and readings; a lesson has ${LESSON_ITEMS.min}–${LESSON_ITEMS.max} (rule 16)`);
+      const taught = new Set(teaching.flatMap((i) => i.objectives));
+      if (taught.size > LESSON_OBJECTIVES.max) errors.push(`[size] ${lat}: teaches ${taught.size} objectives; a lesson has ${LESSON_OBJECTIVES.min}–${LESSON_OBJECTIVES.max} (rule 16)`);
+      for (const o of taught) taughtSoFar.add(o);
+      const last = k === m.lessons.length - 1;
+      if (quizzes.length > 1) errors.push(`[order] ${lat}: ${quizzes.length} checks; a lesson ends with one (rule 8)`);
+      else if (!quizzes.length && !last) errors.push(`[order] ${lat}: a lesson ends with a check (rule 8); only the last may leave it to the module quiz`);
+      if (quizzes.length && l.items.at(-1)!.kind !== "quiz") errors.push(`[order] ${lat}: the check comes last (rule 8)`);
+      for (const check of quizzes) {
+        for (const o of taught) if (own.has(o) && !check.objectives.includes(o)) errors.push(`[alignment] ${lat}: objective "${o}" isn't on its check "${check.id}"`);
+        for (const o of check.objectives) if (own.has(o) && !taughtSoFar.has(o)) errors.push(`[alignment] ${lat} check "${check.id}": objective "${o}" isn't taught yet`);
+      }
+    });
+
+    // Alignment (rule 4): items teach the module's own objectives, every objective is taught and on the module quiz.
+    for (const item of [...items, m.quiz]) {
       for (const o of item.objectives) if (!own.has(o)) errors.push(`[alignment] ${at} item "${item.id}": objective "${o}" isn't this module's`);
-      if (item.kind === "video" && item.title.trim().split(/\s+/).length > MAX_VIDEO_TITLE_WORDS) {
+      if ("kind" in item && item.kind === "video" && item.title.trim().split(/\s+/).length > MAX_VIDEO_TITLE_WORDS) {
         errors.push(`[title] ${at} item "${item.id}": a video title has at most ${MAX_VIDEO_TITLE_WORDS} words (ADR 0012)`);
       }
     }
-    const taught = new Set(m.items.filter((i) => i.kind !== "quiz").flatMap((i) => i.objectives));
-    const quizzed = new Set(quizzes.flatMap((i) => i.objectives));
     for (const o of own) {
-      if (!taught.has(o)) errors.push(`[alignment] ${at}: objective "${o}" isn't taught by any video or reading`);
-      if (quizzes.length && !quizzed.has(o)) errors.push(`[alignment] ${at}: objective "${o}" isn't checked by the quiz`);
+      if (!taughtSoFar.has(o)) errors.push(`[alignment] ${at}: objective "${o}" isn't taught by any video or reading`);
+      if (!m.quiz.objectives.includes(o)) errors.push(`[alignment] ${at}: objective "${o}" isn't checked by the quiz`);
     }
   }
   for (const o of course.outcomes) if (!served.has(o.id)) errors.push(`[alignment] outcome "${o.id}" has no module objective`);
@@ -95,6 +115,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   const course = input as Course;
-  const videos = course.modules.flatMap((m) => m.items).filter((i) => i.kind === "video").length;
+  const videos = course.modules.flatMap((m) => m.lessons.flatMap((l) => l.items)).filter((i) => i.kind === "video").length;
   console.log(`OK: ${course.modules.length} module${course.modules.length > 1 ? "s" : ""}, ${videos} video${videos === 1 ? "" : "s"}.`);
 }
