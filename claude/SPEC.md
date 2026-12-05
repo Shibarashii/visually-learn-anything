@@ -183,6 +183,7 @@ This makes quality repeatable and the rubric checkable. Claude writing custom TS
 - **One root `package.json` and `package-lock.json`**, exact versions, everything in `dependencies`. Claude Code installs them automatically when the plugin is installed. See [ADR 0002](adr/0002-plugin-runtime-and-dependencies.md).
 - **Node ≥ 22.18.** Scripts and tests are `.ts` files run directly by `node`, with no build step. Tests use the built-in `node:test`. See [ADR 0003](adr/0003-typescript-scripts-without-a-build-step.md).
 - **TTS:** the ElevenLabs API (`ELEVENLABS_API_KEY`, read from the environment or a `.env` file). Model `eleven_v4`, output `wav_24000` (44.1 kHz WAV needs a Pro plan), default voice "George" (`JBFqnCBsd6RMkjVDRZzb`, overridable with `ELEVENLABS_VOICE_ID`). Each beat is sent with its neighbours' narration as `previous_text`/`next_text` for smoother joins.
+- **Free TTS** (added 2026-12-05): Kokoro-82M on the CPU, via `kokoro-js` 1.2.1 (Apache-2.0), with `q8` weights (~90 MB, downloaded once from Hugging Face) and default voice `af_heart` (overridable with `KOKORO_VOICE`). Chosen with `--engine=local` or `VLA_TTS_ENGINE=local`. ElevenLabs stays the default, but `tts.ts` narrates locally when there's no `ELEVENLABS_API_KEY`, and redoes the whole video locally if ElevenLabs reports `quota_exceeded`, so one video never mixes two voices. Output is the same 24 kHz 16-bit WAV, so captions, smoke and the render are unchanged. See [ADR 0015](adr/0015-free-local-tts.md).
 - **Research:** Claude Code's own WebSearch/WebFetch tools. No retrieval infrastructure of our own.
 - **Look** (decided 2026-11-29 at Checkpoint B):
   - **Light theme:** dark text on an off-white background. Dark-on-light text is read more accurately than light-on-dark for both younger and older adults (Piepenbrock et al. 2013, *Ergonomics* 56(7)). Every text colour keeps ≥ 4.5:1 contrast (WCAG 2.2 SC 1.4.3), and arrows and borders keep ≥ 3:1 (SC 1.4.11); `test/renderer.test.ts` checks both.
@@ -235,7 +236,7 @@ claude --plugin-dir .
 
 # pipeline steps (the skill runs these; also runnable by hand)
 node scripts/validate.ts vla-out/rag/storyboard.json
-node scripts/tts.ts vla-out/rag/storyboard.json             # writes vla-out/rag/audio/<hash>.wav and each beat's audio + durationInSeconds
+node scripts/tts.ts vla-out/rag/storyboard.json [--engine=local]  # writes vla-out/rag/audio/<hash>.wav and each beat's audio + durationInSeconds
 node scripts/captions.ts vla-out/rag/storyboard.json        # writes vla-out/rag/video.srt (run after tts)
 node scripts/sources.ts vla-out/rag/storyboard.json         # writes vla-out/rag/sources.md
 npx remotion render Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
@@ -396,7 +397,7 @@ Conventions:
 
 ## Open Questions
 
-1. ~~**TTS provider.**~~ **Resolved 2026-11-29:** ElevenLabs API (`ELEVENLABS_API_KEY`). Local TTS can be added later if cost becomes an issue.
+1. ~~**TTS provider.**~~ **Resolved 2026-11-29:** ElevenLabs API (`ELEVENLABS_API_KEY`). Local TTS was added 2026-12-05 as a free fallback (ADR 0015).
 2. **Remotion license.** Remotion is source-available, not MIT for every use. Companies above a size threshold need a company license. If this becomes a product rather than a personal or open-source tool, check https://www.remotion.dev/docs/license before launch.
 3. **Caption timing.** The MVP assigns each sentence a time window proportional to its character count within the beat's audio. Word-level timing from TTS timestamps is the upgrade if the captions drift noticeably.
 4. **Segmenting in a linear video.** The research supports *learner-paced* segments. An MP4 is system-paced. We approximate with short scenes, chapter markers and "pause here" prompts. A real pause-per-segment player would need a web UI, which is post-MVP.
