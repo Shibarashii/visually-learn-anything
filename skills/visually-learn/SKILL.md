@@ -15,7 +15,7 @@ You write one file, `storyboard.json`. The plugin's scripts check it, narrate it
 ## 0. Preflight (once per session)
 
 ```bash
-test -d "${CLAUDE_PLUGIN_ROOT}/node_modules/remotion" || npm ci --prefix "${CLAUDE_PLUGIN_ROOT}"
+test -d "${CLAUDE_PLUGIN_ROOT}/node_modules/remotion" && test -d "${CLAUDE_PLUGIN_ROOT}/node_modules/kokoro-js" || npm ci --prefix "${CLAUDE_PLUGIN_ROOT}"
 (cd "${CLAUDE_PLUGIN_ROOT}" && npx remotion browser ensure)
 ```
 
@@ -27,7 +27,7 @@ Then check the narration key is set, without printing it:
 test -n "$ELEVENLABS_API_KEY" || grep -qs '^ELEVENLABS_API_KEY=' .env && echo "key found" || echo "no key"
 ```
 
-If there's no key, tell the user narration needs an ElevenLabs API key in `ELEVENLABS_API_KEY` or in a `.env` file in this folder. Carry on with steps 1–5, and stop before step 6. Never ask the user to paste the key into the chat, and never echo it.
+If there's no key, tell the user step 6 will use the free local voice (Kokoro), and that an ElevenLabs API key in `ELEVENLABS_API_KEY` or a `.env` file in this folder gives the better voice. Never ask the user to paste the key into the chat, and never echo it.
 
 ## 1. Learner check
 
@@ -157,7 +157,7 @@ After any change to the storyboard, validate and render its stills again before 
 
 ## 6. Narrate
 
-Tell the user how many characters will be sent to ElevenLabs (the sum of every beat's `narration`), then run:
+With a key, tell the user how many characters will be sent to ElevenLabs (the sum of every beat's `narration`). Without one, say it's the free local voice. Then run:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/tts.ts" vla-out/<slug>/storyboard.json &&
@@ -166,7 +166,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/captions.ts" vla-out/<slug>/storyboard.json 
 node "${CLAUDE_PLUGIN_ROOT}/scripts/sources.ts" vla-out/<slug>/storyboard.json
 ```
 
-- **If `tts.ts` fails** (no credit, bad key, network), stop. Don't run the commands after it: captions and sources need real audio timings. Tell the user the error and that rerunning step 6 resumes, since finished beats are cached.
+- When the ElevenLabs credits run out, `tts.ts` narrates the whole video with the free local voice and says so. Pass that on to the user.
+- **If `tts.ts` fails** (bad key, network), stop. Don't run the commands after it: captions and sources need real audio timings. Tell the user the error and that rerunning step 6 resumes, since finished beats are cached.
 - `tts.ts` writes each beat's audio and exact duration into the storyboard, and caches by content. After an edit, only changed beats (and their neighbours) are sent again.
 - Validate again, because real durations replace the estimates. If a limit is now exceeded, shorten the narration and narrate again.
 

@@ -87,7 +87,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.jso
 
 Show `outline.md` in chat: modules with placement and minutes, items, objectives, the number of videos and narration characters, and the sources. In one AskUserQuestion call, ask the learner to:
 - approve it or ask for changes, including moving a module between `teach` and `review` (a module moved back to `teach` needs its overview item again);
-- choose **narrated** (costs one ElevenLabs run per video) or **silent preview** (muted videos with captions, free, narratable later). With no narration key, say silent preview is the only option for now.
+- choose **narrated** (costs one ElevenLabs run per video) or **silent preview** (muted videos with captions, free, narratable later). With no ElevenLabs key, say narrated videos use the free local voice.
 
 Change, validate and regenerate `outline.md` until they approve. **Generate nothing before approval.**
 

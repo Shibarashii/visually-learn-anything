@@ -1,14 +1,41 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cacheKey, wavSeconds, type TtsRequest } from "../scripts/tts.ts";
+import { cacheKey, chooseEngine, isQuotaError, pcm16Wav, wavSeconds, type TtsRequest } from "../scripts/tts.ts";
 
-const req: TtsRequest = { voiceId: "v", text: "Hello.", previousText: null, nextText: "Next." };
+const req: TtsRequest = { engine: "elevenlabs", voiceId: "v", text: "Hello.", previousText: null, nextText: "Next." };
 
 test("cache key is stable and changes with anything sent to the API", () => {
   assert.equal(cacheKey(req), cacheKey({ ...req }));
   assert.notEqual(cacheKey(req), cacheKey({ ...req, text: "Hello!" }));
   assert.notEqual(cacheKey(req), cacheKey({ ...req, nextText: "Other." }));
   assert.notEqual(cacheKey(req), cacheKey({ ...req, voiceId: "w" }));
+  assert.notEqual(cacheKey(req), cacheKey({ ...req, engine: "local" }));
+});
+
+test("ElevenLabs cache keys are the same as before the local engine existed", () => {
+  assert.equal(cacheKey(req), "914a429ce6e6fc2d");
+});
+
+test("engine: flag beats env, ElevenLabs by default, local when there's no key", () => {
+  const key = { ELEVENLABS_API_KEY: "k" };
+  assert.equal(chooseEngine([], key), "elevenlabs");
+  assert.equal(chooseEngine([], {}), "local");
+  assert.equal(chooseEngine(["--engine=local"], key), "local");
+  assert.equal(chooseEngine([], { ...key, VLA_TTS_ENGINE: "local" }), "local");
+  assert.equal(chooseEngine(["--engine=elevenlabs"], { VLA_TTS_ENGINE: "local" }), "elevenlabs");
+  assert.throws(() => chooseEngine(["--engine=piper"], key), /Unknown TTS engine/);
+});
+
+test("only ElevenLabs' quota error triggers the local fallback", () => {
+  assert.ok(isQuotaError(401, '{"detail":{"status":"quota_exceeded","message":"..."}}'));
+  assert.ok(!isQuotaError(401, '{"detail":{"status":"invalid_api_key"}}'));
+  assert.ok(!isQuotaError(500, "quota_exceeded"));
+});
+
+test("pcm16Wav writes a WAV whose header gives the exact length", () => {
+  const wav = pcm16Wav(new Float32Array(36000).fill(2), 24000);
+  assert.equal(wavSeconds(wav), 1.5);
+  assert.equal(wav.readInt16LE(44), 32767); // clipped, not wrapped
 });
 
 const wav = (seconds: number, declaredDataSize?: number) => {

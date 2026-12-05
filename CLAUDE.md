@@ -19,13 +19,13 @@ A Claude Code plugin that turns "how does X work?" into a short narrated explain
 
 ## Stack and commands
 
-Pinned versions are in [claude/SPEC.md](claude/SPEC.md#tech-stack): Remotion 4.0.547 and zod 4.6.7 (both pinned), React and TypeScript, Node ≥ 22.18, ElevenLabs through plain `fetch`, and the built-in `node:test`. There is one root `package.json` and nothing under `renderer/`. Architecture decisions are in [claude/adr/](claude/adr/).
+Pinned versions are in [claude/SPEC.md](claude/SPEC.md#tech-stack): Remotion 4.0.547 and zod 4.6.7 (both pinned), React and TypeScript, Node ≥ 22.18, ElevenLabs through plain `fetch` (or free local Kokoro via `kokoro-js`, ADR 0015), and the built-in `node:test`. There is one root `package.json` and nothing under `renderer/`. Architecture decisions are in [claude/adr/](claude/adr/).
 
 ```bash
 npm ci                                         # one-time, from repo root
 node --test                                    # all tests
 node scripts/validate.ts <storyboard.json>    # always before TTS
-node scripts/tts.ts <storyboard.json>         # costs money
+node scripts/tts.ts <storyboard.json> [--engine=local]  # ElevenLabs costs money; local (Kokoro) is free
 node scripts/captions.ts <storyboard.json>    # after tts; writes video.srt
 node scripts/sources.ts <dir>/storyboard.json  # writes <dir>/sources.md
 node scripts/stills.ts <storyboard.json> <out-dir> [scene-id]  # review frames: start, mid, end of every beat
