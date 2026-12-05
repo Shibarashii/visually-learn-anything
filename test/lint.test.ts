@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lintFrames, remnants } from "../scripts/lint.ts";
+import { lintFrames, lopsided, remnants } from "../scripts/lint.ts";
 
 // Geometry as renderer/src/geometry.tsx writes it: boxes in video pixels (the safe area is x 160–1760, y 100–980).
 const box = (kind: string, id: string, x: number, y: number, width: number, height: number, opacity = 1) => ({ kind, id, x, y, width, height, opacity });
@@ -193,4 +193,20 @@ test("a label nearer another part than its own is flagged (ADR 0014); one beside
   const ok = lintFrames([frame("s-1-end",
     box("part", "panel", 300, 300, 800, 500), box("part", "key", 400, 400, 60, 40), box("label", "key", 380, 450, 100, 40))]);
   assert.deepEqual(ok, []);
+});
+
+test("lopsided: a scene that sits far to one side with a wide empty band is flagged, once, at its last beat", () => {
+  // The vocabulary scene: bars and labels from x 627 to 1700 in a safe area of 160–1760.
+  const right = [box("label", "odds-label", 1250, 250, 450, 60), box("part", "bar-yes", 1316, 346, 234, 32), box("label", "vocab-label", 627, 450, 560, 60), box("label", "bar-nope", 1160, 612, 134, 60)];
+  const flags = lopsided([frame("vocabulary-1-end", box("part", "bar-yes", 1316, 346, 234, 32)), frame("vocabulary-2-mid", ...right), frame("vocabulary-2-end", ...right)]);
+  assert.deepEqual(rules(flags), ["lopsided"]);
+  assert.equal(flags[0].at, "vocabulary-2-end");
+  assert.match(flags[0].message, /right of centre.*on the left/);
+  // A part shown earlier and hidden by the end still counts: the scene used that space (a sentence that sheds words).
+  assert.deepEqual(lopsided([frame("s-1-end", box("part", "a", 250, 400, 1300, 100)), frame("s-2-end", box("part", "a", 250, 400, 1300, 100, 0), box("part", "b", 250, 400, 600, 100))]), []);
+  // Centred, or a lone part early in a scene that later fills out, is fine; so is a halo reaching past the drawing.
+  assert.deepEqual(lopsided([frame("s-1-end", box("part", "a", 1300, 400, 200, 100)), frame("s-2-end", box("part", "a", 1300, 400, 200, 100), box("part", "b", 400, 400, 200, 100))]), []);
+  assert.deepEqual(lopsided([frame("s-1-end", box("part", "a", 700, 400, 500, 100), box("halo", "a", 100, 380, 1200, 140))]), []);
+  // Beat 10 is later than beat 2, though it sorts first.
+  assert.equal(lopsided([frame("s-10-end", box("part", "a", 1500, 400, 200, 100)), frame("s-2-end", box("part", "a", 800, 400, 200, 100))])[0]?.at, "s-10-end");
 });

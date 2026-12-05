@@ -125,6 +125,31 @@ export const lintFrames = (frames: Frame[]): Flag[] => {
   return [...first.values()].map(({ more, ...f }) => (more ? { ...f, message: `${f.message} (and ${more} more frames)` } : f));
 };
 
+// A scene whose drawing sits far to one side, with a wide empty band on the other, wastes the screen: the LLM course's
+// vocabulary scene kept its bars where they had sat beside a model that was gone. Judged on everything the scene shows
+// across its beat-end frames, so a gap kept for a later part, or left by a part hidden later, is fine. Left to right only.
+// ponytail: the bounding box of what's drawn, not visual weight; a wide label can balance a lopsided drawing.
+const LOPSIDED = { offset: 0.1, ratio: 3 }; // centre off by over 10% of the safe width, and one margin over 3× the other
+export const lopsided = (frames: Frame[]): Flag[] => {
+  const scenes = new Map<string, { beat: number; at: string; boxes: GeoBox[] }>();
+  for (const frame of frames) {
+    const m = frame.name.match(/^(.*)-(\d+)-end$/);
+    if (!m) continue;
+    const seen = scenes.get(m[1]) ?? { beat: 0, at: frame.name, boxes: [] };
+    seen.boxes.push(...frame.boxes.filter((b) => b.opacity >= VISIBLE && b.kind !== "halo"));
+    if (+m[2] > seen.beat) Object.assign(seen, { beat: +m[2], at: frame.name });
+    scenes.set(m[1], seen);
+  }
+  return [...scenes.values()].flatMap(({ at, boxes }) => {
+    if (!boxes.length) return [];
+    const [left, right] = [Math.min(...boxes.map((b) => b.x)) - SAFE.x, SAFE.x + SAFE.width - Math.max(...boxes.map((b) => b.x + b.width))];
+    const off = (left - right) / 2;
+    if (Math.abs(off) < LOPSIDED.offset * SAFE.width || Math.max(left, right) < LOPSIDED.ratio * Math.max(Math.min(left, right), 1)) return [];
+    const [side, empty] = off > 0 ? ["right", "left"] : ["left", "right"];
+    return [{ rule: "lopsided", at, ids: [], message: `the drawing sits ${Math.round(Math.abs(off))}px ${side} of centre, leaving ${Math.round(Math.max(left, right))}px empty on the ${empty}; move it toward the centre or use the space` }];
+  });
+};
+
 // Remnant content (OmniManim's term): a part moved somewhere, then left there, never named again (not even to
 // `hide` it), for 2 or more beats to the end of its scene. A message that arrived and stays parked beside where it went.
 const REMNANT_BEATS = 2;
@@ -158,7 +183,7 @@ if (import.meta.main) {
     console.error(`No geometry in ${dir}; run scripts/stills.ts first.`);
     process.exit(1);
   }
-  const flags = [...remnants(board), ...lintFrames(frames)];
+  const flags = [...remnants(board), ...lintFrames(frames), ...lopsided(frames)];
   for (const f of flags) console.log(`[${f.rule}] ${f.at}: ${f.message}`);
   if (flags.length) process.exit(1);
   console.log(`OK: ${frames.length} frames, no layout flags.`);
