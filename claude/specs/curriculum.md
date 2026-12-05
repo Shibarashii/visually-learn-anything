@@ -31,14 +31,17 @@ The specs follow the same zoom-lens order as the courses do (Reigeluth & Stein, 
 - **Building goes bottom-up**, from the smallest unit to the largest: quiz → reading → module → course → specialization. Each level is built from units that already work, so a module run only strings together a video, reading and quiz that each work on their own.
 - When a micro spec changes something here, this file is updated first (CLAUDE.md, "When a decision changes").
 
-## The four levels at a glance
+## The levels at a glance
 
 | Level | What it is | Opens with (rule 1) | Ends with |
 |---|---|---|---|
 | **Specialization** | An ordered list of courses with prerequisites | An overview course, or the first course's overview module | A capstone: applying several courses to one problem (Merrill's application; later) |
-| **Course** | 3–6 modules (**default**) toward 3–5 outcomes | An overview module | A cumulative final quiz |
-| **Module** | 3–6 items (**default**) toward 1–3 objectives | An overview item (usually a video) | A quiz |
+| **Course** | 2–6 modules (**default**) toward 3–5 outcomes | An overview module | A cumulative final quiz |
+| **Module** | 2–4 lessons, about 1–1.5 hours, toward 2–6 objectives (rule 16) | An overview item (usually a video), first in its first lesson | A module quiz |
+| **Lesson** | 1–5 videos and readings, about 30 minutes, toward 1–2 objectives (rule 16) | Its first item; in lesson 1, the module's overview | A short check, 3–5 questions (the last lesson's check may be left to the module quiz) |
 | **Item** | One video, reading or quiz | Its own activation step (Merrill, SPEC) | Its own integration step (Merrill, SPEC) |
+
+**Added 2026-12-05 ([ADR 0016](../adr/0016-modules-of-lessons.md)):** the lesson level. What this spec first called a module (about 30 minutes, 1–3 objectives, one quiz) is the size of a Coursera *lesson*, and the LLM course built that way was six lessons with no modules around them: an overview video, one deep-dive video per objective, one reading at the end and a quiz, every time.
 
 Other item kinds a platform like Coursera has, and where they stand:
 - **Practice exercises** (learner does the task, e.g. "trace this DNS lookup") are Merrill's *application* phase. They're a later item kind, once quiz marking works, since a practice item is a quiz with a worked solution.
@@ -72,6 +75,15 @@ The MVP's sources (SPEC → Design foundations) still apply inside each item. Th
 | ◻ Panickssery, A., Bowman, S. R., & Feng, S. (2024). LLM evaluators recognize and favor their own generations. arXiv:2404.13076. Abstract read (2026-12-04); a 2026 follow-up (arXiv:2601.22548) finds part of the measured bias is an artifact | A model judging text scores its own output higher than equally good text by others. So every review is a fresh subagent that didn't write what it reviews |
 | ◻ Tessmer, M. (1993). *Planning and conducting formative evaluations.* Kogan Page. Read via summaries (George Mason IDKB, course notes) | Formative evaluation runs expert review, then one-to-one tryouts with learners, then small groups and field tests, revising after each. So the critics are the expert review, and the learner's own pass through a module (videos, reading, quiz) is the one-to-one tryout that closes it |
 | ◻ Barbieri et al. (2023), already in SPEC | Worked examples beat unaided problem solving. Readings carry the worked example in full, at the learner's own pace |
+| ◻ Coursera's on-demand course structure, as quoted by Technion's MOOC guide, <https://mooctech.net.technion.ac.il/resources/mooc-structure/>. Read 2026-12-05; a secondary quotation of Coursera's partner material | A **lesson** "should take a learner around 30 minutes": 1–2 objectives, several videos, optional readings, closed by a quiz. A **module** is a group of lessons whose length follows "natural divisions in the content", most with 2–3 lessons and 1–2 hours of work, ending with a review quiz. This is practice, not an experiment: it sets our sizes as **defaults** |
+| ✅ Coursera (n.d.). How to integrate mastery learning into course design. <https://blog.coursera.org/how-to-integrate-mastery-learning-into-course-design>. Read 2026-12-05 | Recommends "at least one practice question for each instructional item", in videos or in a practice quiz at the end of each lesson, with feedback on every option, and a graded assessment at the end of each week |
+| ✅ Five Coursera course pages, module listings read 2026-12-05: Google Data Analytics (course 1), Google UX Design (course 1), Meta Front-End Developer (course 1), DeepLearning.AI/Stanford Machine Learning (course 1), Learning How to Learn | Modules of 2–16 hours with 3–20 videos each. Video lengths vary (1–16 min; Google's mostly 4–6). Google and Meta give about as many readings as videos, spread through the module, not one at the end. Every course puts a practice quiz ("Test your knowledge on…", "Knowledge Check", "Practice quiz") after each topic, 2–4 per module. Module sizes vary within one course |
+| ◻ Szpunar, K. K., Khan, N. Y., & Schacter, D. L. (2013). Interpolated memory tests reduce mind wandering and improve learning of online lectures. *PNAS, 110*(16), 6313–6317. doi:10.1073/pnas.1221764110. Abstract read, and Brame (2016)'s account of the method | Tests between short segments of a video lecture reduced mind wandering, increased note-taking, improved learning and reduced anxiety about the final test. So a lesson ends with a short check, not only the module |
+| ◻ Roediger, H. L., & Karpicke, J. D. (2006). Test-enhanced learning. *Psychological Science, 17*(3), 249–255. doi:10.1111/j.1467-9280.2006.01693.x. Abstract read | Restudying won on a test 5 minutes later; testing won after 2 days and after a week. Checks are for retention, not for the score on the spot |
+| ◻ Chan, J. C. K., Meissner, C. A., & Davis, S. D. (2018). Retrieval potentiates new learning: A theoretical and meta-analytic review. *Psychological Bulletin, 144*(11), 1111–1146. doi:10.1037/bul0000166. Abstract read; effect size not seen | Testing reliably helps learning of *new* material that follows it, though several factors decide whether it helps or hurts. So a check before the next lesson can help that lesson; we claim no size |
+| ◻ Leahy, W., & Sweller, J. (2011). Cognitive load theory, modality of presentation and the transient information effect. *Applied Cognitive Psychology, 25*(6), 943–951. doi:10.1002/acp.1787. Abstract read | With long spoken text, written text beside the diagram did better than narration; shortening the text brought narration's advantage back. So long or detailed material (numbers, a worked calculation, text samples, reference) goes in a reading, and videos stay short |
+| ◻ Noetel, M., Griffith, S., Delaney, O., Sanders, T., Parker, P., del Pozo Cruz, B., & Lonsdale, C. (2021). Video improves learning in higher education: A systematic review. *Review of Educational Research, 91*(2), 204–236. doi:10.3102/0034654321990713. Abstract read | 105 randomized trials: replacing other teaching with video helped a little (g = 0.28); adding video to it helped a lot (g = 0.80). So videos and readings are mixed, each where it fits, rather than everything becoming a video |
+| ◻ Elaboration theory, EduTech Wiki (summarising Reigeluth 1999), <https://edutechwiki.unige.ch/en/Elaboration_theory>. Read 2026-12-05 | Episodes "need not be of equal size", and the number of elaborations follows the content. So the number of videos and readings in a lesson is decided per objective, not by a template |
 
 ## Rules
 
@@ -88,7 +100,7 @@ Each rule cites the row above it comes from. Defaults without a source are marke
    - A module whose pre-quiz questions are all answered correctly is marked "review only": its overview item is dropped and its videos use the expert profile.
    - Self-rating alone never drops a module.
 7. **Pretest before teaching** (Richland et al.). The pre-quiz is offered to every learner, including beginners, and says up front that getting answers wrong is expected and useful.
-8. **Every module ends with a quiz** (Dunlosky et al.; Yang et al.). **Default:** 5–10 questions. Each option has its own feedback explaining why it is right or wrong (Wisniewski et al.).
+8. **Every lesson ends with a check, and every module with a quiz** (Dunlosky et al.; Yang et al.; Szpunar et al.; Roediger & Karpicke; Chan et al.; Coursera). **Default:** a check has 3–5 questions on what the module has taught so far; the last lesson may leave its check to the module quiz, which follows straight after. The module quiz has 5–10 questions. Each option has its own feedback explaining why it is right or wrong (Wisniewski et al.).
 9. **Quizzes look back** (Cepeda et al.). From module 2 on, **default** about one in four questions comes from earlier modules.
 10. **Interleave only the look-alikes** (Brunmair & Richter). Questions that tell similar concepts apart are mixed, not grouped by topic. Videos and readings keep their simple-to-complex order.
 11. **Readings are the learner-paced layer** (Barbieri et al.; SPEC Open Question 4 on system-paced video). A reading carries the worked example in full, definitions and details to look things up in. It isn't a transcript of the video.
@@ -104,6 +116,10 @@ Each rule cites the row above it comes from. Defaults without a source are marke
     3. **Source check**, a fresh subagent: every factual claim the fixes add or change, and every claim the module states in more than one item, becomes a short yes/no question answered from its cited page alone. A claim the source doesn't support, or two items that disagree, fails.
     4. **Fix**, then a **second look at the changed items only**: the code checks again, and the teaching review's checks on those items. At most two rounds; whatever is still open goes to `review.md`, with why.
     5. **Learner tryout:** the learner watches, reads and takes the quiz; an objective under 80% points back at the items that teach it. The module is done after this, not after the critics.
+16. **Size lessons and items to the content** (Coursera; the five course listings; Leahy & Sweller; Noetel et al.; elaboration theory). Added 2026-12-05.
+    - **Defaults:** a module holds 2–4 lessons, about 1–1.5 hours, grouped by theme. A lesson is about 30 minutes, on 1–2 objectives. Sizes may vary within a course.
+    - **Each objective gets what it needs.** A video when the thing moves, changes or builds up as a picture. A reading for detail, numbers, a worked calculation, text samples (prompts, code, messages) and reference. Nothing more when the overview already teaches it. There's no set number of videos or readings, and a reading can come before, between or after videos.
+    - **Videos run as long as their part needs**, within the video spec's limits (6:00 cap).
 
 ## How it works
 
@@ -113,7 +129,7 @@ Each rule cites the row above it comes from. Defaults without a source are marke
 3. RESEARCH       Claude finds and reads sources for the whole subject
 4. OUTLINE        course.json, drafted backwards (rule 4) → validate-course.ts
 5. APPROVAL       Claude shows outline.md (modules, items, objectives, sources); learner approves or asks for changes, loop to 4
-6. MODULE         for each item, in order:
+6. MODULE         for each lesson, then the module quiz; within a lesson, for each item in order:
                     video   → the existing pipeline, given the module's overview and the item's objectives
                     reading → reading.json → validate → reading.html (reading.md)
                     quiz    → quiz.json → validate → quiz.html
@@ -128,9 +144,12 @@ vla-out/<course-slug>/
   outline.md             the same, for reading
   learner.json           intake answers and pre-quiz placement
   01-<module-slug>/
-    01-<item-slug>/      storyboard.json, video.mp4, video.srt, sources.md (unchanged pipeline)
-    02-<item-slug>/      reading.json, reading.html
-    05-quiz/             quiz.json, quiz.html
+    01-<lesson-slug>/
+      01-<item-slug>/    storyboard.json, video.mp4, video.srt, sources.md (unchanged pipeline)
+      02-<item-slug>/    reading.json, reading.html
+      03-check/          quiz.json, quiz.html (the lesson's check)
+    02-<lesson-slug>/    …
+    03-quiz/             quiz.json, quiz.html (the module quiz, numbered after the lessons)
 ```
 
 ## Formats (by example)
@@ -151,14 +170,30 @@ vla-out/<course-slug>/
     {
       "id": "m1",
       "title": "One request, end to end",
-      "objectives": [{ "id": "m1-a", "text": "Describe the steps of loading a web page", "outcome": "o1" }],
+      "objectives": [
+        { "id": "m1-a", "text": "Describe the steps of loading a web page", "outcome": "o1" },
+        { "id": "m1-b", "text": "Explain how DNS finds a server's address", "outcome": "o1" }
+      ],
       "placement": "teach",
-      "items": [
-        { "id": "overview", "kind": "video", "role": "epitome", "title": "One web request, end to end", "objectives": ["m1-a"] },
-        { "id": "dns", "kind": "video", "title": "How DNS finds a server", "objectives": ["m1-a"] },
-        { "id": "dns-reading", "kind": "reading", "title": "Following a DNS lookup step by step", "objectives": ["m1-a"] },
-        { "id": "quiz", "kind": "quiz", "title": "Check: one request, end to end", "objectives": ["m1-a"] }
-      ]
+      "lessons": [
+        {
+          "id": "the-trip",
+          "title": "The whole trip",
+          "items": [
+            { "id": "overview", "kind": "video", "role": "epitome", "title": "One web request, end to end", "objectives": ["m1-a"] },
+            { "id": "check", "kind": "quiz", "title": "Check: the whole trip", "objectives": ["m1-a"] }
+          ]
+        },
+        {
+          "id": "finding-the-server",
+          "title": "Finding the server",
+          "items": [
+            { "id": "dns", "kind": "video", "title": "How DNS finds a server", "objectives": ["m1-b"] },
+            { "id": "dns-reading", "kind": "reading", "title": "Following a DNS lookup step by step", "objectives": ["m1-b"] }
+          ]
+        }
+      ],
+      "quiz": { "id": "quiz", "title": "Quiz: one request, end to end", "objectives": ["m1-a", "m1-b"] }
     }
   ]
 }
@@ -190,7 +225,7 @@ vla-out/<course-slug>/
 ## Success criteria
 
 1. `/visually-learn-course <topic>` runs intake, optional pre-quiz, research and outline, and stops for approval with `outline.md` shown.
-2. After approval, one module is generated: an epitome video, 2–4 deep-dive videos, at least one reading and a quiz page, all in the folder layout above.
+2. After approval, one module is generated: 2–4 lessons, the first opening with the overview, each made of the videos and readings its objectives need and closed by a check, then the module quiz, all in the folder layout above.
 3. `validate-course.ts` passes on the result, and each rule it checks has a failing-fixture test.
 4. `quiz.html` works offline, marks all four question types correctly, and shows feedback and sources for every option.
 5. An "expert" learner who answers a module's pre-quiz questions correctly gets that module as review only, with no overview item.
@@ -202,32 +237,34 @@ vla-out/<course-slug>/
 2. **Specializations.** A list of courses with prerequisites. Left out until one course works.
 3. **Reusing the overview picture.** Rule 2 would be clearest if a deep-dive video could reuse the overview video's drawing (`drawing.from` across storyboards). That's a schema change; undecided.
 4. **Reading format.** **Resolved 2026-12-03** in [reading.md](reading.md): `reading.json` → an offline HTML page with figures from the module's videos.
-5. **Length of a module.** No source here sets one. The default is 3–6 items and at most about 30 minutes of video per module; adjust after the first human review.
-6. **Coursera's own guidance.** The user's model is Coursera's course → module → item structure. We follow it in shape, but every rule above cites research, not a platform.
+5. **Length of a module.** **Resolved 2026-12-05** (rule 16, ADR 0016): no experiment sets one, so we follow Coursera's practice as a default. A module is 2–4 lessons, about 1–1.5 hours; a lesson about 30 minutes. Adjust after the next human review.
+6. **Coursera's own guidance.** The user's model is Coursera's course → module → lesson → item structure. We follow it in shape, and since 2026-12-05 in its default sizes too (rule 16), which no experiment sets. Rules about learning itself still cite research.
 
 ## Module
 
 **Built third** (T28e–f). A module is a section of `course.json`; a module run generates its items in order from an outline holding one module.
 - Rules 1, 2, 4, 5, 8 and 11–13 apply. Rules 6, 7, 9 and 10 need more than one module, so they wait for the course level.
 
-### The outline (T28e)
+### The outline (T28e; lessons added 2026-12-05, ADR 0016)
 
-A module in `course.json` is checked by `scripts/validate-course.ts`. Items are listed in the order the learner takes them.
+A module in `course.json` is checked by `scripts/validate-course.ts`. A module has `lessons`, each with its `items` in the order the learner takes them, then the module `quiz`.
 
-- **Item fields:** `id`, `kind` (`video`, `reading` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default).
+- **Item fields:** `id`, `kind` (`video`, `reading` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default). A quiz inside a lesson is that lesson's **check**.
+- **Lesson fields:** `id`, `title`, `items`. **Module quiz:** `id`, `title`, `objectives`.
 - **Titles:** an item's title becomes its storyboard's `lesson.topic` or its reading's title. A video title has at most 9 words, the intro card's cap (ADR 0012).
-- **Order** (rules 1 and 8):
-  - A `teach` module starts with exactly one `epitome` item, which is a video or a reading.
+- **Order** (rules 1, 8 and 16):
+  - In a `teach` module, the first item of the first lesson is the module's one `epitome` item, a video or a reading.
   - A `review` module has no epitome (rule 6).
   - Elaborations follow, simple to complex (*judged*).
-  - Exactly one quiz comes last.
-- **Size (defaults, rule 5):** 3–6 items and 1–3 objectives per module; a `review` module, having dropped its overview, may have 2 items. The validator fails a module outside these.
+  - A lesson ends with its check, and has no other quiz. The last lesson may leave its check out, since the module quiz follows.
+- **Size (defaults, rules 5 and 16):** 2–4 lessons and 2–6 objectives per module. A lesson has 1–5 videos and readings and teaches 1–2 objectives. A `review` module, having dropped its overview, may have 1 lesson; a lesson left with nothing to teach is dropped. The validator fails a module outside these.
 - **Alignment** (rule 4):
   - Every module objective is taught by at least one video or reading.
-  - Every module objective is listed on the quiz item, and the quiz lists only the module's own objectives. Questions from earlier modules are marked `review` inside `quiz.json` (rule 9), not here.
+  - A check names every objective its lesson teaches, and only objectives taught so far in the module.
+  - Every module objective is listed on the module quiz, and the quiz lists only the module's own objectives. Questions from earlier modules are marked `review` inside `quiz.json` (rule 9), not here.
   - Items name only their own module's objectives.
   - Every objective names an existing outcome, and every outcome is served by at least one objective.
-- **Ids and sources:** module, objective, outcome and source ids are kebab-case and unique across the course; item ids are unique within their module. Sources are `https://` URLs (rule 12).
+- **Ids and sources:** module, objective, outcome and source ids are kebab-case and unique across the course. Lesson ids are unique within their module, and so are item ids, the module quiz's included. Sources are `https://` URLs (rule 12).
 - **Learner:** the storyboard's `Learner` (`prior`, `goal`), imported, plus optional `hours` and `purpose` from the intake. Both become required at the course level (T28g).
 
 ### How each item gets its context (T28f)
@@ -237,16 +274,17 @@ The module run makes each item's own file from the outline, so the item formats 
 | Item | Gets from the outline |
 |---|---|
 | Video | `storyboard.json`'s `lesson`: `topic` = item title; `learner` = the course's `prior` and `goal`, or `prior: "expert"` in a `review` module; `objectives` = the item's objective texts; `sources` = the course sources it cites. An elaboration's activation scene names its part of the overview (rule 2) |
-| Reading | `reading.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the epitome item; figures may come from any video storyboard in the same module (`../NN-item/storyboard.json`) |
-| Quiz | `quiz.json`'s `objectives` (the module's), each with `revisit` links to the items that teach it |
+| Reading | `reading.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the epitome item; figures may come from any video storyboard in the same module (`../NN-item/storyboard.json` in the same lesson, `../../NN-lesson/NN-item/storyboard.json` in another) |
+| Check | `quiz.json`'s `objectives` (the check's), each with `revisit` links to the items in this module that teach it. No earlier modules: checks don't look back |
+| Module quiz | `quiz.json`'s `objectives` (the module's), each with `revisit` links to the items that teach it, plus earlier modules' objectives for review questions (rule 9) |
 
-The folders are `NN-<module-id>/NN-<item-id>/`, numbered in order. A module also gets an `index.html` listing its objectives and items in order, with each item's length (video minutes, reading minutes, number of questions) and a link. It's built with the shared page shell (`scripts/page.ts`).
+The folders are `NN-<module-id>/NN-<lesson-id>/NN-<item-id>/`, numbered in order, and the module quiz's is `NN-<module-id>/NN-<quiz-id>/`, numbered after the lessons. A module also gets an `index.html` listing its objectives, then each lesson with its items in order, each item's length (video minutes, reading minutes, number of questions) and a link, then the module quiz. It's built with the shared page shell (`scripts/page.ts`). `module.ts check` also holds a check to 3–5 questions with no review questions (rule 8).
 
 ## Course
 
 **Built fourth** (T28g–h). Adds what only exists across modules: the intake and pre-quiz (rules 6–7), review questions from earlier modules (rule 9), interleaving look-alikes (rule 10), outline approval for the whole course (rule 13) and a cumulative final quiz.
 
-A course is the same `course.json` with 3–6 modules. Every Module rule above still applies to each module. Modules are built one per run, in order, when the learner asks for the next one.
+A course is the same `course.json` with 2–6 modules. Every Module rule above still applies to each module. Modules are built one per run, in order, when the learner asks for the next one.
 
 ### Intake (T28g)
 
@@ -256,7 +294,7 @@ Four questions in one AskUserQuestion call (rule 6). They fill `course.json`'s `
 |---|---|---|
 | How much do you know already? | `prior`: `none`, `some`, `expert` | Every item's learner profile, as in the MVP |
 | Do you want the gist, or to use it? | `goal`: `gist`, `use` | Video length and outcome verbs (understand vs apply) |
-| How much time do you have, in total? | `hours` | The number of modules: **default** about 30 minutes per module (the HTTPS module was 8.5 min of video, a 6 min reading and an 8-question quiz), clamped to 3–6. Under 1.5 hours gets one module, not a course |
+| How much time do you have, in total? | `hours` | The number of modules: **default** about 1–1.5 hours per module (rule 16), clamped to 2–6. Under 1.5 hours gets one module, not a course |
 | What will you use it for? | `purpose`, free text | The everyday example the overview anchors on (rule 3), and which parts the outline zooms into |
 
 ### Pre-quiz and placement (T28g)
@@ -275,7 +313,7 @@ Offered to every learner, beginners included, with a line saying wrong answers a
 
 `validate-course.ts` adds these checks when there's more than one module:
 
-- 3–6 modules (**default**) and 3–5 outcomes (rule 5).
+- 2–6 modules (**default**, rule 16) and 3–5 outcomes (rule 5).
 - `hours` and `purpose` are set.
 - Module 1 is `teach` and is the course's epitome: its own overview item teaches the whole subject at its simplest, so the outline order is judged as simple to complex across modules (*judged*).
 - Every outcome is served by objectives in at least one module (already checked).
@@ -300,7 +338,7 @@ A course ends with one cumulative quiz, `NN-final/quiz.json` after the last modu
 
 ### Approval and the course page (T28g)
 
-- **`outline.md`:** written by `scripts/outline.ts` from `course.json`. It shows each module with its placement, items, objectives, estimated minutes, the number of videos and narration characters, and the source list. The learner approves it (rule 13).
+- **`outline.md`:** written by `scripts/outline.ts` from `course.json`. It shows each module with its placement, lessons, items, objectives, estimated minutes, the number of videos and narration characters, and the source list. The learner approves it (rule 13).
 - **Narration choice at approval:** narrated (costs one ElevenLabs run per video) or a **silent preview**: the same videos rendered muted, with `video.srt` captions timed from the 150 words-a-minute estimate. A silent preview can be narrated later without rewriting the storyboards.
 - **Course `index.html`:** lists the modules in order with their placement and a link to each module's `index.html`, or "not built yet". `module.ts index` rewrites it after each module.
 - **`learner.json`:** the intake answers, the pre-quiz answers and the placement. It stays in `vla-out/` (Boundaries).
