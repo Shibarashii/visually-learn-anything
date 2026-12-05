@@ -443,7 +443,7 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       if (scene.primitive !== "illustration" && !("drawing" in scene && scene.drawing)) continue;
       const d = drawingOf(scenes, scene);
       const reported = new Set<string>();
-      for (const { beat, id } of labelPlan(d.parts, crowdBeats(d.parts, expandSteps(scene.beats), d.hidden), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
+      for (const { beat, id } of labelPlan(d.parts, crowdBeats(d.parts, expandSteps(scene.beats), d.hidden, d.base), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
         if (reported.has(id)) continue;
         reported.add(id);
         notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" has no clear place beside its part; make room (move or shrink a neighbour, or shorten the label)`);

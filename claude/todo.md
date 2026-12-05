@@ -730,3 +730,25 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
 - [x] **T34: A bounded module review loop, checked against sources** (added 2026-12-04)
   - Description: the module review was one pass, and its proposed fixes went in unchecked: module 1's review proposed a 403 case that was really a 401. Research (curriculum rule 15's citations) says a model correcting itself without outside feedback doesn't reliably improve, while checks against tools or sources do, answered as short independent questions, within a round limit; the reviewer mustn't be the writer; and formative evaluation ends with a learner tryout.
   - Done 2026-12-04: curriculum rule 15 and five citations (Huang et al. 2024, Gou et al. 2024, Dhuliawala et al. 2024, Panickssery et al. 2024, Tessmer 1993); a source-check brief in `teaching-critic.md`; course skill step 6d runs module review → source check → second look at changed items (at most two rounds), and step 7 makes the learner's pass the loop's last stage. Tried on module 1 (about 108k tokens): 5 failures, all fixed. Three citations I had set to a page that doesn't say it (403, 301 and a DNS claim), a reviewer-proposed sentence ("packets come home the same way") that contradicted the module's own "packets take different routes", and "browser" vs "laptop" for reordering packets still split across the overview, reading and quiz.
+
+### Renderer issues from the LLM course (added 2026-12-05; the course's `review.md` files)
+- [x] **T35: Labels avoid the arrow as drawn**
+  - Description: label placement treats an arrow as the line between the two parts' centres, not the clipped arrow the renderer draws (`motion.ts`, the `from>to` segment). In the training module's "demonstrations" scene, box labels fell out of their boxes to dodge a line that wasn't on screen; the scene worked around it by placing labels above the arrow.
+  - Acceptance: the obstacle is the drawn segment, clipped at both parts' edges; a test with a label inside a box that a centre-to-centre line crosses but the drawn arrow doesn't; the demonstrations scene keeps its labels in their boxes without the workaround.
+  - Size: S
+  - Done 2026-12-05: `arrowSpan` in `layout.ts` is the one clipping both the drawing and `labelPlan` use. A test fails on the old centre line. The demonstrations scene with its labels hinted at the box centres lints clean, labels inside their boxes.
+- [x] **T36: Text chips aren't tinted as code**
+  - Description: plain-text chips get syntax colouring, so words like "this", "in", "for", "with", "return", "if" and apostrophes show as code keywords (the attention module's translate and predict scenes). Course scenes avoided those words.
+  - Acceptance: only code chips are tinted; a test that a text chip containing "for" and "this" renders in one colour.
+  - Size: S
+  - Done 2026-12-05 (schema change approved: `plain: true` on a `text` shape): same panel and font, no syntax tint. SPEC, schema, renderer, SKILL.md and a test. The attention video's "this" chip, marked plain, renders like the other words.
+- [x] **T37: A label stays put while a highlight moves**
+  - Description: a label shifts about 20 px when the highlight moves along the row it belongs to ("Token IDs" in the tokens module's to-ids and recap scenes; "The reply so far" as tokens appear in module 1's loop).
+  - Acceptance: a label's place is chosen once per scene (or per layout change), not per highlight; lint or a test catches a label that moves between beats where its part doesn't.
+  - Size: M
+  - Done 2026-12-05: `labelPlan` builds every beat's items first; while a label's own part holds still, it avoids every halo shown in that stretch (`avoid` on `LabelItem`), falling back to the beat's own halos when no slot clears them all. Across the course's 18 videos, labels that moved twice or more in one scene went from 6 to 0; lint unchanged on the three videos rechecked. A test fails on the old code.
+- [x] **T38: Reused drawings keep one text size**
+  - Description: in recaps and quizzes, labels of parts the narration has moved past shrink (the crowd shrink, ADR 0011), so one list shows two text sizes, and reused drawings draw unhighlighted segments narrower ("Instructions + FAQ" in the tokens module's counting video; the in-the-overview and vocabulary scenes of module 1's next-token-odds video).
+  - Acceptance: design first: either labels in one group share a size, or the shrink applies only when space actually runs out; the affected course scenes read at one size.
+  - Size: M · Touches ADR 0011
+  - Done 2026-12-05 (user chose: shrink groups together): `crowdBeats` groups lined-up siblings (same height sharing a top or left edge, or same width sharing a left or top edge, after `base`) and shrinks a group only when none is in focus. Hand-placed lists count too, since the course's bars and segments weren't `arrange`d. ADR 0011 and SPEC amended; a test. The counting recap now shows one size; its glow touches the neighbouring segment (`halo-crowds`, as in its history scene).

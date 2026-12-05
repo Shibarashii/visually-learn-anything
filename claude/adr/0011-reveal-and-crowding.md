@@ -1,6 +1,6 @@
 # ADR 0011: Things appear when named, two at a time, and shrink when the screen is crowded
 
-- **Status:** Accepted (2026-12-02; the user chose all three options below). Amended by ADR 0014: a shrunk part's label now shrinks with it
+- **Status:** Accepted (2026-12-02; the user chose all three options below). Amended by ADR 0014: a shrunk part's label now shrinks with it; and by T38 (2026-12-05, the user's choice): lined-up siblings shrink together, only when none is in focus
 - **Date:** 2026-12-02
 
 ## Context
@@ -45,6 +45,7 @@ Working memory holds about four chunks (Cowan 2001). Signaling helps learners pi
 - **In focus:** a part that is highlighted, shown or moved on this beat, or named in this beat's or the previous beat's narration.
 - On a crowded beat, every out-of-focus part shrinks to 0.7 around its centre, as a `scale` added to that beat's `move` (multiplied by any scale the author set).
 - When a shrunk part comes back into focus, or the screen stops being crowded, it grows back.
+- **Siblings together (T38, 2026-12-05):** parts lined up as one list (the same height sharing a top or left edge, or the same width sharing a left or top edge, where the arrangement puts them) shrink only when every one of them is out of focus. The LLM course showed lists in two sizes (bars of odds, segments of a context window) once the narration moved along them. The user chose this over keeping labels full size or leaving it. It's a geometric guess: two same-size boxes that happen to share an edge count as a list.
 - **Never shrunk:** parts made only of lines (a tunnel, an arrow), whose ends must stay on what they join; free labels; and a part whose box holds another shown part (a container, a cell, the crust).
 
 Because it is written as moves, everything that follows moves follows the shrink: the spring, label placement, arrows, the validator's label check and stills.

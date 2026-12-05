@@ -156,14 +156,14 @@ export const codeFontSize = (code: string) => {
 // A text block in a drawing (storyboard `text` shape): monospace lines on a padded panel, sized from the text.
 export const TEXT_SIZE = 36;
 // With `numbers`, a gutter as wide as the last line's number plus two columns holds right-aligned line numbers.
-export const textBlock = (s: { x: number; y: number; text: string; size?: number; numbers?: boolean }) => {
+export const textBlock = (s: { x: number; y: number; text: string; size?: number; numbers?: boolean; plain?: boolean }) => {
   const size = s.size ?? TEXT_SIZE;
   const lines = s.text.split("\n");
   const [pad, lineHeight] = [0.6 * size, CODE_LINE_HEIGHT * size];
   const columns = Math.max(...lines.map((l) => [...l].length));
   const digits = s.numbers ? String(lines.length).length : 0;
   const gutter = s.numbers ? (digits + 2) * MONO_EM_PER_CHAR * size : 0;
-  return { x: s.x, y: s.y, width: columns * MONO_EM_PER_CHAR * size + gutter + 2 * pad, height: lines.length * lineHeight + 2 * pad, lines, size, pad, lineHeight, gutter, digits };
+  return { x: s.x, y: s.y, width: columns * MONO_EM_PER_CHAR * size + gutter + 2 * pad, height: lines.length * lineHeight + 2 * pad, lines, size, pad, lineHeight, gutter, digits, plain: Boolean(s.plain) };
 };
 
 // A code trace's running line (T26c): a band across line `line` (from 1; fractional while it slides) and a pointer
@@ -204,6 +204,18 @@ export const tokenEdge = (previous: string | undefined, current: string | undefi
 export const arrowHead = (x: number, y: number, angle: number) => {
   const corner = (offset: number) => `${x - 22 * Math.cos(angle + offset)},${y - 22 * Math.sin(angle + offset)}`;
   return `${x},${y} ${corner(0.45)} ${corner(-0.45)}`;
+};
+
+// An arrangement arrow as drawn (ADR 0007): the centre line between two boxes, from where it leaves the first to where it
+// enters the second, with a 12px gap at each end. Undefined when the boxes touch or overlap along that line.
+export const arrowSpan = (a: Box, b: Box) => {
+  const [ax, ay, bx, by] = [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2];
+  const [dx, dy] = [bx - ax, by - ay];
+  const length = Math.hypot(dx, dy);
+  const exit = (e: Box) => Math.min(dx ? e.width / 2 / Math.abs(dx) : Infinity, dy ? e.height / 2 / Math.abs(dy) : Infinity) + 12 / length;
+  const [t0, t1] = [exit(a), 1 - exit(b)];
+  if (!(length > 0) || t1 <= t0) return undefined;
+  return { x1: ax + dx * t0, y1: ay + dy * t0, x2: ax + dx * t1, y2: ay + dy * t1, angle: Math.atan2(dy, dx) };
 };
 
 // Cycle: 3–6 nodes on an ellipse, clockwise from the top, each joined to the next by an arc.
@@ -426,7 +438,7 @@ export type Segment = [Point, Point];
 // One labelled (or obstructing) thing at a beat's end, already posed: its shapes' boxes, its lines, its whole box,
 // and its halo if it's the highlighted part. `previous` is where its label sat last beat, `hint` the author's labelAt.
 // `pictures` are icons, art and kit things: a label never lands on one, unless the author's hint puts it wholly inside (a screen).
-export type LabelItem = { id: string; text?: string; hint?: [number, number]; previous?: [number, number]; box?: Box; boxes: Box[]; pictures?: Box[]; segments: Segment[]; halo?: Box; scale?: number };
+export type LabelItem = { id: string; text?: string; hint?: [number, number]; previous?: [number, number]; box?: Box; boxes: Box[]; pictures?: Box[]; segments: Segment[]; halo?: Box; avoid?: Box[]; scale?: number };
 const overlaps = (a: Box, b: Box) =>
   Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > EDGE_TOUCH && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > EDGE_TOUCH;
 // Gap between two boxes (0 when they touch or overlap).
@@ -461,12 +473,14 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
     const boxAt = ([x, y]: [number, number]): Box => ({ x: x - width / 2, y: y - height / 2, width, height });
     const centre = item.box && { x: item.box.x + item.box.width / 2, y: item.box.y + item.box.height / 2, width: 0, height: 0 };
     const shares = (b: Box, loose = false) => !!item.box && (holds(b, item.box) || (loose && !!centre && holds(b, centre)));
+    let steady = true; // T37: keep clear of the halos `avoid` lists too, unless no slot can
     const clear = (l: Box, hinted: boolean, loose = false) => holds(area, l) && !taken.some((t) => overlaps(t, l)) && items.every((o) =>
       // Inside another part only when its own part is inside that one too (a token in a box); otherwise it names the wrong part.
       o.boxes.every((b) => boxGap(l, b) >= LABEL_CLEAR || (holds(b, l) && (o.id === item.id || shares(b, loose)))) &&
       (o.pictures ?? []).every((b) => boxGap(l, b) >= LABEL_CLEAR || (hinted && holds(b, l))) &&
       o.segments.every(([p, q]) => !crosses(p, q, l, -EDGE_TOUCH)) &&
-      (!o.halo || o.id === item.id || !overlaps(l, o.halo) || holds(o.halo, l)));
+      (!o.halo || o.id === item.id || !overlaps(l, o.halo) || holds(o.halo, l))) &&
+      (!steady || (item.avoid ?? []).every((h) => !overlaps(l, h) || holds(h, l)));
     const around = item.box ?? (item.hint && { x: item.hint[0], y: item.hint[1], width: 0, height: 0 });
     const near = (ring: number) => {
       const slots = around ? slotsAround(around, width, height, ring) : [];
@@ -477,9 +491,10 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
     const candidates = [item.hint, item.previous, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
     const own = item.box;
     const attached = (l: Box) => !own || items.every((o) => o.id === item.id || !o.box || holds(o.box, own) || holds(o.box, l) || boxGap(l, own) < boxGap(l, o.box));
-    const pick = candidates.find((c) => clear(boxAt(c), c === item.hint) && attached(boxAt(c))) ??
+    const find = () => candidates.find((c) => clear(boxAt(c), c === item.hint) && attached(boxAt(c))) ??
       candidates.find((c) => clear(boxAt(c), c === item.hint, true) && attached(boxAt(c))) ??
       candidates.find((c) => clear(boxAt(c), c === item.hint)) ?? candidates.find((c) => clear(boxAt(c), c === item.hint, true));
+    const pick = find() ?? ((steady = false), find());
     const chosen = pick ?? item.previous ?? item.hint ?? candidates[0];
     if (!pick) unplaced.push(item.id);
     if (!chosen) continue;

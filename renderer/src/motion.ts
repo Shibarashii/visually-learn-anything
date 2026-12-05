@@ -1,6 +1,6 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
-import { SAFE_AREA, TIMELINE, arrangeParts, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem } from "./layout.ts";
+import { SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem } from "./layout.ts";
 import { FPS, beatAt, beatFrames, beatSeconds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
@@ -223,7 +223,8 @@ export const labelPlan = (
   const at: Record<string, [number, number]>[] = [];
   const unplaced: { beat: number; id: string }[] = [];
   const boxes: Box[] = []; // every label as placed at each beat's end, in canvas coordinates (for WithDrawing's fit)
-  beats.forEach((beat, i) => {
+  // Every beat's parts as label items, before any is placed (T37 needs every beat's halos up front).
+  const beatsAt = beats.map((beat, i) => {
     const poses = posesAt(beats, i);
     const poseOf = (id: string) => addPoses(base[id], poses[id]);
     const pt = (id: string, [x, y]: [number, number]) => { const [px, py] = placed(poseOf(id), centres[id], [x, y]); return { x: px, y: py }; };
@@ -231,6 +232,7 @@ export const labelPlan = (
       const [a, c] = [pt(id, [b.x, b.y]), pt(id, [b.x + b.width, b.y + b.height])];
       return { x: a.x, y: a.y, width: c.x - a.x, height: c.y - a.y };
     };
+    const xy = (q: { x: number; y: number }): [number, number] => [q.x, q.y];
     const items: LabelItem[] = parts.filter((p) => shown(p.id, i)).map((p) => {
       const tile = tileBox(p.shapes, thing);
       const segments = p.shapes.flatMap(shapeSegments).map(([a, b]): [{ x: number; y: number }, { x: number; y: number }] => [pt(p.id, [a.x, a.y]), pt(p.id, [b.x, b.y])]);
@@ -238,21 +240,37 @@ export const labelPlan = (
       const box = tile ? moveBox(p.id, tile) : ends.length
         ? { x: Math.min(...ends.map((e) => e.x)), y: Math.min(...ends.map((e) => e.y)), width: Math.max(...ends.map((e) => e.x)) - Math.min(...ends.map((e) => e.x)), height: Math.max(...ends.map((e) => e.y)) - Math.min(...ends.map((e) => e.y)) }
         : undefined;
-      const prev = at[i - 1]?.[p.id];
       const halo = beat.highlight === p.id && box && tile ? { x: box.x - HALO_REACH, y: box.y - HALO_REACH, width: box.width + 2 * HALO_REACH, height: box.height + 2 * HALO_REACH } : undefined;
-      const xy = (q: { x: number; y: number }): [number, number] => [q.x, q.y];
       return {
         id: p.id, text: p.label, box, segments, halo, scale: labelScale(poseOf(p.id).scale),
         boxes: p.shapes.filter((s) => !PICTURE.has(s.shape)).flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }), // open shapes have no box
         pictures: p.shapes.filter((s) => PICTURE.has(s.shape)).flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }),
-        hint: p.labelAt && xy(pt(p.id, p.labelAt)), previous: prev && xy(pt(p.id, prev)),
+        hint: p.labelAt && xy(pt(p.id, p.labelAt)),
       };
     });
-    // Arrangement and free arrows are lines too: centre to centre of their shown ends.
+    // Arrangement and free arrows are lines too, as drawn: clipped at both ends' edges (T35).
     const byId = Object.fromEntries(items.map((it) => [it.id, it]));
     for (const [from, to] of arrows) {
       const [a, b] = [byId[from]?.box, byId[to]?.box];
-      if (a && b) items.push({ id: `${from}>${to}`, boxes: [], segments: [[{ x: a.x + a.width / 2, y: a.y + a.height / 2 }, { x: b.x + b.width / 2, y: b.y + b.height / 2 }]] });
+      const span = a && b && arrowSpan(a, b);
+      if (span) items.push({ id: `${from}>${to}`, boxes: [], segments: [[{ x: span.x1, y: span.y1 }, { x: span.x2, y: span.y2 }]] });
+    }
+    return { items, poseOf, pt, xy, still: (id: string) => JSON.stringify([poseOf(id), shown(id, i)]) };
+  });
+  // T37: while a label's own part holds still, the label keeps clear of every halo shown in that stretch, so a highlight
+  // walking along a row (or a neighbour shrinking, ADR 0011) doesn't bump it off its slot and back each beat.
+  const haloes = (id: string, i: number) => {
+    const key = beatsAt[i].still(id);
+    let [s, e] = [i, i];
+    while (s > 0 && beatsAt[s - 1].still(id) === key) s--;
+    while (e < beats.length - 1 && beatsAt[e + 1].still(id) === key) e++;
+    return beatsAt.slice(s, e + 1).flatMap((b, k) => (s + k === i ? [] : b.items.flatMap((o) => (o.halo && o.id !== id ? [o.halo] : []))));
+  };
+  beatsAt.forEach(({ items, poseOf, pt, xy }, i) => {
+    for (const it of items) {
+      const prev = at[i - 1]?.[it.id];
+      if (prev) it.previous = xy(pt(it.id, prev));
+      if (it.text) it.avoid = haloes(it.id, i);
     }
     const placedNow = placeLabels(items, area);
     for (const it of items) {
@@ -289,13 +307,27 @@ export const namedIn = (part: Pick<Part, "id" | "label">, narration: string) => 
 // focus (not highlighted, shown or moved now, not named in this beat's or the last one's narration) shrinks to SHRINK,
 // written as a `scale` in that beat's move so labels, arrows and springs follow. Lines, free labels, containers and the
 // parts a shown line ends on stay. ponytail: boxes as drawn, ignoring earlier moves; a part moved under a line end isn't seen.
+// T38: lined-up siblings (a row of tokens, a list of bars, a strip of segments) shrink together, only when every one of them
+// is out of focus, so one list never shows two sizes. Siblings: the same height sharing a top or left edge, or the same
+// width sharing a left or top edge, after the scene's arrangement (`base`). ponytail: a geometric guess, not the author's
+// intent; two same-size boxes that happen to share an edge are grouped too. Add an explicit group if that misfires.
 export const CROWD = 4;
 export const SHRINK = 0.7;
 const END_REACH = 24; // px: a line end this close to a part's box is on it
-export const crowdBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = []): Beat[] => {
+export const crowdBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = [], base: Record<string, Pose> = {}): Beat[] => {
   const shown = shownAfter(beats, hidden);
   const thing = (name: string) => kit.get(name)?.box;
   const boxes = Object.fromEntries(parts.flatMap((p) => { const b = tileBox(p.shapes, thing); return b ? [[p.id, b]] : []; }));
+  const group: Record<string, string> = Object.fromEntries(parts.map((p) => [p.id, p.id]));
+  const root = (id: string): string => (group[id] === id ? id : (group[id] = root(group[id])));
+  const placedBox = (id: string) => ({ ...boxes[id], x: boxes[id].x + (base[id]?.x ?? 0), y: boxes[id].y + (base[id]?.y ?? 0) });
+  const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+  const listed = parts.filter((p) => p.label && boxes[p.id]).map((p) => p.id);
+  for (const [i, a] of listed.entries()) for (const b of listed.slice(i + 1)) {
+    const [p, q] = [placedBox(a), placedBox(b)];
+    const sib = (near(p.height, q.height) && (near(p.y, q.y) || near(p.x, q.x))) || (near(p.width, q.width) && (near(p.x, q.x) || near(p.y, q.y)));
+    if (sib) group[root(a)] = root(b);
+  }
   const inside = (a: Box, b: Box) => a !== b && b.x >= a.x && b.y >= a.y && b.x + b.width <= a.x + a.width && b.y + b.height <= a.y + a.height;
   const author: Record<string, number> = {};
   const now: Record<string, number> = {};
@@ -313,9 +345,13 @@ export const crowdBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string
     }));
     const anchors = (b: Box) => ends.some((e) => e.x >= b.x - END_REACH && e.x <= b.x + b.width + END_REACH && e.y >= b.y - END_REACH && e.y <= b.y + b.height + END_REACH);
     const move = { ...beat.move };
-    for (const p of solid) {
+    const wants = Object.fromEntries(solid.map((p) => {
       const holds = on.some((o) => boxes[o.id] && inside(boxes[p.id], boxes[o.id]));
-      const factor = crowded && !holds && !anchors(boxes[p.id]) && !focus(p) ? SHRINK : 1;
+      return [p.id, crowded && !holds && !anchors(boxes[p.id]) && !focus(p) ? SHRINK : 1];
+    }));
+    const kept = new Set(solid.filter((p) => wants[p.id] === 1).map((p) => root(p.id)));
+    for (const p of solid) {
+      const factor = kept.has(root(p.id)) ? 1 : wants[p.id];
       if (factor === (now[p.id] ?? 1) && beat.move?.[p.id]?.scale === undefined) continue;
       now[p.id] = factor;
       move[p.id] = { ...move[p.id], scale: (author[p.id] ?? 1) * factor };

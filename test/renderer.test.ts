@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, SHRINK, addPoses, continues, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
@@ -545,6 +545,11 @@ test("text block: sized from its longest line and line count, and the highlight 
   const numbered = textBlock({ x: 100, y: 50, text: Array(10).fill("x = 1").join("\n"), numbers: true });
   assert.equal(numbered.gutter, 4 * 0.6 * 36);
   assert.equal(numbered.width, (5 + 4) * 0.6 * 36 + 2 * 0.6 * 36);
+  // T36: a `plain` block holds words, so the panel skips the syntax tint; same size either way.
+  const plain = textBlock({ x: 100, y: 50, text: "Write a story for kids", plain: true });
+  assert.equal(plain.plain, true);
+  assert.equal(textBlock({ x: 100, y: 50, text: "for x in y" }).plain, false);
+  assert.equal(plain.width, textBlock({ x: 100, y: 50, text: "Write a story for kids" }).width);
 });
 
 test("arrange: a row centres each part's box on its slot, in order, `gap` apart", () => {
@@ -693,6 +698,30 @@ test("labelPlan: labels sit in drawn coordinates, follow moves, and keep last be
   assert.deepEqual(next.unplaced, []);
 });
 
+test("labelPlan: an arrow blocks labels only where it's drawn, edge to edge (T35)", () => {
+  // Two wide boxes side by side; a label hinted inside each, on the centre line the arrow used to be measured along.
+  const box = (x: number) => ({ shape: "rect", x, y: 300, width: 500, height: 200 });
+  const parts = [{ id: "a", label: "Prompt", labelAt: [250, 400], shapes: [box(0)] }, { id: "b", label: "Reply", labelAt: [950, 400], shapes: [box(700)] }] as any;
+  const { at } = labelPlan(parts, [{ narration: "x" }] as any, {}, [], [["a", "b"]]);
+  assert.deepEqual(at[0].a, [250, 400], "the drawn arrow starts at a's edge, so a's label stays in its box");
+  assert.deepEqual(at[0].b, [950, 400]);
+  assert.equal(arrowSpan({ x: 0, y: 0, width: 100, height: 100 }, { x: 110, y: 0, width: 100, height: 100 }), undefined, "too close to draw");
+  const span = arrowSpan({ x: 0, y: 300, width: 500, height: 200 }, { x: 700, y: 300, width: 500, height: 200 })!;
+  assert.deepEqual([span.x1, span.x2, span.y1], [512, 688, 400]);
+});
+
+test("labelPlan: a highlight walking along a row doesn't bump a still label off its slot and back (T37)", () => {
+  const box = (x: number) => ({ shape: "rect", x, y: 400, width: 150, height: 100 });
+  const parts = [
+    { id: "a", shapes: [box(0)] }, { id: "b", shapes: [box(300)] }, { id: "c", shapes: [box(600)] },
+    { id: "ids", label: "Token IDs", labelAt: [375, 545], shapes: [] },
+  ] as any;
+  const beats = ["a", "b", "c", "a"].map((highlight) => ({ narration: "x", highlight })) as any;
+  const { at } = labelPlan(parts, beats);
+  const slots = new Set(at.map((beat) => JSON.stringify(beat.ids)));
+  assert.equal(slots.size, 1, `one slot for the whole run: ${[...slots]}`);
+});
+
 test("placeLabels: a label never lands on an icon, art or kit thing unless the author's hint puts it there", () => {
   const area = { x: 0, y: 0, width: 1600, height: 880 };
   const rays = { id: "rays", text: "Sunlight", box: { x: 240, y: 380, width: 140, height: 120 }, boxes: [], segments: [] };
@@ -712,8 +741,9 @@ test("shapeSegments: a quadratic path is sampled along its curve, not through it
 });
 
 test("crowdBeats (ADR 0011): on a crowded beat, parts out of focus shrink and grow back; lines and containers don't", () => {
-  const box = (id: string, x: number) => ({ id, label: id, shapes: [{ shape: "rect", x, y: 100, width: 100, height: 100 }] });
-  const parts = [box("pump", 0), box("tank", 200), box("hose", 400), box("fan", 600), box("gauge", 800),
+  // Different sizes, so no two are lined-up siblings (T38).
+  const box = (id: string, x: number, size = 100) => ({ id, label: id, shapes: [{ shape: "rect", x, y: 100, width: size, height: size }] });
+  const parts = [box("pump", 0, 100), box("tank", 200, 110), box("hose", 400, 120), box("fan", 600, 130), box("gauge", 800, 140),
     { id: "room", label: "room", shapes: [{ shape: "rect", x: 0, y: 0, width: 1000, height: 400 }] },
     { id: "wire", label: "wire", shapes: [{ shape: "line", x1: 0, y1: 500, x2: 900, y2: 500 }] }] as any;
   const beats = [{ narration: "Here is the pump.", highlight: "pump" }, { narration: "Now the tank and the hose.", move: { hose: { scale: 2 } } }, { narration: "Back to the fan." }, { narration: "And the gauge." }] as any;
@@ -731,6 +761,27 @@ test("crowdBeats (ADR 0011): on a crowded beat, parts out of focus shrink and gr
   assert.equal(tied[0].move.fan, undefined, "fan anchors a line's end");
   // Not crowded: nothing shrinks.
   assert.deepEqual(crowdBeats(parts.slice(0, 3), beats.slice(0, 1)), beats.slice(0, 1));
+});
+
+test("crowdBeats (T38): lined-up siblings shrink together, only when all are out of focus", () => {
+  // Three bars of one height, left-aligned (a list of odds), plus three loose parts to crowd the screen.
+  const bar = (id: string, y: number, width: number) => ({ id, label: id, shapes: [{ shape: "rect", x: 100, y, width, height: 60 }] });
+  const loose = (id: string, x: number, size: number) => ({ id, label: id, shapes: [{ shape: "rect", x, y: 600, width: size, height: size }] });
+  const parts = [bar("yes", 100, 500), bar("sure", 200, 300), bar("sorry", 300, 120), loose("model", 900, 150), loose("cat", 1200, 90), loose("dog", 1400, 70)] as any;
+  const beats = [{ narration: "The model gives yes the best odds.", highlight: "yes" }, { narration: "Now the cat and dog." }, { narration: "Then the dog again." }] as any;
+  const out = crowdBeats(parts, beats) as any;
+  assert.equal(out[0].move?.sure, undefined, "yes is in focus, so its whole list keeps one size");
+  assert.equal(out[0].move?.sorry, undefined);
+  assert.equal(out[0].move.cat.scale, SHRINK, "a loose part still shrinks");
+  assert.equal(out[1].move?.yes, undefined, "yes was named last beat, so the list holds");
+  assert.equal(out[2].move.yes.scale, SHRINK, "the list shrinks once none of it is in focus");
+  assert.equal(out[2].move.sure.scale, SHRINK);
+  assert.equal(out[2].move.sorry.scale, SHRINK);
+  // Arranged parts are grouped where the arrangement puts them (`base`), not where they're drawn.
+  const tokens = ["a", "b", "c"].map((id) => ({ id, label: id, shapes: [{ shape: "rect", x: 0, y: 0, width: 80, height: 50 + id.charCodeAt(0) }] }));
+  const base = { a: { x: 100, y: 300, rotate: 0 }, b: { x: 300, y: 300, rotate: 0 }, c: { x: 500, y: 300, rotate: 0 } };
+  const apart = crowdBeats([...tokens, ...parts.slice(3)] as any, [{ narration: "Token a.", highlight: "a" }] as any, [], base as any) as any;
+  assert.equal(apart[0].move?.b, undefined, "same width, same top once arranged: one row");
 });
 
 test("runAt: a running line holds until changed, steps included, and null clears it (T26c)", () => {

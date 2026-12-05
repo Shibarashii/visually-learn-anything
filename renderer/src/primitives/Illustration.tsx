@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { LABEL_FONT, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
+import { LABEL_FONT, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
 import { HOME, runAt, crowdBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
@@ -57,7 +57,8 @@ const Art: React.FC<{ shape: Extract<Shape, { shape: "art" }>; paint: (p: Paint)
 // `ink` turns a stroke paint into a colour, lit up when the part is highlighted.
 // `grow` widens every stroke by that many pixels: the halo is the part redrawn in one soft colour, thick and under every part.
 // `lit` (0–1) is how highlighted the part is; only a code panel uses it, for the code primitive's line band.
-// One line of a code panel, syntax-tinted in the theme's text colours (4.5:1 on the surface and on the code band).
+// One line of a code panel, syntax-tinted in the theme's text colours (4.5:1 on the surface and on the code band);
+// a `plain` panel (T36) holds words, not code, so it skips the tint.
 // With a gutter, its number first, dim and right-aligned (textDim passes 4.5:1 on the surface and the band).
 const CodeLine: React.FC<{ b: ReturnType<typeof textBlock>; i: number; line: string }> = ({ b, i, line }) => (
   <>
@@ -67,7 +68,7 @@ const CodeLine: React.FC<{ b: ReturnType<typeof textBlock>; i: number; line: str
       </tspan>
     )}
     <tspan x={b.x + b.pad + b.gutter} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central">
-      {tokenize(line).map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
+      {(b.plain ? [{ text: line, kind: "plain" as const }] : tokenize(line)).map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
     </tspan>
   </>
 );
@@ -194,7 +195,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   { parts, beats: written, base = {}, hidden = [], arrows = [], timeline, mark = 0, still = false },
 ) => {
   // Out-of-focus parts shrink on crowded beats (ADR 0011), as moves, so labels and arrows follow.
-  const beats = useMemo(() => crowdBeats(parts, expandSteps(written), hidden), [parts, written, hidden]);
+  const beats = useMemo(() => crowdBeats(parts, expandSteps(written), hidden, base), [parts, written, hidden, base]);
   const frame = useCurrentFrame();
   const { focus, readable, since } = useHighlight(beats);
   const { index } = beatAt(beats, frame);
@@ -272,18 +273,12 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
             if (!box) return undefined;
             const [cx, cy] = placed(pose, centres[id], [box.x + box.width / 2, box.y + box.height / 2]);
             const s = pose.scale ?? 1;
-            return { cx, cy, hw: (box.width / 2) * s, hh: (box.height / 2) * s };
+            return { x: cx - (box.width / 2) * s, y: cy - (box.height / 2) * s, width: box.width * s, height: box.height * s };
           });
           const [a, b] = ends;
-          if (!a || !b) return null;
-          const [dx, dy] = [b.cx - a.cx, b.cy - a.cy];
-          const length = Math.hypot(dx, dy);
-          // Where the centre line leaves each box (plus a 12px gap), as a fraction of the way from a to b.
-          const exit = (e: typeof a) => Math.min(dx ? e.hw / Math.abs(dx) : Infinity, dy ? e.hh / Math.abs(dy) : Infinity) + 12 / length;
-          const [t0, t1] = [exit(a), 1 - exit(b)];
-          if (!(length > 0) || t1 <= t0) return null;
-          const angle = Math.atan2(dy, dx);
-          const [x1, y1, x2, y2] = [a.cx + dx * t0, a.cy + dy * t0, a.cx + dx * t1, a.cy + dy * t1];
+          const span = a && b && arrowSpan(a, b);
+          if (!span) return null;
+          const { x1, y1, x2, y2, angle } = span;
           // Shown while both ends are, and faded only when both ends are (an arrow into the highlighted part stays readable).
           const shown = Math.min(opacity(from), opacity(to)) * (theme.fade + (1 - theme.fade) * Math.max(readable(from), readable(to)));
           return (
