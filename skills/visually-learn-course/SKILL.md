@@ -24,7 +24,7 @@ You write JSON files only. The plugin's scripts check them and turn them into pa
 
 ## 0. Preflight
 
-Run step 0 of `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/SKILL.md` (install, headless Chrome, narration key). With no key, carry on: step 5 then offers only the silent preview.
+Run step 0 of `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/SKILL.md` (install, headless Chrome, narration key). With no key, carry on: narrated videos then use the free local voice.
 
 ## 1. Intake
 
