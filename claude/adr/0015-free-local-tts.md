@@ -15,7 +15,7 @@ Narration through ElevenLabs costs money, and when the credits ran out the only 
 
 ## Decision
 
-- **Kokoro-82M via `kokoro-js` 1.2.1**, pinned, with `q8` weights on the CPU and the voice `af_heart` (`KOKORO_VOICE` overrides it).
+- **Kokoro-82M via `kokoro-js` 1.2.1**, pinned, with `q8` weights on the CPU and the voice `bm_george` (`KOKORO_VOICE` overrides it). It is British and male, like the ElevenLabs default "George", so switching engines changes the voice as little as possible. It was picked by ear over `af_heart`, which Kokoro rates highest.
 - **ElevenLabs stays the default.** `--engine=local` or `VLA_TTS_ENGINE=local` chooses Kokoro. With no `ELEVENLABS_API_KEY`, `tts.ts` uses Kokoro and prints a warning.
 - **A quota error redoes the whole video locally.** ElevenLabs reports used-up credits as a 401 with status `quota_exceeded`. Switching only the remaining beats would mix two voices in one video. The ElevenLabs takes already made stay cached.
 - **The output format doesn't change.** Kokoro's float samples are written as a 24 kHz, 16-bit mono WAV, the same format ElevenLabs sends.

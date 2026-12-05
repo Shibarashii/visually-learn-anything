@@ -12,7 +12,7 @@ const OUTPUT_FORMAT = "wav_24000"; // 44.1 kHz WAV needs a Pro plan; 24 kHz is p
 const DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"; // "George", the voice in ElevenLabs' quickstart.
 const KOKORO_MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const KOKORO_DTYPE = "q8"; // 8-bit weights: ~90 MB download, runs on the CPU
-const DEFAULT_KOKORO_VOICE = "af_heart"; // the best-graded voice in Kokoro's VOICES.md
+const DEFAULT_KOKORO_VOICE = "bm_george"; // British male, closest to the ElevenLabs default "George"
 
 export type Engine = "elevenlabs" | "local";
 

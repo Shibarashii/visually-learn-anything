@@ -5,7 +5,7 @@
 | Engine | How to choose it | Cost | Voice |
 |---|---|---|---|
 | ElevenLabs (default) | `ELEVENLABS_API_KEY` set | Paid, per character | `ELEVENLABS_VOICE_ID`, default "George" |
-| Kokoro, local | `--engine=local` or `VLA_TTS_ENGINE=local`, or automatic when there's no key | Free, runs on your CPU | `KOKORO_VOICE`, default `af_heart` |
+| Kokoro, local | `--engine=local` or `VLA_TTS_ENGINE=local`, or automatic when there's no key | Free, runs on your CPU | `KOKORO_VOICE`, default `bm_george` |
 
 ```bash
 node scripts/tts.ts vla-out/<slug>/storyboard.json --engine=local
