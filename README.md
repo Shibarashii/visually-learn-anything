@@ -7,6 +7,8 @@ A Claude Code plugin that turns "how does X work?" into a short narrated explain
 
 Claude asks two questions about you, researches the topic from real sources, plans a lesson, and writes a storyboard. The plugin then checks the storyboard against evidence-based instructional design rules, narrates it and renders it. Every fact in the video cites a source you can follow.
 
+For a whole subject rather than one mechanism, a second command builds a course: modules of short videos, readings and self-marking quizzes, big picture first.
+
 ## What makes it different
 
 - **Structured by learning research, not vibes.** Lessons follow Merrill's *First Principles of Instruction*: a hook, an analogy to what you know, key terms, a step-by-step demonstration, a pause-and-predict question, a recap and a short quiz. Mayer's multimedia principles shape the screen: short labels instead of printed narration, one highlight per step, and visuals that change exactly when the narration describes them. A validator enforces the mechanical rules before any money is spent on narration.
@@ -29,13 +31,15 @@ Claude asks two questions about you, researches the topic from real sources, pla
    cd visually-learn-anything && npm ci
    ```
 
-2. Put your ElevenLabs key in the environment, or in a `.env` file in the folder where you'll run Claude Code:
+2. Optional: put your ElevenLabs key in the environment, or in a `.env` file in the folder where you'll run Claude Code:
 
    ```bash
    ELEVENLABS_API_KEY=your-key-here
    ```
 
    Optionally set `ELEVENLABS_VOICE_ID` to use a different voice. Never commit your `.env` file.
+
+   Without a key, the free local [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice narrates on your CPU. To use it even when you have a key, set `VLA_TTS_ENGINE=local`. Voices and options are in [docs/narration.md](docs/narration.md).
 
 3. Start Claude Code with the plugin:
 
@@ -56,10 +60,18 @@ Claude asks about your prior knowledge and your goal, then works through researc
 - `sources.md`: every source cited, with the scenes that cite it.
 - `storyboard.json`: the lesson itself, if you want to tweak and re-render.
 
+### A course
+
+```
+/visually-learn-anything:visually-learn-course how the internet works
+```
+
+Claude asks about you and how much time you have, offers a short pre-quiz to skip what you already know, and shows an outline (modules, minutes, number of videos and narration cost) for you to approve before anything is generated. It then builds one module per run: an overview video, deeper videos, a reading and a self-marking quiz. Take the module, paste the quiz's results back into the chat, and ask for the next module when you're ready. Everything lands in `./vla-out/<course>/`; open its `index.html` to start. The pages work offline.
+
 ## Costs and first run
 
-- **Narration** is the only paid part. A 2–3 minute video is about 2,000 characters of ElevenLabs text. Claude tells you the count before narrating, and unchanged sentences are cached, so re-renders after small edits cost little.
-- **Disk:** about 300 MB of Node packages, plus about 240 MB for the headless Chrome that Remotion downloads on the first render.
+- **Narration** is the only part that can cost money, and only with ElevenLabs; the local voice is free. A 2–3 minute video is about 2,000 characters of ElevenLabs text. Claude tells you the count before narrating, and unchanged sentences are cached, so re-renders after small edits cost little.
+- **Disk:** about 300 MB of Node packages, plus about 240 MB for the headless Chrome that Remotion downloads on the first render, and about 90 MB for the Kokoro model on the first local narration.
 - **Time:** a 3-minute video renders in about a minute on a recent laptop, after a few minutes of research and checking.
 
 ## Development
@@ -76,7 +88,7 @@ To render the golden example yourself:
 
 ```bash
 mkdir -p vla-out/rag && cp examples/rag/storyboard.json vla-out/rag/
-node scripts/tts.ts vla-out/rag/storyboard.json
+node scripts/tts.ts vla-out/rag/storyboard.json            # add --engine=local for the free voice
 node scripts/captions.ts vla-out/rag/storyboard.json
 node scripts/sources.ts vla-out/rag/storyboard.json
 npx remotion render Lesson vla-out/rag/video.mp4 --props=vla-out/rag/storyboard.json --public-dir=vla-out/rag
