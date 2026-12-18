@@ -1,0 +1,384 @@
+{
+  "lesson": {
+    "topic": "Turn any question into a narrated video lesson",
+    "learner": {
+      "prior": "none",
+      "goal": "gist"
+    },
+    "objectives": [
+      "Show what Visually Learn Anything does, from question to video"
+    ],
+    "sources": [
+      {
+        "id": "readme",
+        "title": "Visually Learn Anything (README)",
+        "url": "https://github.com/Shibarashii/visually-learn-anything"
+      }
+    ]
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "ask",
+        "role": "hook",
+        "beats": [
+          {
+            "narration": "Ask Claude Code how something works.",
+            "highlight": "command"
+          }
+        ],
+        "primitive": "title",
+        "title": "Ask how something works",
+        "drawing": {
+          "parts": [
+            {
+              "id": "command",
+              "shapes": [
+                {
+                  "shape": "text",
+                  "x": 80,
+                  "y": 380,
+                  "text": "/visually-learn how does city water reach your tap",
+                  "size": 44
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "learner",
+        "role": "activation",
+        "beats": [
+          {
+            "narration": "It asks what you already know,",
+            "highlight": "know"
+          },
+          {
+            "narration": "and what you want to get out of it.",
+            "highlight": "want"
+          }
+        ],
+        "primitive": "compare",
+        "panels": [
+          {
+            "id": "know",
+            "label": "What you know",
+            "icon": "student",
+            "color": "teal"
+          },
+          {
+            "id": "want",
+            "label": "What you want",
+            "icon": "target",
+            "color": "orange"
+          }
+        ]
+      },
+      {
+        "id": "pipeline",
+        "role": "demonstration",
+        "beats": [
+          {
+            "narration": "Then it researches the topic from real sources,",
+            "highlight": "research",
+            "sources": [
+              "readme"
+            ]
+          },
+          {
+            "narration": "and plans a lesson as a storyboard.",
+            "highlight": "storyboard",
+            "sources": [
+              "readme"
+            ]
+          },
+          {
+            "narration": "The storyboard is checked against rules from learning research.",
+            "highlight": "checks",
+            "sources": [
+              "readme"
+            ]
+          },
+          {
+            "narration": "Then it's narrated,",
+            "highlight": "narration",
+            "sources": [
+              "readme"
+            ]
+          },
+          {
+            "narration": "and rendered into a video.",
+            "highlight": "video",
+            "sources": [
+              "readme"
+            ]
+          }
+        ],
+        "primitive": "flow-diagram",
+        "nodes": [
+          {
+            "id": "research",
+            "label": "Research",
+            "icon": "magnifying-glass"
+          },
+          {
+            "id": "storyboard",
+            "label": "Storyboard",
+            "icon": "film-strip"
+          },
+          {
+            "id": "checks",
+            "label": "Checks",
+            "icon": "check-circle"
+          },
+          {
+            "id": "narration",
+            "label": "Narration",
+            "icon": "microphone"
+          },
+          {
+            "id": "video",
+            "label": "Video",
+            "icon": "video"
+          }
+        ],
+        "edges": [
+          [
+            "research",
+            "storyboard"
+          ],
+          [
+            "storyboard",
+            "checks"
+          ],
+          [
+            "checks",
+            "narration"
+          ],
+          [
+            "narration",
+            "video"
+          ]
+        ]
+      },
+      {
+        "id": "output",
+        "role": "integration",
+        "beats": [
+          {
+            "narration": "You get the video and its captions,",
+            "sources": [
+              "readme"
+            ],
+            "show": [
+              "the-video",
+              "captions"
+            ]
+          },
+          {
+            "narration": "and a list of every source it cites.",
+            "highlight": "sources",
+            "sources": [
+              "readme"
+            ],
+            "show": [
+              "sources"
+            ]
+          },
+          {
+            "narration": "Here are two lessons it made."
+          }
+        ],
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "the-video",
+            "label": "Video",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 0,
+                "y": 0,
+                "width": 320,
+                "height": 280,
+                "rx": 24,
+                "fill": "surface",
+                "strokeWidth": 6
+              },
+              {
+                "shape": "icon",
+                "name": "video",
+                "x": 100,
+                "y": 50,
+                "size": 120
+              }
+            ]
+          },
+          {
+            "id": "captions",
+            "label": "Captions",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 0,
+                "y": 0,
+                "width": 320,
+                "height": 280,
+                "rx": 24,
+                "fill": "surface",
+                "strokeWidth": 6
+              },
+              {
+                "shape": "icon",
+                "name": "closed-captioning",
+                "x": 100,
+                "y": 50,
+                "size": 120
+              }
+            ]
+          },
+          {
+            "id": "sources",
+            "label": "Sources",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 0,
+                "y": 0,
+                "width": 320,
+                "height": 280,
+                "rx": 24,
+                "fill": "surface",
+                "strokeWidth": 6
+              },
+              {
+                "shape": "icon",
+                "name": "list-checks",
+                "x": 100,
+                "y": 50,
+                "size": 120
+              }
+            ]
+          }
+        ],
+        "arrange": [
+          {
+            "parts": [
+              "the-video",
+              "captions",
+              "sources"
+            ],
+            "as": "row",
+            "at": [
+              800,
+              440
+            ],
+            "gap": 120
+          }
+        ]
+      },
+      {
+        "id": "example-nested",
+        "role": "application",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "example-nested-title",
+            "label": "How nested if statements work",
+            "labelAt": [
+              800,
+              40
+            ],
+            "shapes": []
+          },
+          {
+            "id": "example-nested-player",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 160,
+                "y": 110,
+                "width": 1280,
+                "height": 720,
+                "rx": 24,
+                "fill": "surface",
+                "strokeWidth": 6
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "First, how nested if statements work.",
+            "pauseSeconds": 8.4
+          }
+        ]
+      },
+      {
+        "id": "example-water",
+        "role": "application",
+        "primitive": "illustration",
+        "parts": [
+          {
+            "id": "example-water-title",
+            "label": "How does city water reach your tap?",
+            "labelAt": [
+              800,
+              40
+            ],
+            "shapes": []
+          },
+          {
+            "id": "example-water-player",
+            "shapes": [
+              {
+                "shape": "rect",
+                "x": 160,
+                "y": 110,
+                "width": 1280,
+                "height": 720,
+                "rx": 24,
+                "fill": "surface",
+                "strokeWidth": 6
+              }
+            ]
+          }
+        ],
+        "beats": [
+          {
+            "narration": "Then, how city water reaches your tap.",
+            "pauseSeconds": 10.813
+          }
+        ]
+      },
+      {
+        "id": "try",
+        "role": "application",
+        "beats": [
+          {
+            "narration": "Visually Learn Anything is free and open source. Try it in Claude Code."
+          }
+        ],
+        "primitive": "title",
+        "title": "Free and open source",
+        "drawing": {
+          "parts": [
+            {
+              "id": "install",
+              "shapes": [
+                {
+                  "shape": "text",
+                  "x": 230,
+                  "y": 360,
+                  "text": "git clone github.com/Shibarashii/visually-learn-anything\nclaude --plugin-dir visually-learn-anything",
+                  "size": 38
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
