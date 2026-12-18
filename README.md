@@ -9,6 +9,22 @@ Claude asks two questions about you, researches the topic from real sources, pla
 
 For a whole subject rather than one mechanism, a second command builds a course: modules of short videos, readings and self-marking quizzes, big picture first.
 
+## Showcase
+
+Each video below was made by the plugin from a single prompt. Turn on the sound: the narration is the lesson.
+
+### How nested if statements work
+
+*Knows some Python, wants to use it · 4:13*
+
+https://github.com/user-attachments/assets/80961470-93bf-4841-99f5-46a924a250bd
+
+### How recursion works in the background
+
+*Knows some Python, wants the gist · 3:30*
+
+https://github.com/user-attachments/assets/befee579-c3b9-4636-b1e7-b725e03afe73
+
 ## What makes it different
 
 - **Structured by learning research, not vibes.** Lessons follow Merrill's *First Principles of Instruction*: a hook, an analogy to what you know, key terms, a step-by-step demonstration, a pause-and-predict question, a recap and a short quiz. Mayer's multimedia principles shape the screen: short labels instead of printed narration, one highlight per step, and visuals that change exactly when the narration describes them. A validator enforces the mechanical rules before any money is spent on narration.
