@@ -3,10 +3,11 @@
 //   node scripts/module.ts index <course.json> <module-id>   → the module's index.html once every item is built, and the course page
 //   node scripts/module.ts check <course.json> <module-id>   → every validator on the module's files, in item order
 //   node scripts/module.ts init|index <course.json> final    → the course's cumulative final quiz, NN-final/quiz.json
-// Paths are relative to the folder holding course.json: <NN-module-id>/<NN-item-id>/.
+// Paths are relative to the folder holding course.json: <NN-module>/<NN-lesson>/<NN-item>/, and the module quiz at
+// <NN-module>/<NN-quiz>/, numbered after the lessons (ADR 0016).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import type { Course, Item, Module } from "../renderer/src/course.ts";
+import { dirname, join, posix } from "node:path";
+import type { Course, Item, Lesson, Module } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
@@ -18,58 +19,66 @@ import { check as checkStoryboard } from "./validate.ts";
 
 const nn = (i: number) => String(i + 1).padStart(2, "0");
 export const moduleFolder = (course: Course, m: Module) => `${nn(course.modules.indexOf(m))}-${m.id}`;
-export const itemFolder = (m: Module, item: Item) => `${nn(m.items.indexOf(item))}-${item.id}`;
+// Every item of a module in the order the learner takes them, each with its folder inside the module's folder:
+// the lessons' items (a quiz among them is that lesson's check), then the module quiz.
+export type Placed = { item: Item; lesson?: Lesson; dir: string };
+export const moduleItems = (m: Module): Placed[] => [
+  ...m.lessons.flatMap((lesson, k) => lesson.items.map((item, i) => ({ item, lesson, dir: `${nn(k)}-${lesson.id}/${nn(i)}-${item.id}` }))),
+  { item: { ...m.quiz, kind: "quiz" as const }, dir: `${nn(m.lessons.length)}-${m.quiz.id}` },
+];
 export const finalFolder = (course: Course) => `${nn(course.modules.length)}-final`;
 const FILE = { video: "storyboard.json", reading: "reading.json", quiz: "quiz.json" } as const;
 const PAGE = { video: "video.mp4", reading: "reading.html", quiz: "quiz.html" } as const;
 const KIND = { video: "Video", reading: "Reading", quiz: "Quiz" } as const;
 const REVIEW_SHARE = { min: 0.2, max: 0.4 }; // default: about one question in four looks back (rule 9)
 const FINAL_QUESTIONS = { min: 10, max: 15 }; // default (curriculum "The final quiz")
+const CHECK_QUESTIONS = { min: 3, max: 5 }; // a lesson's check, default (rule 8)
 
-// Every objective of the given modules, with links to the items that teach it, from a folder two levels down.
-const objectivesWithLinks = (course: Course, modules: Module[]) => modules.flatMap((m) => m.objectives.map(({ id, text }) => ({
-  id, text,
-  revisit: m.items.filter((i) => i.kind !== "quiz" && i.objectives.includes(id))
-    .map((i) => ({ label: `${KIND[i.kind]}: ${i.title}`, href: `../../${moduleFolder(course, m)}/${itemFolder(m, i)}/${PAGE[i.kind]}` })),
-})));
+// Every objective of the given modules, with links to the items that teach it, relative to `from` (a folder under the course's).
+const objectivesWithLinks = (course: Course, modules: Module[], from: string, only?: string[]) => modules.flatMap((m) =>
+  m.objectives.filter((o) => !only || only.includes(o.id)).map(({ id, text }) => ({
+    id, text,
+    revisit: moduleItems(m).filter(({ item }) => item.kind !== "quiz" && item.objectives.includes(id)).map(({ item, dir }) => ({
+      label: `${KIND[item.kind]}: ${item.title}`, href: `${posix.relative(from, `${moduleFolder(course, m)}/${dir}`)}/${PAGE[item.kind]}`,
+    })),
+  })));
 
-// Each item's file, started from the outline. Videos, readings and quizzes get every course source, and a quiz
-// from module 2 on gets every earlier objective too: the writer drops the ones it doesn't use.
+// Each item's file, started from the outline. Videos, readings and quizzes get every course source. A lesson's check
+// gets its own objectives; the module quiz gets the module's, and from module 2 on every earlier objective too:
+// the writer drops the ones it doesn't use.
 export const starts = (course: Course, m: Module) => {
   const objectives = (ids: string[]) => m.objectives.filter((o) => ids.includes(o.id));
   // A review module's learner is treated as expert: no overview, no key terms (curriculum rule 6).
   const learner = { prior: m.placement === "review" ? "expert" as const : course.learner.prior, goal: course.learner.goal };
-  const epitome = m.items.find((i) => i.kind !== "quiz" && i.role === "epitome");
-  const link = (item: Item) => `../${itemFolder(m, item)}/${PAGE[item.kind]}`;
+  const placed = moduleItems(m);
+  const epitome = placed.find(({ item }) => item.kind !== "quiz" && item.role === "epitome");
   const earlier = course.modules.slice(0, course.modules.indexOf(m));
-  return m.items.map((item) => {
+  return placed.map(({ item, lesson, dir }) => {
     const own = objectives(item.objectives);
+    const at = `${moduleFolder(course, m)}/${dir}`;
     const file =
       item.kind === "video" ? { lesson: { topic: item.title, learner, objectives: own.map((o) => o.text), sources: course.sources }, video: { scenes: [] } }
       : item.kind === "reading" ? {
         title: item.title, learner, objectives: own.map(({ id, text }) => ({ id, text })),
-        ...(epitome && epitome !== item ? { fits: { text: `This goes deeper into part of "${epitome.title}".`, href: link(epitome) } } : {}),
+        ...(epitome && epitome.item !== item ? { fits: { text: `This goes deeper into part of "${epitome.item.title}".`, href: `${posix.relative(dir, epitome.dir)}/${PAGE[epitome.item.kind]}` } } : {}),
         sources: course.sources, sections: [], summary: [],
       }
       : {
         title: item.title,
         objectives: [
-          ...own.map(({ id, text }) => ({
-            id, text,
-            revisit: m.items.filter((i) => i.kind !== "quiz" && i.objectives.includes(id)).map((i) => ({ label: `${KIND[i.kind]}: ${i.title}`, href: link(i) })),
-          })),
-          ...objectivesWithLinks(course, earlier), // for review questions (rule 9)
+          ...objectivesWithLinks(course, [m], at, item.objectives),
+          ...(lesson ? [] : objectivesWithLinks(course, earlier, at)), // the module quiz's review questions (rule 9)
         ],
         sources: course.sources, questions: [],
       };
-    return { item, path: join(moduleFolder(course, m), itemFolder(m, item), FILE[item.kind]), file };
+    return { item, path: join(at, FILE[item.kind]), file };
   });
 };
 
 // The final quiz's start: every module objective, each linked to where it's taught.
 export const finalStart = (course: Course) => ({
   path: join(finalFolder(course), "quiz.json"),
-  file: { title: `Final check: ${course.title}`, objectives: objectivesWithLinks(course, course.modules), sources: course.sources, questions: [] },
+  file: { title: `Final check: ${course.title}`, objectives: objectivesWithLinks(course, course.modules, finalFolder(course)), sources: course.sources, questions: [] },
 });
 
 // A built module quiz looks back the right amount (rule 9): its own questions name its own objectives, review
@@ -88,6 +97,18 @@ export const checkLookBack = (course: Course, m: Module, quiz: Quiz): string[] =
     if (share < REVIEW_SHARE.min || share > REVIEW_SHARE.max) {
       errors.push(`[look-back] ${at}: ${Math.round(share * 100)}% review questions; from module 2 on, ${REVIEW_SHARE.min * 100}–${REVIEW_SHARE.max * 100}% look back at earlier modules (rule 9)`);
     }
+  }
+  return errors;
+};
+
+// A built lesson check (rule 8): 3–5 questions on this module's objectives, none looking back at earlier modules.
+export const checkCheck = (m: Module, quiz: Quiz): string[] => {
+  const errors: string[] = [];
+  const n = quiz.questions.length;
+  if (n < CHECK_QUESTIONS.min || n > CHECK_QUESTIONS.max) errors.push(`[check] ${n} questions; a lesson's check has ${CHECK_QUESTIONS.min}–${CHECK_QUESTIONS.max} (rule 8)`);
+  const own = new Set(m.objectives.map((o) => o.id));
+  for (const q of quiz.questions) {
+    if (q.review || !own.has(q.objective)) errors.push(`[check] question "${q.id}": a check asks only about this module; leave look-back questions to the module quiz`);
   }
   return errors;
 };
@@ -111,19 +132,26 @@ const length = (dir: string, kind: Item["kind"]): string => {
   return `${Quiz.parse(data).questions.length} questions`;
 };
 
-export const indexHtml = (course: Course, m: Module, lengths: string[]) => page({
-  title: `${m.title} · ${course.title}`,
-  css: `.meta{color:var(--textDim)} ol.items{padding-left:1.4rem} ol.items li{margin:.6rem 0} .kind{color:var(--textDim);font-size:.9rem}`,
-  body: `<main>
+export const indexHtml = (course: Course, m: Module, lengths: string[]) => {
+  const placed = moduleItems(m);
+  const li = ({ item, dir }: Placed) => `<li><a href="${esc(`${dir}/${PAGE[item.kind]}`)}">${esc(item.title)}</a> <span class="kind">${item.kind === "quiz" ? "Check" : KIND[item.kind]}${item.kind !== "quiz" && item.role === "epitome" ? ", the overview" : ""} · ${esc(lengths[placed.findIndex((p) => p.dir === dir)])}</span></li>`;
+  const quiz = placed.at(-1)!;
+  return page({
+    title: `${m.title} · ${course.title}`,
+    css: `.meta{color:var(--textDim)} ol.items{padding-left:1.4rem} ol.items li{margin:.6rem 0} .kind{color:var(--textDim);font-size:.9rem}`,
+    body: `<main>
 <p class="meta">${course.modules.length > 1 ? `<a href="../index.html">${esc(course.title)}</a>` : esc(course.title)} · Module ${course.modules.indexOf(m) + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
 <p><strong>After this module, you can:</strong></p>
 <ul>${m.objectives.map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
-<h2>In order</h2>
-<ol class="items">${m.items.map((item, i) => `<li><a href="${esc(`${itemFolder(m, item)}/${PAGE[item.kind]}`)}">${esc(item.title)}</a> <span class="kind">${KIND[item.kind]}${item.kind !== "quiz" && item.role === "epitome" ? ", the overview" : ""} · ${esc(lengths[i])}</span></li>`).join("\n")}</ol>
-<p class="meta">${m.placement === "review" ? "Your pre-quiz showed you know this already, so there's no overview: each part, then the quiz." : "Take them in this order: the overview first, then each part, then the quiz."}</p>
+${m.lessons.map((l, k) => `<h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
+<ol class="items">${placed.filter((p) => p.lesson === l).map(li).join("\n")}</ol>`).join("\n")}
+<h2>Module quiz</h2>
+<p><a href="${esc(`${quiz.dir}/quiz.html`)}">${esc(quiz.item.title)}</a> <span class="kind">${esc(lengths.at(-1)!)}</span></p>
+<p class="meta">${m.placement === "review" ? "Your pre-quiz showed you know this already, so there's no overview: each lesson, then the quiz." : "Take them in this order: the overview first, then each lesson with its check, then the module quiz."}</p>
 </main>`,
-});
+  });
+};
 
 // The course page: modules in order, each linked once built, then the final quiz.
 export const courseHtml = (course: Course, built: boolean[], finalBuilt: boolean) => page({
@@ -152,8 +180,8 @@ export const checkModule = (root: string, course: Course, m: Module) => {
   const errors: string[] = [];
   const notes: string[] = [];
   const dir = join(root, moduleFolder(course, m));
-  for (const item of m.items) {
-    const at = `${itemFolder(m, item)}/${FILE[item.kind]}`;
+  for (const { item, lesson, dir: sub } of moduleItems(m)) {
+    const at = `${sub}/${FILE[item.kind]}`;
     const file = join(dir, at);
     if (!existsSync(file)) { errors.push(`${at}: not started (module.ts init)`); continue; }
     let data: unknown;
@@ -162,7 +190,10 @@ export const checkModule = (root: string, course: Course, m: Module) => {
       : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : checkQuiz(data), notes: [] };
     errors.push(...found.errors.map((e) => `${at}: ${e}`));
     notes.push(...found.notes.map((n) => `${at}: ${n}`));
-    if (item.kind === "quiz" && !found.errors.length) errors.push(...checkLookBack(course, m, Quiz.parse(data)).map((e) => `${at}: ${e}`));
+    if (item.kind === "quiz" && !found.errors.length) {
+      const quiz = Quiz.parse(data);
+      errors.push(...(lesson ? checkCheck(m, quiz) : checkLookBack(course, m, quiz)).map((e) => `${at}: ${e}`));
+    }
   }
   return { errors, notes };
 };
@@ -203,15 +234,15 @@ if (import.meta.main) {
       const { errors, notes } = checkModule(root, course, m!);
       if (notes.length) console.error(notes.join("\n"));
       fail(errors);
-      console.log(`OK: module "${m!.id}", ${m!.items.length} items. Next: the teaching review (teaching-critic.md).`);
+      console.log(`OK: module "${m!.id}", ${m!.lessons.length} lessons, ${moduleItems(m!).length} items. Next: the teaching review (teaching-critic.md).`);
     } else if (command === "init") for (const { path: rel, file } of starts(course, m!)) write(rel, file);
     else {
       const dir = join(root, moduleFolder(course, m!));
-      const missing = m!.items.map((item) => join(dir, itemFolder(m!, item), PAGE[item.kind])).filter((f) => !existsSync(f));
+      const placed = moduleItems(m!);
+      const missing = placed.map(({ item, dir: sub }) => join(dir, sub, PAGE[item.kind])).filter((f) => !existsSync(f));
       if (missing.length) fail([`Not built yet:\n${missing.join("\n")}`]);
-      const quiz = m!.items.find((i) => i.kind === "quiz")!;
-      fail(checkLookBack(course, m!, Quiz.parse(JSON.parse(readFileSync(join(dir, itemFolder(m!, quiz), "quiz.json"), "utf8")))));
-      writeFileSync(join(dir, "index.html"), indexHtml(course, m!, m!.items.map((item) => length(join(dir, itemFolder(m!, item)), item.kind))));
+      fail(checkLookBack(course, m!, Quiz.parse(JSON.parse(readFileSync(join(dir, placed.at(-1)!.dir, "quiz.json"), "utf8")))));
+      writeFileSync(join(dir, "index.html"), indexHtml(course, m!, placed.map(({ item, dir: sub }) => length(join(dir, sub), item.kind))));
       console.log(`Wrote ${join(dir, "index.html")}`);
       writeCoursePage(root, course);
     }

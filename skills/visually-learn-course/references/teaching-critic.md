@@ -10,15 +10,16 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 
 **Give it:** the path of `course.json`, nothing else. Not the sources, not the conversation.
 
-> You are reviewing a course outline before any of it is made. Read the `course.json` at the path given. It lists the learner (`prior`, `goal`, `hours`, `purpose`), the course outcomes, and the modules in order, each with objectives and items (an overview video marked `epitome`, deep dives marked `elaboration`, a reading and a quiz).
+> You are reviewing a course outline before any of it is made. Read the `course.json` at the path given. It lists the learner (`prior`, `goal`, `hours`, `purpose`), the course outcomes, and the modules in order, each with objectives, lessons of items (an overview marked `epitome` first, deep dives marked `elaboration`, videos and readings, a quiz item closing a lesson is its check) and a module `quiz`.
 >
 > Check each of these, and report only what fails:
 > 1. **Module 1 teaches the whole subject at its simplest**, on one everyday example the learner would know. A module 1 that surveys or lists the later modules fails. (Reigeluth's epitome; Mayer's pre-training: it should name the parts later modules explain.)
 > 2. **Each later module zooms into one part of module 1**, and modules go from simple to complex. A module that needs an idea taught only in a later module fails.
 > 3. **Each module's overview teaches that module's whole mechanism**, judging by its title and objectives; each deep dive zooms into one part of it.
+> 3b. **Each module groups lessons on one theme, and each lesson's items fit its objectives:** a video for what moves or builds up as a picture, a reading for detail, numbers, text samples or reference. A lesson that gives every objective a video by habit, a video made only to read text aloud, or a module split or padded to fill a count fails.
 > 4. **Alignment:** every outcome is served by at least one module objective; every objective is taught by at least one item and has a question planned. An objective no item teaches fails.
 > 5. **Objective verbs fit the goal:** `gist` → understand verbs (explain, describe, compare); `use` → apply verbs (configure, choose, debug). A recall verb (list, name, define) fails.
-> 6. **Load:** no module has more than 3 objectives, and no objective joins two ideas that need separate teaching.
+> 6. **Load:** no lesson teaches more than 2 objectives, and no objective joins two ideas that need separate teaching.
 >
 > For each issue, propose a fix to `course.json`: reorder, split, merge, retitle or rewrite an objective. Answer with JSON only:
 > ```json
@@ -30,16 +31,16 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 
 **When:** step 6 of the course skill, after the module's reading and quiz validate, before `reading.ts` and `quiz.ts` build their pages.
 
-**Give it:** the paths of the module's `reading.json`, `quiz.json` and each video's `storyboard.json`, in item order. Nothing else.
+**Give it:** the paths of the module's `reading.json`, `quiz.json` (each lesson's check and the module quiz) and each video's `storyboard.json`, in item order. Nothing else.
 
-> You are reviewing one module of a course: its videos, its reading and its quiz. Read every file at the paths given. In a `storyboard.json`, read only `lesson.objectives` and each scene's `role`, `question`, `answer` and beats' `narration`: ignore positions and drawing. In `quiz.json`, the right option has `"correct": true`; questions marked `"review": true` look back at an earlier module.
+> You are reviewing one module of a course: its videos, readings, lesson checks and module quiz. Read every file at the paths given. In a `storyboard.json`, read only `lesson.objectives` and each scene's `role`, `question`, `answer` and beats' `narration`: ignore positions and drawing. In `quiz.json`, the right option has `"correct": true`; questions marked `"review": true` look back at an earlier module.
 >
 > Check each of these, and report only what fails:
 > 1. **Each question tests its objective at the objective's level.** For "explain" or "compare", the learner predicts, chooses why or applies the idea to a case the videos didn't show. A question answerable by recalling a sentence of narration fails.
 > 2. **No question repeats a video's `prompt` or `quiz` scene** (same case, same answer). The quiz must ask something new.
 > 3. **Each wrong option is a real misconception** a learner of this level might hold, not a joke or an obvious mismatch. One that nobody would pick fails.
 > 4. **No option gives the answer away** through its grammar, a word echoed from the stem, or being the only precise or hedged one.
-> 5. **The reading adds to the videos:** it carries the worked example with real values, definitions and details the narration skips. A section that retells the narration in prose fails.
+> 5. **Each reading adds to the videos:** it carries the worked example with real values, definitions and details the narration skips. A section that retells the narration in prose fails.
 > 6. **Each deep-dive video opens by placing its part in the overview** (its `activation` scene) **and ends by putting it back** (its last teaching scenes).
 > 7. **Coverage:** every objective in the module has a question, and look-back questions test the earlier objective, not this module's material in disguise.
 >
