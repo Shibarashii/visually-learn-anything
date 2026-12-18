@@ -11,33 +11,60 @@ Claude asks two questions about you, researches the topic from real sources, pla
 
 For a whole subject rather than one mechanism, a second command builds a course: modules of short videos, readings and self-marking quizzes, big picture first.
 
+## Contents
+
+- [Showcase](#showcase)
+- [What makes it different](#what-makes-it-different)
+- [Requirements](#requirements)
+- [Setup](#setup)
+- [Usage](#usage)
+  - [A course](#a-course)
+- [Costs and first run](#costs-and-first-run)
+- [Development](#development)
+- [Licences](#licences)
+
 ## Showcase
 
 Each video below was made by the plugin from a single prompt. Turn on the sound: the narration is the lesson.
 
-### How nested if statements work
+<table>
+<tr>
+<td width="50%">
 
+**How nested if statements work**<br>
 *Knows some Python, wants to use it · 4:13*
 
 https://github.com/user-attachments/assets/547de670-9b16-4fcc-b359-3e5fd739f8f5
 
-### How does city water reach your tap?
+</td>
+<td width="50%">
 
+**How does city water reach your tap?**<br>
 *New to the topic, wants the gist · 3:32*
 
 https://github.com/user-attachments/assets/ca992a63-7fff-425e-9776-6e2ffd15eda8
 
-### How recursion works in the background
+</td>
+</tr>
+<tr>
+<td width="50%">
 
+**How recursion works in the background**<br>
 *Knows some Python, wants the gist · 3:30*
 
 https://github.com/user-attachments/assets/45881912-4563-4daa-8729-5ca0fc6b3109
 
-### How does spaced repetition help you remember?
+</td>
+<td width="50%">
 
+**How does spaced repetition help you remember?**<br>
 *Knows a little, wants the gist · 2:46*
 
 https://github.com/user-attachments/assets/71632ed0-ecb3-4e35-80a3-4b586bc784ef
+
+</td>
+</tr>
+</table>
 
 ## What makes it different
 
