@@ -81,6 +81,21 @@ https://github.com/user-attachments/assets/71632ed0-ecb3-4e35-80a3-4b586bc784ef
 
 ## Setup
 
+### Install from the marketplace
+
+In Claude Code, add this repository as a plugin marketplace and install the plugin:
+
+```
+/plugin marketplace add Shibarashii/visually-learn-anything
+/plugin install visually-learn-anything@visually-learn-anything
+```
+
+Restart Claude Code if it asks you to. The first run installs the plugin's Node packages and headless Chrome. For ElevenLabs narration, set your key as in step 2 below; without one, the free local voice narrates.
+
+### Install from a clone
+
+Use this to work on the plugin, or to pin a copy of it.
+
 1. Get the plugin and install its dependencies:
 
    ```bash
@@ -155,6 +170,8 @@ node scripts/smoke.ts vla-out/rag
 ```
 
 The design, the research behind each rule, and the architecture decisions are in [claude/SPEC.md](claude/SPEC.md) and [claude/adr/](claude/adr/).
+
+To report a problem or send a change, see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## Licences
 
