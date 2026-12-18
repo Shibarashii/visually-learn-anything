@@ -4,7 +4,22 @@
   "displayName": "Visually Learn Anything",
   "version": "0.1.0",
   "description": "Turns \"how does X work?\" into a short narrated explainer video (MP4, closed captions and a sources list), structured by evidence-based instructional design and cited to the sources it researched.",
+  "author": {
+    "name": "Shibarashii",
+    "url": "https://github.com/Shibarashii"
+  },
+  "homepage": "https://github.com/Shibarashii/visually-learn-anything",
+  "repository": "https://github.com/Shibarashii/visually-learn-anything",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
   "skills": "./skills/",
-  "keywords": ["learning", "explainer", "video", "education", "remotion", "narration", "captions"]
+  "keywords": [
+    "learning",
+    "explainer",
+    "video",
+    "education",
+    "remotion",
+    "narration",
+    "captions"
+  ]
 }
