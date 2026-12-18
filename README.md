@@ -84,7 +84,7 @@ https://github.com/user-attachments/assets/71632ed0-ecb3-4e35-80a3-4b586bc784ef
 1. Get the plugin and install its dependencies:
 
    ```bash
-   git clone <this repository> visually-learn-anything
+   git clone https://github.com/Shibarashii/visually-learn-anything.git
    cd visually-learn-anything && npm ci
    ```
 
@@ -98,11 +98,13 @@ https://github.com/user-attachments/assets/71632ed0-ecb3-4e35-80a3-4b586bc784ef
 
    Without a key, the free local [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice narrates on your CPU. To use it even when you have a key, set `VLA_TTS_ENGINE=local`. Voices and options are in [docs/narration.md](docs/narration.md).
 
-3. Start Claude Code with the plugin:
+3. Start Claude Code with the plugin, from the folder you want the videos in:
 
    ```bash
    claude --plugin-dir /path/to/visually-learn-anything
    ```
+
+   Replace `/path/to/visually-learn-anything` with where you cloned it (from inside that folder, `claude --plugin-dir .` works too).
 
 ## Usage
 
