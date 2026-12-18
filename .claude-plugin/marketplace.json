@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "visually-learn-anything",
+  "owner": {
+    "name": "Shibarashii",
+    "url": "https://github.com/Shibarashii"
+  },
+  "plugins": [
+    {
+      "name": "visually-learn-anything",
+      "source": "./",
+      "description": "Narrated explainer videos and courses from cited sources."
+    }
+  ],
+  "metadata": {
+    "description": "Narrated, cited explainer videos and courses for Claude Code."
+  }
+}
