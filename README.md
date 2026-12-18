@@ -9,7 +9,7 @@ A Claude Code plugin that turns "how does X work?" into a short narrated explain
 
 Claude asks two questions about you, researches the topic from real sources, plans a lesson, and writes a storyboard. The plugin then checks the storyboard against evidence-based instructional design rules, narrates it and renders it. Every fact in the video cites a source you can follow.
 
-For a whole subject rather than one mechanism, a second command builds a course: modules of short videos, readings and self-marking quizzes, big picture first.
+For a whole subject rather than one mechanism, a second command builds a course: modules of short lessons, each with videos, readings and a self-marking check, big picture first.
 
 ## Contents
 
@@ -140,7 +140,7 @@ Claude asks about your prior knowledge and your goal, then works through researc
 /visually-learn-anything:visually-learn-course how the internet works
 ```
 
-Claude asks about you and how much time you have, offers a short pre-quiz to skip what you already know, and shows an outline (modules, minutes, number of videos and narration cost) for you to approve before anything is generated. It then builds one module per run: an overview video, deeper videos, a reading and a self-marking quiz. Take the module, paste the quiz's results back into the chat, and ask for the next module when you're ready. Everything lands in `./vla-out/<course>/`; open its `index.html` to start. The pages work offline.
+Claude asks about you and how much time you have, offers a short pre-quiz to skip what you already know, and shows an outline (modules, minutes, number of videos and narration cost) for you to approve before anything is generated. It then builds one module per run: a few lessons of about 30 minutes each, with the videos and readings each objective needs and a short check at the end, then a self-marking module quiz. Take the module, paste the quiz's results back into the chat, and ask for the next module when you're ready. Everything lands in `./vla-out/<course>/`; open its `index.html` to start. The pages work offline.
 
 ## Costs and first run
 
