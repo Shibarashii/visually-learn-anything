@@ -103,7 +103,7 @@ Use this to work on the plugin, or to pin a copy of it.
    cd visually-learn-anything && npm ci
    ```
 
-2. Optional: put your ElevenLabs key in the environment, or in a `.env` file in the folder where you'll run Claude Code:
+2. Optional: put your ElevenLabs key in the environment, or in a `.env` file in the folder where you'll run Claude Code. [`.env.example`](.env.example) lists every setting; copy it to `.env` and uncomment what you need:
 
    ```bash
    ELEVENLABS_API_KEY=your-key-here
