@@ -13,7 +13,7 @@ For a whole subject rather than one mechanism, a second command builds a course:
 
 ## Contents
 
-- [Showcase](#showcase)
+- [Samples](#samples)
 - [What makes it different](#what-makes-it-different)
 - [Requirements](#requirements)
 - [Setup](#setup)
