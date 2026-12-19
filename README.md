@@ -23,7 +23,7 @@ For a whole subject rather than one mechanism, a second command builds a course:
 - [Development](#development)
 - [Licences](#licences)
 
-## Showcase
+## Samples
 
 Each video below was made by the plugin from a single prompt. Turn on the sound: the narration is the lesson.
 
