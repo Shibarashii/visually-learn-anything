@@ -23,18 +23,18 @@ node --test          # all tests
 npx tsc --noEmit     # type check
 ```
 
-The [README's Development section](../README.md#development) shows how to render an example end to end, and `claude --plugin-dir .` loads your working copy as the plugin.
+The [README's Development section](README.md#development) shows how to render an example end to end, and `claude --plugin-dir .` loads your working copy as the plugin.
 
 ## Where things live
 
 - `renderer/src/storyboard.ts` is the only definition of the storyboard format. Don't copy it elsewhere.
 - `renderer/` draws the video (Remotion and React), `scripts/` checks, narrates and renders, `skills/` holds the plugin's instructions to Claude, and `test/` the tests.
-- `claude/` holds the spec ([SPEC.md](../claude/SPEC.md)), the plan, the task list and the architecture decisions ([adr/](../claude/adr/)). When a decision changes, update the spec or an ADR first, then the code.
-- [CLAUDE.md](../CLAUDE.md) is the full rulebook. Read it if you work with Claude Code on this repo, since it loads automatically.
+- `claude/` holds the spec ([SPEC.md](claude/SPEC.md)), the plan, the task list and the architecture decisions ([adr/](claude/adr/)). When a decision changes, update the spec or an ADR first, then the code.
+- [CLAUDE.md](CLAUDE.md) is the full rulebook. Read it if you work with Claude Code on this repo, since it loads automatically.
 
 ## Rules a change has to keep
 
-- **Teaching rules come from research.** Every rule the validator enforces cites a source in the spec. To add or change one, add the citation to [SPEC.md](../claude/SPEC.md) first.
+- **Teaching rules come from research.** Every rule the validator enforces cites a source in the spec. To add or change one, add the citation to [SPEC.md](claude/SPEC.md) first.
 - **Every factual beat cites a public source**, and on-screen text stays short (12 words at most per beat). Narration is never printed on screen; captions ship as an `.srt` file.
 - **No secrets or personal data** in commits: no API keys, names, emails or absolute home paths.
 - **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json`, plus `quiz.json`, `reading.json` or a credited `art/` folder when they have one.
@@ -55,4 +55,4 @@ Open an issue before you start on any of these, so we can agree on the approach 
 - If you changed how videos look, run `node scripts/stills.ts` and `node scripts/lint.ts` on an example and attach a before-and-after still.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<optional scope>): <imperative summary>`, at most 72 characters, for example `fix(renderer): keep labels inside the safe area`.
 
-By contributing, you agree that your work is released under the project's [MIT licence](../LICENSE).
+By contributing, you agree that your work is released under the project's [MIT licence](LICENSE).

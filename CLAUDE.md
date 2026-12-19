@@ -11,7 +11,7 @@ A Claude Code plugin that turns "how does X work?" into a short narrated explain
 | `claude/` | Everything Claude generates for planning: `SPEC.md`, `specs/` (sub-specs, any spec other than `SPEC.md`), `plan.md`, `todo.md`, `adr/NNNN-title.md`, research notes | Product docs |
 | `docs/` | Docs **about the project itself**, for users and contributors: setup, usage, how the shipped code works. `docs/brand/` holds the logo files and the social preview, exported from Figma | Specs, plans, task lists, ADRs, session notes |
 | `.claude/` | Claude Code config only (settings, commands, agents, skills) | Generated markdown |
-| root | `README.md`, `CLAUDE.md`, `LICENSE`, and the code folders from the spec | Stray notes |
+| root | `README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `LICENSE`, `.env.example`, and the code folders from the spec | Stray notes |
 
 - The plan lives at `claude/plan.md` and the task list at `claude/todo.md`. These replace the agent-skills `tasks/` default.
 - When a decision changes, update `claude/SPEC.md` or `claude/plan.md` first, then the code.

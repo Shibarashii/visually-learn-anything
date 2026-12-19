@@ -171,7 +171,7 @@ node scripts/smoke.ts vla-out/rag
 
 The design, the research behind each rule, and the architecture decisions are in [claude/SPEC.md](claude/SPEC.md) and [claude/adr/](claude/adr/).
 
-To report a problem or send a change, see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+To report a problem or send a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licences
 
