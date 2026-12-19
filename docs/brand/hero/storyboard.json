@@ -369,10 +369,10 @@
               "shapes": [
                 {
                   "shape": "text",
-                  "x": 230,
+                  "x": 137,
                   "y": 360,
-                  "text": "git clone github.com/Shibarashii/visually-learn-anything\nclaude --plugin-dir visually-learn-anything",
-                  "size": 38
+                  "text": "/plugin marketplace add Shibarashii/visually-learn-anything\n/plugin install visually-learn-anything@visually-learn-anything",
+                  "size": 34
                 }
               ]
             }

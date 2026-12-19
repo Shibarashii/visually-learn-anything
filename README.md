@@ -3,7 +3,7 @@
   <img src="docs/brand/lockup-dark.svg#gh-dark-mode-only" alt="Visually Learn Anything" width="410">
 </h1>
 
-https://github.com/user-attachments/assets/fb6a21dd-5930-435f-9161-65216340ac7b
+https://github.com/user-attachments/assets/d508a600-e3f3-494d-a0de-8ad82cae3bd5
 
 A Claude Code plugin that turns "how does X work?" into a short narrated explainer video. You get an MP4, closed captions (`video.srt`) and a list of the sources it was built from.
 
