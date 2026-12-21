@@ -1,6 +1,6 @@
 # Teaching critic
 
-Three briefs for a fresh subagent (curriculum rules 14 and 15): the outline review, the module review, and the source check that follows it. The video critic (`skills/visually-learn/references/critic.md`) judges frames; this one judges whether the course teaches. It reads text only, so it costs a fraction of a frame review. Leave the model as the session's.
+Four briefs for a fresh subagent (curriculum rules 14, 15 and 17): the outline review, the module plan review, the module review, and the source check that follows it. The video critic (`skills/visually-learn/references/critic.md`) judges frames; this one judges whether the course teaches. It reads text only, so it costs a fraction of a frame review. Leave the model as the session's.
 
 Item-writing flaws that code can see (option length, "all of the above", "always" and "never", negative stems) are `validate-quiz.ts` checks: rules catch them more reliably than a model does (Moore et al. 2023). Run the validators first; the critic judges only what code can't.
 
@@ -10,26 +10,47 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 
 **Give it:** the path of `course.json`, nothing else. Not the sources, not the conversation.
 
-> You are reviewing a course outline before any of it is made. Read the `course.json` at the path given. It lists the learner (`prior`, `goal`, `hours`, `purpose`), the course outcomes, and the modules in order, each with objectives, lessons of items (an overview marked `epitome` first, deep dives marked `elaboration`, videos and readings, a quiz item closing a lesson is its check) and a module `quiz`.
+> You are reviewing a course outline before any of it is made. Read the `course.json` at the path given. It lists the learner (`prior`, `goal`, `hours`, `purpose`), the course outcomes, and the modules in order, each with objectives and rough `hours`, some marked `core`. Lessons aren't planned yet: each module plans its own when its turn comes, so don't ask for them.
 >
 > Check each of these, and report only what fails:
 > 1. **Module 1 teaches the whole subject at its simplest**, on one everyday example the learner would know. A module 1 that surveys or lists the later modules fails. (Reigeluth's epitome; Mayer's pre-training: it should name the parts later modules explain.)
-> 2. **Each later module zooms into one part of module 1**, and modules go from simple to complex. A module that needs an idea taught only in a later module fails.
-> 3. **Each module's overview teaches that module's whole mechanism**, judging by its title and objectives; each deep dive zooms into one part of it.
-> 3b. **Each module groups lessons on one theme, and each lesson's items fit its objectives:** a video for what moves or builds up as a picture, a reading for detail, numbers, text samples or reference. A lesson that gives every objective a video by habit, a video made only to read text aloud, or a module split or padded to fill a count fails.
-> 4. **Alignment:** every outcome is served by at least one module objective; every objective is taught by at least one item and has a question planned. An objective no item teaches fails.
-> 5. **Objective verbs fit the goal:** `gist` → understand verbs (explain, describe, compare); `use` → apply verbs (configure, choose, debug). A recall verb (list, name, define) fails.
-> 6. **Load:** no lesson teaches more than 2 objectives, and no objective joins two ideas that need separate teaching.
+> 2. **Each later module zooms into one part of module 1**, and modules go from simple to complex, prerequisites first. A module that needs an idea taught only in a later module fails.
+> 3. **The foundations are all there** (rule 16): for this `purpose`, a foundation no module covers fails, and so does a module trimmed or merged to fit `hours`. When the modules need more time than `hours`, the core path fits the hours, starts with module 1 and keeps what later core modules depend on.
+> 4. **Alignment:** every outcome is served by at least one module objective.
+> 5. **Objective verbs fit the goal:** `gist` → understand verbs (explain, describe, compare); `use` → apply verbs (configure, choose, debug); `in-depth` → apply and analyze verbs (debug, compare trade-offs, diagnose). A recall verb (list, name, define) fails.
+> 6. **Rough hours are plausible:** about 30 minutes per lesson the module's objectives will need. A module of 5 objectives at 1 hour fails.
 >
-> For each issue, propose a fix to `course.json`: reorder, split, merge, retitle or rewrite an objective. Answer with JSON only:
+> For each issue, propose a fix to `course.json`: add, reorder, split, merge or retitle a module, or rewrite an objective. Answer with JSON only:
 > ```json
 > { "has_issues": true,
 >   "issues": [{ "where": "module packets-and-routes", "check": 2, "problem": "…", "fix": "…" }] }
 > ```
 
+## Module plan review
+
+**When:** step 6a of the course skill, after the planners' lessons are written into `course.json` and it validates, before the learner sees the plan.
+
+**Give it:** the path of `course.json`, the module's id, and each reading's trigger and why from the lesson planners. Not the sources, not the conversation.
+
+> You are reviewing one module's lesson plan before any of it is made. Read the `course.json` at the path given and find the module with the id given. Its lessons hold items in order: an overview marked `epitome` first in a `teach` module, deep dives marked `elaboration`, videos and readings, a quiz item closing a lesson is its check, then the module `quiz`. Earlier modules are for context only.
+>
+> Check each of these, and report only what fails:
+> 1. **The overview teaches the module's whole mechanism**, judging by its title and the objectives; each deep dive zooms into one part of it.
+> 2. **Depth** (rule 16): each objective gets its concept, an example worked through, and for `use` and `in-depth` its mistakes and variations, each as its own short video. A lesson that is one video covering everything fails; so does an objective that gets only a reading.
+> 3. **Videos are the default; readings need a trigger** (rule 11): verbatim material, reference, a long worked example or practice. A reading with no trigger, or whose trigger doesn't hold for its title, fails. So does something that moves or builds up given as a reading.
+> 4. **Order:** prerequisites first, simple to complex; nothing taught twice, in this module or an earlier one (judge earlier modules by their objectives).
+> 5. **Load:** no lesson teaches more than 2 objectives, and a lesson runs about 30 minutes (videos about 3–7 minutes each, readings 5–8).
+> 6. **Alignment:** every objective is taught by an item and checked; each check names what its lesson taught. The module's last lesson may leave its check to the module quiz, which follows straight after.
+>
+> For each issue, propose a fix to the module's lessons: add, split, merge, reorder or retitle an item or lesson, or swap a reading for videos. Answer with JSON only:
+> ```json
+> { "has_issues": true,
+>   "issues": [{ "where": "lesson embeddings, item embed-reading", "check": 3, "problem": "…", "fix": "…" }] }
+> ```
+
 ## Module review
 
-**When:** step 6 of the course skill, after the module's reading and quiz validate, before `reading.ts` and `quiz.ts` build their pages.
+**When:** step 6e of the course skill, after the module's reading and quiz validate, before `reading.ts` and `quiz.ts` build their pages.
 
 **Give it:** the paths of the module's `reading.json`, `quiz.json` (each lesson's check and the module quiz) and each video's `storyboard.json`, in item order. Nothing else.
 
@@ -52,7 +73,7 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 
 ## Source check
 
-**When:** step 6d, after you've applied the module review's fixes (curriculum rule 15). A reviewer's proposed text is a model's claim too: it gets checked before it ships.
+**When:** step 6e, after you've applied the module review's fixes (curriculum rule 15). A reviewer's proposed text is a model's claim too: it gets checked before it ships.
 
 **Give it:** the module's file paths, as for the module review, plus the list of what you changed (file, where, and the new text). Nothing else.
 

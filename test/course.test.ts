@@ -74,8 +74,10 @@ test("a review module has no epitome", () => {
 test("size defaults", () => {
   fails(broken((c) => { m1(c).lessons.pop(); m1(c).objectives.pop(); m1(c).quiz.objectives.pop(); }), "size", "1 lessons");
   assert.deepEqual(broken((c) => { m1(c).placement = "review"; m1(c).lessons.shift(); m1(c).objectives.shift(); m1(c).quiz.objectives.shift(); m1(c).objectives.push({ id: "m1-c", text: "x", outcome: "o1" }); lesson(c, 0)[1].objectives = ["m1-c"]; m1(c).quiz.objectives.push("m1-c"); }), [], "a review module may have 1 lesson");
-  fails(broken((c) => { m1(c).lessons.push(...["l3", "l4", "l5"].map((id) => ({ id, title: "More", items: [{ id: `${id}-v`, kind: "video", title: "More", objectives: ["m1-b"] }, { id: `${id}-c`, kind: "quiz", title: "Check", objectives: ["m1-b"] }] }))); }), "size", "5 lessons");
-  fails(broken((c) => { lesson(c, 1).push(...[1, 2, 3, 4].map((i) => ({ id: `extra-${i}`, kind: "video", title: "More", objectives: ["m1-b"] }))); }), "size", "6 videos and readings");
+  // No caps on lessons or videos (rule 16, ADR 0017): the subject sets them.
+  assert.deepEqual(broken((c) => { m1(c).lessons.splice(1, 0, ...["l3", "l4", "l5"].map((id) => ({ id, title: "More", items: [{ id: `${id}-v`, kind: "video", title: "More", objectives: ["m1-a"] }, { id: `${id}-c`, kind: "quiz", title: "Check", objectives: ["m1-a"] }] }))); }), [], "5 lessons are fine");
+  assert.deepEqual(broken((c) => { lesson(c, 1).push(...[1, 2, 3, 4, 5, 6].map((i) => ({ id: `extra-${i}`, kind: "video", title: "More", objectives: ["m1-b"] }))); }), [], "8 videos and readings are fine");
+  fails(broken((c) => { lesson(c, 0).splice(0, 1); }), "size", "no video or reading");
   fails(broken((c) => { m1(c).objectives.push({ id: "m1-c", text: "More", outcome: "o1" }); lesson(c, 1)[1].objectives = ["m1-a", "m1-c"]; m1(c).quiz.objectives.push("m1-c"); }), "size", "teaches 3 objectives");
   fails(broken((c) => { m1(c).objectives.pop(); m1(c).quiz.objectives.pop(); lesson(c, 1).forEach((i: any) => (i.objectives = ["m1-a"])); }), "size", "1 objectives");
 });
@@ -112,12 +114,36 @@ const validMultiCourse = (): any => {
 const brokenCourse = (change: (c: any) => void) => { const c = validMultiCourse(); change(c); return check(c); };
 const dropOverview = (m: any) => { m.placement = "review"; m.lessons.shift(); m.objectives.shift(); m.quiz.objectives.shift(); };
 
-test("a course: 2–6 modules, 3–5 outcomes, the intake, overview module first", () => {
+test("a course: 2 modules or more, 3–5 outcomes, the intake, overview module first", () => {
   assert.deepEqual(check(validMultiCourse()), []);
   assert.deepEqual(brokenCourse((c) => { c.modules.pop(); c.modules[1].objectives[1].outcome = "o3"; }), [], "two modules make a course");
-  fails(brokenCourse((c) => { c.modules.push(...["m4", "m5", "m6", "m7"].map((id) => ({ ...structuredClone(c.modules[2]), id, objectives: c.modules[2].objectives.map((o: any) => ({ ...o, id: o.id.replace("m3", id) })), lessons: c.modules[2].lessons.map((l: any) => ({ ...l, items: l.items.map((it: any) => ({ ...it, objectives: it.objectives.map((o: string) => o.replace("m3", id)) })) })), quiz: { ...c.modules[2].quiz, objectives: c.modules[2].quiz.objectives.map((o: string) => o.replace("m3", id)) } }))); }), "size", "7 modules");
+  assert.deepEqual(brokenCourse((c) => { c.modules.push(...["m4", "m5", "m6", "m7"].map((id) => ({ ...structuredClone(c.modules[2]), id, objectives: c.modules[2].objectives.map((o: any) => ({ ...o, id: o.id.replace("m3", id) })), lessons: c.modules[2].lessons.map((l: any) => ({ ...l, items: l.items.map((it: any) => ({ ...it, objectives: it.objectives.map((o: string) => o.replace("m3", id)) })) })), quiz: { ...c.modules[2].quiz, objectives: c.modules[2].quiz.objectives.map((o: string) => o.replace("m3", id)) } }))); }), [], "7 modules are fine (no cap, rule 16)");
   fails(brokenCourse((c) => { c.outcomes.push({ id: "o4", text: "x" }, { id: "o5", text: "x" }, { id: "o6", text: "x" }); c.modules[0].objectives.push(...["o4", "o5", "o6"].map((o) => ({ id: `m1-${o}`, text: "x", outcome: o }))); c.modules[0].lessons[1].items[1].objectives.push("m1-o4", "m1-o5", "m1-o6"); }), "size", "6 outcomes");
   fails(brokenCourse((c) => { delete c.learner.hours; }), "learner", "`hours`");
   fails(brokenCourse((c) => { delete c.learner.purpose; }), "learner", "`purpose`");
   fails(brokenCourse((c) => { dropOverview(c.modules[0]); }), "order", "stays `teach`");
+});
+
+// ADR 0017: the course plan writes modules without lessons; each is planned in its own run.
+const unplanned = (c: any, i: number, hours = 1.5) => { const m = c.modules[i]; delete m.lessons; delete m.quiz; m.hours = hours; };
+
+test("a module not planned yet needs its rough hours, and lessons and quiz come together", () => {
+  assert.deepEqual(brokenCourse((c) => { unplanned(c, 1); unplanned(c, 2); }), []);
+  fails(brokenCourse((c) => { unplanned(c, 1); delete c.modules[1].hours; }), "plan", "rough `hours`");
+  fails(brokenCourse((c) => { delete c.modules[1].quiz; }), "plan", "both `lessons` and `quiz`");
+  fails(brokenCourse((c) => { unplanned(c, 1); c.modules[1].objectives[0].outcome = "nope"; }), "alignment", "unknown outcome");
+});
+
+test("the in-depth goal", () => {
+  assert.deepEqual(brokenCourse((c) => { c.learner.goal = "in-depth"; }), []);
+  fails(brokenCourse((c) => { c.learner.goal = "deep"; }), "schema", "learner.goal");
+});
+
+test("a plan longer than the learner's hours marks a core path that fits", () => {
+  const over = (c: any) => { c.learner.hours = 3; c.modules.forEach((_: any, i: number) => unplanned(c, i, 1.5)); };
+  fails(brokenCourse(over), "core", "mark a core path");
+  assert.deepEqual(brokenCourse((c) => { over(c); c.modules[0].core = true; c.modules[1].core = true; }), []);
+  fails(brokenCourse((c) => { over(c); c.modules.forEach((m: any) => (m.core = true)); }), "core", "needs about 4.5 hours");
+  fails(brokenCourse((c) => { over(c); c.modules[1].core = true; c.modules[2].core = true; }), "core", "is the overview");
+  assert.deepEqual(brokenCourse((c) => { c.learner.hours = 10; c.modules.forEach((_: any, i: number) => unplanned(c, i, 1.5)); }), [], "a plan that fits needs no core path");
 });

@@ -7,7 +7,8 @@
 // <NN-module>/<NN-quiz>/, numbered after the lessons (ADR 0016).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
-import type { Course, Item, Lesson, Module } from "../renderer/src/course.ts";
+import { isPlanned, itemGoal } from "../renderer/src/course.ts";
+import type { Course, Item, Lesson, Module, PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
@@ -22,7 +23,7 @@ export const moduleFolder = (course: Course, m: Module) => `${nn(course.modules.
 // Every item of a module in the order the learner takes them, each with its folder inside the module's folder:
 // the lessons' items (a quiz among them is that lesson's check), then the module quiz.
 export type Placed = { item: Item; lesson?: Lesson; dir: string };
-export const moduleItems = (m: Module): Placed[] => [
+export const moduleItems = (m: PlannedModule): Placed[] => [
   ...m.lessons.flatMap((lesson, k) => lesson.items.map((item, i) => ({ item, lesson, dir: `${nn(k)}-${lesson.id}/${nn(i)}-${item.id}` }))),
   { item: { ...m.quiz, kind: "quiz" as const }, dir: `${nn(m.lessons.length)}-${m.quiz.id}` },
 ];
@@ -38,7 +39,7 @@ const CHECK_QUESTIONS = { min: 3, max: 5 }; // a lesson's check, default (rule 8
 const objectivesWithLinks = (course: Course, modules: Module[], from: string, only?: string[]) => modules.flatMap((m) =>
   m.objectives.filter((o) => !only || only.includes(o.id)).map(({ id, text }) => ({
     id, text,
-    revisit: moduleItems(m).filter(({ item }) => item.kind !== "quiz" && item.objectives.includes(id)).map(({ item, dir }) => ({
+    revisit: (isPlanned(m) ? moduleItems(m) : []).filter(({ item }) => item.kind !== "quiz" && item.objectives.includes(id)).map(({ item, dir }) => ({
       label: `${KIND[item.kind]}: ${item.title}`, href: `${posix.relative(from, `${moduleFolder(course, m)}/${dir}`)}/${PAGE[item.kind]}`,
     })),
   })));
@@ -46,10 +47,10 @@ const objectivesWithLinks = (course: Course, modules: Module[], from: string, on
 // Each item's file, started from the outline. Videos, readings and quizzes get every course source. A lesson's check
 // gets its own objectives; the module quiz gets the module's, and from module 2 on every earlier objective too:
 // the writer drops the ones it doesn't use.
-export const starts = (course: Course, m: Module) => {
+export const starts = (course: Course, m: PlannedModule) => {
   const objectives = (ids: string[]) => m.objectives.filter((o) => ids.includes(o.id));
   // A review module's learner is treated as expert: no overview, no key terms (curriculum rule 6).
-  const learner = { prior: m.placement === "review" ? "expert" as const : course.learner.prior, goal: course.learner.goal };
+  const learner = { prior: m.placement === "review" ? "expert" as const : course.learner.prior, goal: itemGoal(course.learner.goal) };
   const placed = moduleItems(m);
   const epitome = placed.find(({ item }) => item.kind !== "quiz" && item.role === "epitome");
   const earlier = course.modules.slice(0, course.modules.indexOf(m));
@@ -132,7 +133,7 @@ const length = (dir: string, kind: Item["kind"]): string => {
   return `${Quiz.parse(data).questions.length} questions`;
 };
 
-export const indexHtml = (course: Course, m: Module, lengths: string[]) => {
+export const indexHtml = (course: Course, m: PlannedModule, lengths: string[]) => {
   const placed = moduleItems(m);
   const li = ({ item, dir }: Placed) => `<li><a href="${esc(`${dir}/${PAGE[item.kind]}`)}">${esc(item.title)}</a> <span class="kind">${item.kind === "quiz" ? "Check" : KIND[item.kind]}${item.kind !== "quiz" && item.role === "epitome" ? ", the overview" : ""} · ${esc(lengths[placed.findIndex((p) => p.dir === dir)])}</span></li>`;
   const quiz = placed.at(-1)!;
@@ -176,7 +177,7 @@ const writeCoursePage = (root: string, course: Course) => {
 
 // One module's code checks in one pass (the teaching review then judges what code can't): each item's own validator,
 // prefixed with its folder, then the quiz's look-back rules. Notes are the storyboard validator's warnings.
-export const checkModule = (root: string, course: Course, m: Module) => {
+export const checkModule = (root: string, course: Course, m: PlannedModule) => {
   const errors: string[] = [];
   const notes: string[] = [];
   const dir = join(root, moduleFolder(course, m));
@@ -228,8 +229,11 @@ if (import.meta.main) {
       writeCoursePage(root, course);
     }
   } else {
-    const m = course.modules.find((x) => x.id === moduleId);
-    if (!m) fail([`No module "${moduleId}" in ${path}. ${usage}`]);
+    const found = course.modules.find((x) => x.id === moduleId);
+    if (!found) fail([`No module "${moduleId}" in ${path}. ${usage}`]);
+    // Lessons come from the module's own planning run (rule 17), approved by the learner (rule 13).
+    if (!isPlanned(found!)) fail([`Module "${moduleId}" isn't planned yet: plan its lessons and quiz in course.json first (curriculum rule 17)`]);
+    const m = found as PlannedModule;
     if (command === "check") {
       const { errors, notes } = checkModule(root, course, m!);
       if (notes.length) console.error(notes.join("\n"));

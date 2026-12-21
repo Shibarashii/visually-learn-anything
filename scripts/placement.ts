@@ -55,7 +55,7 @@ export const applyPlacement = (course: Course, placements: Placement[]): Course 
   modules: course.modules.map((m, i) => placements[i].placement === "review"
     ? {
       ...m, placement: "review",
-      lessons: m.lessons.map((l) => ({ ...l, items: l.items.filter((it) => it.kind === "quiz" || it.role !== "epitome") }))
+      lessons: m.lessons?.map((l) => ({ ...l, items: l.items.filter((it) => it.kind === "quiz" || it.role !== "epitome") }))
         .filter((l) => l.items.some((it) => it.kind !== "quiz")),
     }
     : { ...m, placement: "teach" }),

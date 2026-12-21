@@ -1,14 +1,13 @@
 // Checks a course.json outline against claude/specs/curriculum.md ("Module" → "The outline"): ids, sources,
 // item order and alignment. Simple-to-complex order within a module is judged in review.
 // Usage: node scripts/validate-course.ts <course.json>   → exit 0 if valid, 1 with one line per problem
-import { Course } from "../renderer/src/course.ts";
+import { Course, isPlanned } from "../renderer/src/course.ts";
 import { readJson } from "./page.ts";
 
-const LESSONS = { min: 2, max: 4 }; // defaults, rule 16 (Coursera: most modules hold 2–3 lessons)
-const LESSON_ITEMS = { min: 1, max: 5 }; // videos and readings per lesson, rule 16
+// Rule 16 as revised 2026-12-21 (ADR 0017): the subject sets how many modules and lessons, so only floors remain.
+const LESSONS_MIN = 2; // a module groups lessons; a review module may have 1
 const LESSON_OBJECTIVES = { min: 1, max: 2 }; // rule 16 (Coursera: a lesson has 1–2 objectives)
 const OBJECTIVES = { min: 2, max: 6 }; // per module, rules 5 and 16
-const MODULES = { min: 2, max: 6 }; // a course of more than one module, rule 16
 const OUTCOMES = { min: 3, max: 5 }; // rule 5, a course
 const MAX_VIDEO_TITLE_WORDS = 9; // the intro card's cap (ADR 0012)
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -36,17 +35,23 @@ export const check = (input: unknown): string[] => {
   const served = new Set<string>();
   for (const m of course.modules) {
     const at = `module "${m.id}"`;
-    const items = m.lessons.flatMap((l) => l.items);
-    unique(m.lessons.map((l) => l.id), `${at} lesson `);
-    unique([...items.map((i) => i.id), m.quiz.id], `${at} item `);
-    // A review module has dropped its overview (rule 6), so its first lesson may have gone too.
-    const min = m.placement === "review" ? 1 : LESSONS.min;
-    if (m.lessons.length < min || m.lessons.length > LESSONS.max) errors.push(`[size] ${at}: ${m.lessons.length} lessons; a ${m.placement} module has ${min}–${LESSONS.max} (rule 16)`);
     if (m.objectives.length < OBJECTIVES.min || m.objectives.length > OBJECTIVES.max) errors.push(`[size] ${at}: ${m.objectives.length} objectives; a module has ${OBJECTIVES.min}–${OBJECTIVES.max}`);
     for (const o of m.objectives) {
       if (outcomes.has(o.outcome)) served.add(o.outcome);
       else errors.push(`[alignment] ${at} objective "${o.id}": unknown outcome "${o.outcome}"`);
     }
+    // Not planned yet (rule 17): the course plan gives its rough hours; lessons and quiz come in the module's own run.
+    if (!isPlanned(m)) {
+      if (m.lessons || m.quiz) errors.push(`[plan] ${at}: a planned module has both \`lessons\` and \`quiz\` (rule 17)`);
+      else if (m.hours === undefined) errors.push(`[plan] ${at}: not planned yet, so it needs the course plan's rough \`hours\` (rule 16)`);
+      continue;
+    }
+    const items = m.lessons.flatMap((l) => l.items);
+    unique(m.lessons.map((l) => l.id), `${at} lesson `);
+    unique([...items.map((i) => i.id), m.quiz.id], `${at} item `);
+    // A review module has dropped its overview (rule 6), so its first lesson may have gone too.
+    const min = m.placement === "review" ? 1 : LESSONS_MIN;
+    if (m.lessons.length < min) errors.push(`[size] ${at}: ${m.lessons.length} lessons; a ${m.placement} module has at least ${min} (rule 16)`);
 
     // Order: the epitome opens a teach module, a review module has none (rules 1, 6).
     const epitomes = items.filter((i) => i.kind !== "quiz" && i.role === "epitome");
@@ -56,7 +61,7 @@ export const check = (input: unknown): string[] => {
       if (epitomes.length > 1) errors.push(`[order] ${at}: ${epitomes.length} epitome items; a module has one`);
     } else if (epitomes.length) errors.push(`[order] ${at}: a review module has no epitome (rule 6); drop "${epitomes[0].id}"`);
 
-    // Lessons (rules 8 and 16): 1–5 videos and readings on 1–2 objectives, closed by a check that names what the
+    // Lessons (rules 8 and 16): at least one video or reading, on 1–2 objectives, closed by a check that names what the
     // lesson taught and nothing the module hasn't taught yet. The last lesson may leave its check to the module quiz.
     const own = new Set(m.objectives.map((o) => o.id));
     const taughtSoFar = new Set<string>();
@@ -64,7 +69,7 @@ export const check = (input: unknown): string[] => {
       const lat = `${at} lesson "${l.id}"`;
       const teaching = l.items.filter((i) => i.kind !== "quiz");
       const quizzes = l.items.filter((i) => i.kind === "quiz");
-      if (teaching.length < LESSON_ITEMS.min || teaching.length > LESSON_ITEMS.max) errors.push(`[size] ${lat}: ${teaching.length} videos and readings; a lesson has ${LESSON_ITEMS.min}–${LESSON_ITEMS.max} (rule 16)`);
+      if (!teaching.length) errors.push(`[size] ${lat}: no video or reading; a lesson teaches something (rule 16)`);
       const taught = new Set(teaching.flatMap((i) => i.objectives));
       if (taught.size > LESSON_OBJECTIVES.max) errors.push(`[size] ${lat}: teaches ${taught.size} objectives; a lesson has ${LESSON_OBJECTIVES.min}–${LESSON_OBJECTIVES.max} (rule 16)`);
       for (const o of taught) taughtSoFar.add(o);
@@ -92,16 +97,24 @@ export const check = (input: unknown): string[] => {
   }
   for (const o of course.outcomes) if (!served.has(o.id)) errors.push(`[alignment] outcome "${o.id}" has no module objective`);
 
-  // A course (more than one module; one module is a module run, T28f): size, the intake, and the overview module first.
+  // A course (more than one module; one module is a module run, T28f): outcomes, the intake, the overview module first,
+  // and a core path when the plan needs more time than the learner has. No cap on modules (rule 16).
   if (course.modules.length > 1) {
-    const n = course.modules.length;
-    if (n < MODULES.min || n > MODULES.max) errors.push(`[size] ${n} modules; a course has ${MODULES.min}–${MODULES.max}`);
     const k = course.outcomes.length;
     if (k < OUTCOMES.min || k > OUTCOMES.max) errors.push(`[size] ${k} outcomes; a course has ${OUTCOMES.min}–${OUTCOMES.max} (rule 5)`);
     for (const field of ["hours", "purpose"] as const) {
       if (course.learner[field] === undefined) errors.push(`[learner] a course needs the intake's \`${field}\` (rule 6)`);
     }
     if (course.modules[0].placement !== "teach") errors.push(`[order] module "${course.modules[0].id}" is the course's overview, so it stays \`teach\` (rule 1)`);
+    const hours = course.modules.map((m) => m.hours);
+    const total = hours.reduce<number>((a, h) => a + (h ?? 0), 0);
+    const core = course.modules.filter((m) => m.core);
+    if (hours.every((h) => h !== undefined) && course.learner.hours !== undefined && total > course.learner.hours) {
+      const coreHours = core.reduce((a, m) => a + m.hours!, 0);
+      if (!core.length) errors.push(`[core] the plan needs about ${total} hours and the learner has ${course.learner.hours}: mark a core path with \`core: true\` (rule 16)`);
+      else if (coreHours > course.learner.hours) errors.push(`[core] the core path needs about ${coreHours} hours; it fits the learner's ${course.learner.hours} (rule 16)`);
+      else if (!course.modules[0].core) errors.push(`[core] module "${course.modules[0].id}" is the overview, so it's on the core path (rule 1)`);
+    }
   }
   return errors;
 };
@@ -115,6 +128,7 @@ if (import.meta.main) {
     process.exit(1);
   }
   const course = input as Course;
-  const videos = course.modules.flatMap((m) => m.lessons.flatMap((l) => l.items)).filter((i) => i.kind === "video").length;
-  console.log(`OK: ${course.modules.length} module${course.modules.length > 1 ? "s" : ""}, ${videos} video${videos === 1 ? "" : "s"}.`);
+  const videos = course.modules.flatMap((m) => (m.lessons ?? []).flatMap((l) => l.items)).filter((i) => i.kind === "video").length;
+  const unplanned = course.modules.filter((m) => !isPlanned(m)).length;
+  console.log(`OK: ${course.modules.length} module${course.modules.length > 1 ? "s" : ""}, ${videos} video${videos === 1 ? "" : "s"}${unplanned ? `, ${unplanned} not planned yet` : ""}.`);
 }

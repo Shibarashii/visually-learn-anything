@@ -57,15 +57,15 @@ test("one right answer isn't enough to skip a module", () => {
 test("placing a module in review drops its overview item, and the outline stays valid", () => {
   const placed = applyPlacement(course(), place(course(), prequiz(), { "m2-q1": 0, "m2-q2": 0 }));
   assert.equal(placed.modules[1].placement, "review");
-  assert.deepEqual(placed.modules[1].lessons.map((l) => l.items.map((i) => i.id)), [["part-a", "check"], ["part-b"]]);
+  assert.deepEqual(placed.modules[1].lessons!.map((l) => l.items.map((i) => i.id)), [["part-a", "check"], ["part-b"]]);
   assert.deepEqual(check(placed), []);
 });
 
 test("a lesson left with nothing to teach goes, its check with it", () => {
   const c = course();
-  c.modules[1].lessons[0].items.splice(1, 1);
+  c.modules[1].lessons![0].items.splice(1, 1);
   const placed = applyPlacement(c, place(c, prequiz(), { "m2-q1": 0, "m2-q2": 0 }));
-  assert.deepEqual(placed.modules[1].lessons.map((l) => l.id), ["part"]);
+  assert.deepEqual(placed.modules[1].lessons!.map((l) => l.id), ["part"]);
 });
 
 test("the pre-quiz's own rules", () => {

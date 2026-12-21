@@ -1,0 +1,54 @@
+# Planners
+
+Two briefs for fresh subagents, used in step 6a of the course skill (curriculum rules 16 and 17, ADR 0017). Each planner sees only its own part of the course: a fresh context keeps its attention on one module or one lesson, rather than on everything at once. Leave the model as the session's. Give each one exactly what its **Give it** line lists, nothing more: not the conversation, not the other modules' plans.
+
+You write what they return into `course.json`; they don't edit it.
+
+## Module planner
+
+**Give it:** the course's `learner`, the module's entry from `course.json` (`id`, `title`, `objectives`, `placement`, `hours`), the titles and objectives of every earlier module and of the next one, the course's `sources` list, and the path to the plugin's `claude/specs/curriculum.md`.
+
+> You are planning one module of a course, and only this one. Earlier modules have taught their objectives: build on them with a one-line reminder at most, never teach them again. The next module will teach its own, so leave those out.
+>
+> 1. **Research the module's theme.** Fetch and read 4–8 authoritative sources on it, beyond those in the course list where you need them: official documentation, standards, textbooks, papers. Note what a learner with this `purpose` must understand and be able to do, which ideas depend on which, and where learners usually go wrong.
+> 2. **Plan the lessons, as many as the theme needs.** A lesson is about 30 minutes, which is 4–6 ideas, on 1–2 of the module's objectives; split a lesson with more, prerequisites first, simple to complex. Don't split a theme to fill a count or squeeze one to save time: the course's size follows the subject (rule 16).
+> 3. **For each lesson, list the ideas it teaches,** one line each: for each objective, the concept, an example worked through, and for `use` and `in-depth` learners the common mistakes and variations. Each idea will likely become one short video. Leave out a concept the learner already knows (`prior` `some` or `expert`) only when the objective's level doesn't need it.
+> 4. **Lesson 1 opens with the module's overview** in a `teach` module: one idea that teaches the module's whole mechanism at its simplest, on one concrete example. A `review` module has no overview.
+> 5. **A missing foundation:** if the module can't be taught without an idea that no module covers, add an objective for it (an `id`, the `text`, and the `outcome` it serves), and say why. The learner approves it.
+>
+> Answer with JSON only:
+> ```json
+> { "sources": [{ "id": "kebab-id", "title": "…", "url": "https://…" }],
+>   "added_objectives": [{ "id": "…", "text": "…", "outcome": "…", "why": "…" }],
+>   "lessons": [{ "id": "kebab-id", "title": "…", "objectives": ["…"], "ideas": ["…"] }],
+>   "quiz": { "id": "quiz", "title": "…" } }
+> ```
+> `sources` lists only those not already in the course list, each fetched and read. Every module objective is in some lesson.
+
+## Lesson planner
+
+**Give it:** the course's `learner`, the module's `placement`, this lesson's entry from the module planner (`id`, `title`, `objectives` with their texts, `ideas`), the titles of the module's earlier lessons and their items, and whether this is the module's last lesson.
+
+> You are planning the items of one lesson, and only this one. Turn its ideas into items, in the order the learner takes them.
+>
+> - **Videos are the default** (curriculum rule 16): one short video per idea, about 3–7 minutes, at most 6:00 when spoken (2–3 minutes for a `gist` learner). Join two ideas that together fit about 5 minutes; split one that won't fit 6:00. Something that moves, changes or builds up is always a video, however hard it is.
+> - **A title says what the video shows**, in at most 9 words ("Cut a handbook at its headings"), never its role in the lesson ("Worked example: …", "Concept: …", "… mistakes to avoid").
+> - **A reading only when a trigger fires** (rule 11), and name it:
+>   - `verbatim`: code longer than a few lines, a full prompt, a payload or a log to copy or study;
+>   - `reference`: parameters, limits, a checklist, a comparison table or commands to come back to;
+>   - `worked-example`: a long calculation or many steps followed at the learner's own pace;
+>   - `practice`: steps for the learner to do the task themselves.
+>
+>   A reading never retells a video. With no trigger, there's no reading.
+> - **The module's overview** (lesson 1 of a `teach` module) is the first item, `"role": "epitome"`. Every other video or reading is an `elaboration`.
+> - **A check closes the lesson** (`"kind": "quiz"`, last, id `<lesson-id>-check`: ids are unique across the module), naming every objective the lesson teaches. The module's last lesson may leave it out, since the module quiz follows.
+> - **Don't repeat** what the earlier lessons already teach.
+>
+> Answer with JSON only:
+> ```json
+> { "items": [
+>     { "id": "kebab-id", "kind": "video", "role": "elaboration", "title": "…", "objectives": ["…"] },
+>     { "id": "kebab-id", "kind": "reading", "role": "elaboration", "title": "…", "objectives": ["…"], "trigger": "verbatim", "why": "…" },
+>     { "id": "<lesson-id>-check", "kind": "quiz", "title": "Check: …", "objectives": ["…"] } ] }
+> ```
+> `trigger` and `why` go to the learner at approval; leave them out of `course.json`.

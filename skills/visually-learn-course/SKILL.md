@@ -22,7 +22,7 @@ NN-final/quiz.json    the final quiz, after the last module
 
 You write JSON files only. The plugin's scripts check them and turn them into pages and videos. Facts come only from sources you fetched in this session. All paths below are relative to the user's working directory unless they start with `${CLAUDE_PLUGIN_ROOT}`.
 
-**Already started?** If `vla-out/<course-slug>/course.json` exists and the user asks for the next module, skip to step 6 with the first module whose `index.html` doesn't exist yet. If every module is built, go to step 8.
+**Already started?** If `vla-out/<course-slug>/course.json` exists and the user asks for the next module, skip to step 6 with the first module whose `index.html` doesn't exist yet: plan it (6a) if it has no `lessons`, then build it. If every module is built, go to step 8.
 
 ## 0. Preflight
 
@@ -35,30 +35,25 @@ Ask four questions in one AskUserQuestion call (rule 6):
 | Question | Field in `course.json`'s `learner` | Options |
 |---|---|---|
 | How much do you know about it already? | `prior` | `none`, `some`, `expert` |
-| Do you want the gist, or to use it? | `goal` | `gist`, `use` |
+| Do you want the gist, to use it, or to know it in depth? | `goal` | `gist`, `use`, `in-depth` |
 | How much time do you have, in total? | `hours` | e.g. 1, 2, 4, 8 hours |
 | What will you use it for? | `purpose` | 2–3 guesses from the subject, plus Other |
 
 ## 2. Research the whole subject
 
-Follow the video skill's step 2, for the whole course: 4–8 authoritative sources per module's worth of material, every one fetched and read. Note which sentences support which claim. Every item cites only from this list.
+Follow the video skill's step 2, for the whole course, **in breadth**: what a learner with this `purpose` needs to know, and which ideas depend on which. 4–8 authoritative sources for the course plan, every one fetched and read; each module adds its own in 6a. Note which sentences support which claim. Every item cites only from `course.json`'s `sources`.
 
 ## 3. Outline, backwards
 
 Write `vla-out/<course-slug>/course.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/course.ts`. Draft it in this order (backward design, rule 4):
 
-1. **How many modules:** about one per 1–1.5 hours of the learner's `hours`, 2–6 (rule 16). Under 1.5 hours, make one module, not a course.
-2. **Outcomes:** 3–5 for a course (1–2 for a single module), each a revised-Bloom verb plus knowledge; `apply` verbs when `goal` is `use`.
-3. **Modules, simple to complex.** Module 1 is the course's overview: it teaches the whole subject at its simplest, anchored on an everyday example that fits the learner's `purpose` (rules 1 and 3). Each later module zooms into one theme. A module groups 2–4 lessons that belong together; don't split a theme to fill a count or pad one to fit it.
-4. **Each module's objectives** (2–6, each serving an outcome), then what its quiz will ask, in a sentence each.
-5. **Each module's lessons**, about 30 minutes each, on 1–2 objectives, in the order the learner takes them (rule 16). Lesson 1 opens with **the overview** (`"role": "epitome"`, usually a video). It teaches the module's *whole* mechanism at its simplest, on one concrete example, end to end. It isn't a list of what's coming.
-6. **Each lesson's items: what each objective needs, no more** (rule 16). There's no set number of videos or readings. For each objective, ask:
-   - **Does it move, change or build up as a picture?** (a token picked step by step, a packet routed, a distribution sharpening). A **video**, as short as the part allows (6:00 at most).
-   - **Is it detail, numbers, a worked calculation, text samples (prompts, code, messages) or something to look up?** A **reading**. Narration can't hold long detail (Leahy & Sweller), and the screen allows 12 words. A reading can come before a video (the background it needs), between videos, or after them.
-   - **Does the overview already teach it well enough?** Then nothing more: the check and the quiz cover it.
-   - Deep dives are `elaboration`s, each zooming into one part, simple to complex. Video titles have at most 9 words.
-7. **A check closes each lesson** (`"kind": "quiz"`, last in the lesson): 3–5 questions on what the module has taught so far (rule 8). The last lesson may leave it out, since the module quiz follows.
-8. **The module quiz** (`quiz`), after the last lesson, on every module objective.
+Plan the course only: **modules, no lessons** (rules 16–17). Lessons are planned when each module's turn comes (6a), by an agent that thinks about that module alone.
+
+1. **The foundations map.** List what a learner with this `purpose` must know to start, and which ideas need which. The map sets the course's size: as many modules as it needs, no cap. Don't trim it to fit `hours`.
+2. **Outcomes:** 3–5 for a course (1–2 for a single module), each a revised-Bloom verb plus knowledge: understand verbs for `gist`, apply verbs for `use`, apply and analyze verbs for `in-depth`.
+3. **Modules, simple to complex.** Module 1 is the course's overview: it teaches the whole subject at its simplest, anchored on an everyday example that fits the learner's `purpose` (rules 1 and 3). Each later module zooms into one theme of the map, prerequisites first.
+4. **Each module:** `id`, `title`, 2–6 `objectives` (each serving an outcome) and its rough `hours`: about 30 minutes per lesson it will likely need, which is about one lesson per objective, more for `in-depth`. No `lessons`, no `quiz`.
+5. **The core path.** If the modules' hours add up to more than the learner's `hours`, mark the modules that fit with `"core": true`: module 1 first, then the ones later modules depend on. The rest go deeper when the learner has time. Never shrink the map to fit.
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-course.ts" vla-out/<course-slug>/course.json
@@ -72,7 +67,7 @@ Skip this for a single module. Otherwise offer it to every learner, beginners in
 
 1. Write `vla-out/<course-slug>/prequiz.json` in the quiz format (`${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`):
    - **two `single` questions for each module after the first**, 4–8 in all, each naming one of that module's objectives;
-   - three answer options as in step 7's rules, plus a last option, "I don't know yet", which is never correct;
+   - three answer options as in step 6d's rules, plus a last option, "I don't know yet", which is never correct;
    - ask the learner to predict or apply, not to recall a word.
 2. Ask them in chat, four questions per AskUserQuestion call. Never show which answer is right until placement is done.
 3. Write the answers to `vla-out/<course-slug>/learner.json` as `{ "answers": { "<question-id>": <option index from 0> } }`, then:
@@ -81,7 +76,7 @@ Skip this for a single module. Otherwise offer it to every learner, beginners in
 node "${CLAUDE_PLUGIN_ROOT}/scripts/placement.ts" vla-out/<course-slug>/course.json
 ```
 
-It marks the answers, sets each module's placement and drops the overview item (and a lesson left with nothing else to teach) of a module the learner already knows (`review`: both its questions right; module 1 always stays `teach`). Tell the learner their score per module and which ones became review, with each question's `why`.
+It marks the answers and sets each module's placement (`review`: both its questions right; module 1 always stays `teach`). A `review` module is planned in 6a without an overview item. Tell the learner their score per module and which ones became review, with each question's `why`.
 
 ## 5. Approval
 
@@ -89,15 +84,32 @@ It marks the answers, sets each module's placement and drops the overview item (
 node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.json
 ```
 
-Show `outline.md` in chat: modules with placement and minutes, lessons and their items, objectives, the number of videos and narration characters, and the sources. In one AskUserQuestion call, ask the learner to:
+Show `outline.md` in chat: modules with placement, rough hours and objectives, the core path when there is one, and the sources. Say that each module's lessons are planned, and shown for approval, when its turn comes (rule 13). In one AskUserQuestion call, ask the learner to:
 - approve it or ask for changes, including moving a module between `teach` and `review` (a module moved back to `teach` needs its overview item again);
 - choose **narrated** (costs one ElevenLabs run per video) or **silent preview** (muted videos with captions, free, narratable later). With no ElevenLabs key, say narrated videos use the free local voice.
 
 Change, validate and regenerate `outline.md` until they approve. **Generate nothing before approval.**
 
-## 6. Build one module
+## 6. Plan, then build one module
 
-Build the first module that isn't built yet, and only that one (one module per run).
+Plan and build the first module that isn't built yet, and only that one (one module per run).
+
+### 6a. Plan the module
+
+Skip this if the module already has `lessons`. Planning is done by fresh subagents, each seeing only its own part (rule 17), briefed as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/planners.md` says:
+
+1. **Module planner:** researches the module's theme and returns its lessons, each with 1–2 objectives and the ideas it teaches, and the module quiz. Add its new sources to `course.json`'s `sources`.
+2. **Lesson planner, one per lesson, in order:** returns the lesson's items. Videos by default; a reading only with its trigger named.
+3. Write the lessons and the quiz into the module in `course.json`, then validate and run the **module plan review** (teaching-critic.md), and fix what it finds:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-course.ts" vla-out/<course-slug>/course.json
+node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.json
+```
+
+4. **The learner approves the plan** (rule 13): show this module's part of `outline.md`, each reading's trigger, the number of videos, and any objective the module planner added. Change and validate until they approve. **Build nothing before approval.**
+
+Once they approve, start the module's files:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course.json <module-id>
@@ -105,12 +117,13 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course
 
 This writes each item's file, in `NN-<lesson>/NN-<item>/` folders, with what the outline decides: a storyboard's `lesson`, a reading's header and its `fits` link to the overview, and a quiz's objectives with `revisit` links (a check: its own objectives; the module quiz from module 2 on: earlier modules' objectives too). It never overwrites a file that exists. **Don't edit those parts.** Fill in the rest. Each file starts with every course source and a quiz with every objective it might ask about: remove the ones the item doesn't use.
 
-### 6a. The videos, overview first
+### 6b. The videos, overview first
 
 For each video item, in order, follow the video skill's steps 3–5 (`${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/SKILL.md`), with the item's folder in place of `vla-out/<slug>`. Its `lesson` is already written: keep it.
 
 - **The overview** sets the module's picture: the drawing and the everyday example every later item refers back to.
 - **A deep dive zooms in, then out.** Its `activation` scene places its part in the overview ("this is the resolver box from the overview"), drawn as it looked there. Its last scenes put the part back in the whole. One beat of reminder, then the new detail.
+- **One idea per video**, as the lesson planner split them. In an `in-depth` course the storyboard's goal is `use` (the file is written that way); let each video run as long as its idea needs, up to 6:00.
 - **Use the same colours for the same things** in every video of the course.
 - **A prompt, recap or quiz scene reuses a drawing as it ended** (`drawing.from`), and can't show parts. Keep on screen at the end of that scene what those later scenes point at.
 - Write each video's open review issues to its `review.md`.
@@ -123,7 +136,7 @@ OUT="$PWD/<item-folder>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/captions.ts" <item-folder>/storyboard.json
 ```
 
-### 6b. The reading
+### 6c. The reading
 
 Fill `reading.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/reading.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/reading.json`. It shows the format only: don't reuse its content.
 
@@ -140,9 +153,9 @@ Fill `reading.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/reading.t
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-reading.ts" <item-folder>/reading.json
 ```
 
-Build its page in 6d, after the teaching review.
+Build its page in 6e, after the teaching review.
 
-### 6c. The checks and the quiz
+### 6d. The checks and the quiz
 
 Fill each lesson's check and the module quiz's `quiz.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/quiz.json`. It shows the format only.
 
@@ -161,7 +174,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-quiz.ts" <item-folder>/quiz.json
 
 The validator also rejects cues that give answers away: a right option much longer than the wrong ones, a quiz whose right option is usually the longest, "always" or "never" in an option, and negative stems. Even out the lengths or reword; don't pad.
 
-### 6d. Teaching review, then the pages
+### 6e. Teaching review, then the pages
 
 First run every code check on the module at once (each item's validator, then each check's size and the quiz's look-back rules), and fix until it prints `OK`:
 
@@ -182,7 +195,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/reading.ts" <item-folder>/reading.json
 node "${CLAUDE_PLUGIN_ROOT}/scripts/quiz.ts" <item-folder>/quiz.json
 ```
 
-### 6e. The module page
+### 6f. The module page
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" index vla-out/<course-slug>/course.json <module-id>
@@ -209,7 +222,7 @@ After the last module, when the learner asks for it:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course.json final
 ```
 
-Fill `NN-final/quiz.json` by step 6c's rules: 10–15 questions, at least one on every module, look-alikes interleaved, no `review` marks. Remove the objectives you don't ask about. Give it step 6d's module review, with the final quiz and every module's storyboards. Then:
+Fill `NN-final/quiz.json` by step 6d's rules: 10–15 questions, at least one on every module, look-alikes interleaved, no `review` marks. Remove the objectives you don't ask about. Give it step 6e's module review, with the final quiz and every module's storyboards. Then:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-quiz.ts" vla-out/<course-slug>/NN-final/quiz.json

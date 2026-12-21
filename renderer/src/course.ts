@@ -24,21 +24,31 @@ export const Module = z.object({
   objectives: z.array(z.object({ id, text, outcome: id })).min(1),
   // `review`: the pre-quiz showed the learner already knows it; no overview, expert-profile videos (curriculum rule 6).
   placement: z.enum(["teach", "review"]).default("teach"),
-  lessons: z.array(Lesson).min(1),
+  // The course plan's rough estimate, before the module is planned (curriculum rules 16–17, ADR 0017).
+  hours: z.number().positive().optional(),
+  // On the core path: the modules that fit the learner's `hours` when the subject needs more (rule 16).
+  core: z.boolean().optional(),
+  // Planned in the module's own run (rule 17): absent until then, then both present.
+  lessons: z.array(Lesson).min(1).optional(),
   // The module quiz, after the last lesson.
-  quiz: z.object(common),
+  quiz: z.object(common).optional(),
 });
 
 export const Course = z.object({
   title: text,
   // The intake's answers. `hours` and `purpose` become required at the course level (T28g).
-  learner: Learner.extend({ hours: z.number().positive().optional(), purpose: text.optional() }),
+  // `in-depth` exists only at the course level: its items get `use` (`itemGoal`), plus mistakes and variations (rule 16).
+  learner: Learner.extend({ goal: z.enum(["gist", "use", "in-depth"]), hours: z.number().positive().optional(), purpose: text.optional() }),
   outcomes: z.array(z.object({ id, text })).min(1),
   sources: z.array(z.object({ id, title: text, url: z.url() })),
   modules: z.array(Module).min(1),
 });
 
 export type Item = z.infer<typeof Item>;
+export type PlannedModule = Module & { lessons: Lesson[]; quiz: NonNullable<Module["quiz"]> };
+export const isPlanned = (m: Module): m is PlannedModule => m.lessons !== undefined && m.quiz !== undefined;
+// The goal an item's own file gets: the storyboard's `Learner` has only `gist` and `use`.
+export const itemGoal = (goal: Course["learner"]["goal"]) => (goal === "in-depth" ? "use" : goal);
 export type Lesson = z.infer<typeof Lesson>;
 export type Module = z.infer<typeof Module>;
 export type Course = z.infer<typeof Course>;

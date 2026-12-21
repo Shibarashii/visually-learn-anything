@@ -4,10 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { Course } from "../renderer/src/course.ts";
+import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
 import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalStart, indexHtml, moduleItems, starts } from "../scripts/module.ts";
 
+// Planned modules throughout (curriculum rule 17); an unplanned one is tested on its own.
 const course = () => Course.parse({
   title: "How the internet works",
   learner: { prior: "none", goal: "gist" },
@@ -28,7 +30,7 @@ const course = () => Course.parse({
     ],
     quiz: { id: "quiz", title: "Check yourself", objectives: ["steps", "dns"] },
   }],
-});
+}) as Course & { modules: PlannedModule[] };
 
 test("init starts each item's file from the outline, in numbered lesson folders", () => {
   const c = course();
@@ -162,4 +164,22 @@ test("check runs each item's own validator, prefixed with its folder, and report
   } finally {
     rmSync(root, { recursive: true });
   }
+});
+
+test("an in-depth course gives its items the use goal (ADR 0017)", () => {
+  const c = course();
+  c.learner.goal = "in-depth";
+  assert.equal((starts(c, c.modules[0])[0].file as any).lesson.learner.goal, "use");
+});
+
+test("the outline shows an unplanned module's objectives, rough hours and the core path", () => {
+  const c = threeModules() as Course;
+  c.learner.hours = 2;
+  for (const m of c.modules.slice(1)) { delete m.lessons; delete m.quiz; m.hours = 1.5; }
+  c.modules[0].core = true;
+  const md = outlineMd(c);
+  assert.match(md, /## Module 2: .*core path|## Module 2: .*about 1\.5 h\)/);
+  assert.match(md, /Lessons are planned when this module's turn comes/);
+  assert.match(md, /- Core path: modules 1, about [\d.]+ hours/);
+  assert.match(md, /not planned yet/);
 });
