@@ -131,7 +131,7 @@ Each rule cites the row above it comes from. Defaults without a source are marke
     - **A lesson is about 30 minutes, on 1–2 objectives** (Coursera's default), and holds several short videos, each on one idea, rather than one video for the lesson. For each objective, in order: the concept, an example worked through, and for `use` and `in-depth` the common mistakes and variations. A `some` or `expert` learner skips the concept where the pre-quiz shows it's known (Kalyuga et al.).
     - **Videos are the default** (Noetel et al.: adding video to other teaching helped most). Readings follow rule 11's triggers.
     - **Videos run as long as their idea needs**, within the video spec's limits (6:00 cap).
-17. **Plan each level on its own** (Anthropic, context engineering; elaboration theory). Added 2026-12-21, ADR 0017. The course, each module, each lesson and each item is planned by a fresh agent in its own run, which sees only its parent's plan, its neighbours' titles and objectives, and its own research:
+17. **Plan each level on its own** (Anthropic, context engineering; elaboration theory). Added 2026-12-21, ADR 0017. The course, each module, each lesson and each item is planned by a fresh agent in its own run, which sees only its parent's plan, the objectives of what came before it and of the next part, and its own research:
     - **Course:** the foundations map, modules (theme, order, objectives, rough hours) and outcomes. No lessons.
     - **Module:** its own research on its theme, then its lessons. It may propose a missing foundation in its plan; the learner approves it (rule 13).
     - **Lesson:** its items, objective by objective (rule 16).
@@ -269,6 +269,7 @@ A module in `course.json` is checked by `scripts/validate-course.ts`. A module h
 
 - **Item fields:** `id`, `kind` (`video`, `reading` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default). A quiz inside a lesson is that lesson's **check**.
 - **Lesson fields:** `id`, `title`, `items`. **Module quiz:** `id`, `title`, `objectives`.
+- **Planned in two runs** (rule 17, ADR 0017): the course plan gives a module its `id`, `title`, `objectives`, `placement`, rough `hours` and, when the subject needs more time than the learner has, `core: true` on the core path. The module's own run adds `lessons` and `quiz`, together. Until then the module is *not planned*: the validator checks its objectives and hours only, and `module.ts init` refuses it.
 - **Titles:** an item's title becomes its storyboard's `lesson.topic` or its reading's title. A video title has at most 9 words, the intro card's cap (ADR 0012).
 - **Order** (rules 1, 8 and 16):
   - In a `teach` module, the first item of the first lesson is the module's one `epitome` item, a video or a reading.

@@ -1,6 +1,6 @@
 # ADR 0017: Plan each level on its own, sized by the subject
 
-- **Status:** Proposed
+- **Status:** Accepted (user, 2026-12-21)
 - **Date:** 2026-12-21
 
 ## Context
