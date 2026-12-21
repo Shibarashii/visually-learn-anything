@@ -1,0 +1,69 @@
+{
+  "title": "Follow a DNS lookup yourself with dig",
+  "learner": { "prior": "some", "goal": "use" },
+  "minutes": 20,
+  "objectives": [
+    { "id": "follow-a-lookup", "text": "Trace how DNS finds a server's address, one server at a time" }
+  ],
+  "sources": [
+    { "id": "dig-man", "title": "dig, DNS lookup utility (BIND 9 manual pages)", "url": "https://bind9.readthedocs.io/en/latest/manpages.html#dig-dns-lookup-utility" },
+    { "id": "rfc1034", "title": "RFC 1034, Domain names: concepts and facilities", "url": "https://www.rfc-editor.org/rfc/rfc1034" },
+    { "id": "rfc1035", "title": "RFC 1035, Domain names: implementation and specification", "url": "https://www.rfc-editor.org/rfc/rfc1035" }
+  ],
+  "task": "Find the address of `example.com` by asking each server in the chain yourself, starting from a root server, the way a resolver does for you.",
+  "setup": [
+    { "text": "Open a terminal and check that `dig` is installed. It ships with macOS and most Linux distributions; on Windows, use WSL.", "code": "dig -v", "sources": ["dig-man"] }
+  ],
+  "steps": [
+    {
+      "id": "ask-root",
+      "objectives": ["follow-a-lookup"],
+      "text": "Ask a root server where to find `.com`.",
+      "worked": true,
+      "solution": {
+        "text": "Ask `a.root-servers.net`, with recursion off so it answers only what it knows. It has no address for `example.com`; its AUTHORITY section lists the `.com` servers instead.",
+        "code": "dig +norecurse @a.root-servers.net example.com",
+        "sources": ["dig-man", "rfc1034"]
+      }
+    },
+    {
+      "id": "ask-tld",
+      "objectives": ["follow-a-lookup"],
+      "text": "Ask one of the `.com` servers where to find `example.com`.",
+      "hints": [
+        { "text": "The root's AUTHORITY section names servers such as `a.gtld-servers.net`." },
+        { "text": "Put one of those names after `@`, the same way as before, and keep `+norecurse`.", "sources": ["dig-man"] }
+      ],
+      "solution": {
+        "text": "The `.com` server also has no address for it; its AUTHORITY section lists the name servers of `example.com` itself.",
+        "code": "dig +norecurse @a.gtld-servers.net example.com",
+        "sources": ["dig-man", "rfc1034"]
+      }
+    },
+    {
+      "id": "ask-authoritative",
+      "objectives": ["follow-a-lookup"],
+      "text": "Ask the domain's own name server for the address.",
+      "hints": [
+        { "text": "The `.com` server's answer named the name servers for `example.com`." },
+        { "text": "Ask one of them, with `+norecurse`; this time the ANSWER section is not empty.", "sources": ["dig-man"] }
+      ],
+      "solution": {
+        "text": "Put a name server from the `.com` server's AUTHORITY section after `@`. Its answer holds `A` records: the addresses.",
+        "code": "dig +norecurse @<name-server> example.com",
+        "sources": ["dig-man", "rfc1034"]
+      }
+    }
+  ],
+  "expected": {
+    "text": "The last answer has an ANSWER section with one or more `A` records for `example.com`, and `aa` among its flags: an authoritative answer, from the server responsible for the name. Your addresses may differ from someone else's; where they came from is what matters.",
+    "sources": ["rfc1035", "rfc1034"]
+  },
+  "checks": [
+    { "text": "Each answer before the last had `ANSWER: 0`, with servers to ask next in its AUTHORITY section.", "ifNot": "You asked with recursion on, so the server looked the name up for you: add `+norecurse`.", "step": "ask-root" },
+    { "text": "The last answer's flags include `aa`.", "ifNot": "You asked a server that isn't responsible for `example.com`: use a name from the `.com` server's AUTHORITY section.", "step": "ask-authoritative" },
+    { "text": "You asked exactly three servers: a root, a `.com` server and the domain's own.", "ifNot": "Each answer points one level down the name, from the right: `.`, then `com`, then `example.com`." }
+  ],
+  "explain": "Why does the root server answer with other servers instead of the address?",
+  "answer": "A root server knows only who is responsible for each top-level domain. It delegates down the tree of names, and a resolver follows those referrals until it reaches the server that holds the record."
+}

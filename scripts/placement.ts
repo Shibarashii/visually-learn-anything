@@ -4,7 +4,7 @@
 //   marks the answers, sets each module's placement in course.json and records it in learner.json.
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Course } from "../renderer/src/course.ts";
+import { teaches, type Course } from "../renderer/src/course.ts";
 import type { Quiz } from "../renderer/src/quiz.ts";
 import { type Answer, mark } from "./quiz-mark.ts";
 import { readJson } from "./page.ts";
@@ -55,8 +55,8 @@ export const applyPlacement = (course: Course, placements: Placement[]): Course 
   modules: course.modules.map((m, i) => placements[i].placement === "review"
     ? {
       ...m, placement: "review",
-      lessons: m.lessons?.map((l) => ({ ...l, items: l.items.filter((it) => it.kind === "quiz" || it.role !== "epitome") }))
-        .filter((l) => l.items.some((it) => it.kind !== "quiz")),
+      lessons: m.lessons?.map((l) => ({ ...l, items: l.items.filter((it) => !teaches(it) || it.role !== "epitome") }))
+        .filter((l) => l.items.some(teaches)),
     }
     : { ...m, placement: "teach" }),
 });

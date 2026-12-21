@@ -24,6 +24,7 @@ The specs follow the same zoom-lens order as the courses do (Reigeluth & Stein, 
   | Item | Video | [SPEC.md](../SPEC.md) (done, the MVP) |
   | Item | Quiz | [specs/quiz.md](quiz.md) (approved 2026-12-03) |
   | Item | Reading | [specs/reading.md](reading.md) (approved 2026-12-03) |
+  | Item | Practice | [specs/practice.md](practice.md) (approved 2026-12-21) |
   | Module | Module | this file, "Module" section, expanded when its tasks start |
   | Course | Course | this file, "Course" section, expanded when its tasks start |
   | Specialization | Specialization | this file, "Specialization" section; not built this phase |
@@ -39,12 +40,12 @@ The specs follow the same zoom-lens order as the courses do (Reigeluth & Stein, 
 | **Course** | As many modules as the subject's foundations need (rule 16), toward 3–5 outcomes | An overview module | A cumulative final quiz |
 | **Module** | As many lessons as its theme needs, toward 2–6 objectives; planned in its own run (rules 16–17) | An overview item (usually a video), first in its first lesson | A module quiz |
 | **Lesson** | Several short videos, plus readings only when a trigger fires (rule 11), about 30 minutes, toward 1–2 objectives (rule 16) | Its first item; in lesson 1, the module's overview | A short check, 3–5 questions (the last lesson's check may be left to the module quiz) |
-| **Item** | One video, reading or quiz | Its own activation step (Merrill, SPEC) | Its own integration step (Merrill, SPEC) |
+| **Item** | One video, reading, practice or quiz | Its own activation step (Merrill, SPEC) | Its own integration step (Merrill, SPEC) |
 
 **Added 2026-12-05 ([ADR 0016](../adr/0016-modules-of-lessons.md)):** the lesson level. What this spec first called a module (about 30 minutes, 1–3 objectives, one quiz) is the size of a Coursera *lesson*, and the LLM course built that way was six lessons with no modules around them: an overview video, one deep-dive video per objective, one reading at the end and a quiz, every time.
 
 Other item kinds a platform like Coursera has, and where they stand:
-- **Hands-on practice** (the learner does the task: "build the tool round trip") is Merrill's *application* phase. It becomes its own item kind, with its own micro spec, planned separately (user decision 2026-12-21, [ADR 0017](../adr/0017-plan-each-level-on-its-own.md)). Until then, practice steps go in a reading (rule 11).
+- **Hands-on practice** (the learner does the task: "build the tool round trip") is Merrill's *application* phase. It is its own item kind (user decision 2026-12-21, [ADR 0017](../adr/0017-plan-each-level-on-its-own.md)), specified in [practice.md](practice.md): the learner does a whole task after the videos that show it, with hints, a check of their own result and a worked solution.
 - **Discussion prompts and peer review** need other learners. Out of scope.
 
 ## Design foundations
@@ -109,7 +110,7 @@ Each rule cites the row above it comes from. Defaults without a source are marke
     - **Verbatim material to copy or study:** code longer than a few lines, a full prompt, a payload, a log. The screen allows 12 words, and video can't be copied from.
     - **Reference to come back to:** parameters, limits, a checklist, a comparison table, commands.
     - **A long worked example:** many steps, numbers or a calculation followed at the learner's own pace. A video may show the idea; the reading carries it in full.
-    - **Practice steps**, until hands-on practice is its own item kind.
+    - Steps for the learner to do the task themselves are a practice item, not a reading ([practice.md](practice.md)).
     - A reading never retells a video (rule 14). Something that moves or builds up stays a video, however hard it is.
 12. **Facts are cited everywhere** (SPEC, unchanged). Every item and every quiz explanation that states a fact cites a source from the course's source list. Sources must be public URLs.
 13. **The learner approves the plan at two levels** before anything below it is generated (revised 2026-12-21, ADR 0017):
@@ -135,7 +136,7 @@ Each rule cites the row above it comes from. Defaults without a source are marke
     - **Course:** the foundations map, modules (theme, order, objectives, rough hours) and outcomes. No lessons.
     - **Module:** its own research on its theme, then its lessons. It may propose a missing foundation in its plan; the learner approves it (rule 13).
     - **Lesson:** its items, objective by objective (rule 16).
-    - **Item:** one video, reading or quiz, as now.
+    - **Item:** one video, reading, practice or quiz, as now.
     - `course.json` is the hand-off. A level changes only its own part.
 
 ## How it works
@@ -267,7 +268,7 @@ vla-out/<course-slug>/
 
 A module in `course.json` is checked by `scripts/validate-course.ts`. A module has `lessons`, each with its `items` in the order the learner takes them, then the module `quiz`.
 
-- **Item fields:** `id`, `kind` (`video`, `reading` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default). A quiz inside a lesson is that lesson's **check**.
+- **Item fields:** `id`, `kind` (`video`, `reading`, `practice` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default). A quiz inside a lesson is that lesson's **check**.
 - **Lesson fields:** `id`, `title`, `items`. **Module quiz:** `id`, `title`, `objectives`.
 - **Planned in two runs** (rule 17, ADR 0017): the course plan gives a module its `id`, `title`, `objectives`, `placement`, rough `hours` and, when the subject needs more time than the learner has, `core: true` on the core path. The module's own run adds `lessons` and `quiz`, together. Until then the module is *not planned*: the validator checks its objectives and hours only, and `module.ts init` refuses it.
 - **Titles:** an item's title becomes its storyboard's `lesson.topic` or its reading's title. A video title has at most 9 words, the intro card's cap (ADR 0012).
@@ -278,7 +279,7 @@ A module in `course.json` is checked by `scripts/validate-course.ts`. A module h
   - A lesson ends with its check, and has no other quiz. The last lesson may leave its check out, since the module quiz follows.
 - **Size (defaults, rules 5 and 16):** 2–6 objectives per module, and at least 2 lessons. A lesson teaches 1–2 objectives and has at least one video or reading. A `review` module, having dropped its overview, may have 1 lesson; a lesson left with nothing to teach is dropped. The validator fails a module outside these.
 - **Alignment** (rule 4):
-  - Every module objective is taught by at least one video or reading.
+  - Every module objective is taught by at least one video or reading. A practice item doesn't count: it names only objectives a video or reading earlier in the module teaches ([practice.md](practice.md) rule 2).
   - A check names every objective its lesson teaches, and only objectives taught so far in the module.
   - Every module objective is listed on the module quiz, and the quiz lists only the module's own objectives. Questions from earlier modules are marked `review` inside `quiz.json` (rule 9), not here.
   - Items name only their own module's objectives.
@@ -294,10 +295,11 @@ The module run makes each item's own file from the outline, so the item formats 
 |---|---|
 | Video | `storyboard.json`'s `lesson`: `topic` = item title; `learner` = the course's `prior` and `goal`, or `prior: "expert"` in a `review` module; `objectives` = the item's objective texts; `sources` = the course sources it cites. An elaboration's activation scene names its part of the overview (rule 2) |
 | Reading | `reading.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the epitome item; figures may come from any video storyboard in the same module (`../NN-item/storyboard.json` in the same lesson, `../../NN-lesson/NN-item/storyboard.json` in another) |
+| Practice | `practice.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the last video or reading before it in the module that teaches its first objective |
 | Check | `quiz.json`'s `objectives` (the check's), each with `revisit` links to the items in this module that teach it. No earlier modules: checks don't look back |
 | Module quiz | `quiz.json`'s `objectives` (the module's), each with `revisit` links to the items that teach it, plus earlier modules' objectives for review questions (rule 9) |
 
-The folders are `NN-<module-id>/NN-<lesson-id>/NN-<item-id>/`, numbered in order, and the module quiz's is `NN-<module-id>/NN-<quiz-id>/`, numbered after the lessons. A module also gets an `index.html` listing its objectives, then each lesson with its items in order, each item's length (video minutes, reading minutes, number of questions) and a link, then the module quiz. It's built with the shared page shell (`scripts/page.ts`). `module.ts check` also holds a check to 3–5 questions with no review questions (rule 8).
+The folders are `NN-<module-id>/NN-<lesson-id>/NN-<item-id>/`, numbered in order, and the module quiz's is `NN-<module-id>/NN-<quiz-id>/`, numbered after the lessons. A module also gets an `index.html` listing its objectives, then each lesson with its items in order, each item's length (video minutes, reading minutes, practice minutes, number of questions) and a link, then the module quiz. It's built with the shared page shell (`scripts/page.ts`). `module.ts check` also holds a check to 3–5 questions with no review questions (rule 8).
 
 ## Course
 

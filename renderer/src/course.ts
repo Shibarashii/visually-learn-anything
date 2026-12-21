@@ -12,6 +12,9 @@ export const Item = z.discriminatedUnion("kind", [
   z.object({ ...common, kind: z.literal("video"), role: z.enum(["epitome", "elaboration"]).default("elaboration") }),
   z.object({ ...common, kind: z.literal("reading"), role: z.enum(["epitome", "elaboration"]).default("elaboration") }),
   z.object({ ...common, kind: z.literal("quiz") }),
+  // The learner does the task, after the items that show it (claude/specs/practice.md). Strict: it has no `role`,
+  // since a practice is never the epitome.
+  z.object({ ...common, kind: z.literal("practice") }).strict(),
 ]);
 
 // A lesson: about 30 minutes on 1–2 objectives, its items in order, closed by a quiz item, its check
@@ -45,6 +48,8 @@ export const Course = z.object({
 });
 
 export type Item = z.infer<typeof Item>;
+// Videos and readings teach an objective; a practice applies one already taught, and a quiz checks it.
+export const teaches = (i: Item): i is Extract<Item, { kind: "video" | "reading" }> => i.kind === "video" || i.kind === "reading";
 export type PlannedModule = Module & { lessons: Lesson[]; quiz: NonNullable<Module["quiz"]> };
 export const isPlanned = (m: Module): m is PlannedModule => m.lessons !== undefined && m.quiz !== undefined;
 // The goal an item's own file gets: the storyboard's `Learner` has only `gist` and `use`.

@@ -147,3 +147,12 @@ test("a plan longer than the learner's hours marks a core path that fits", () =>
   fails(brokenCourse((c) => { over(c); c.modules[1].core = true; c.modules[2].core = true; }), "core", "is the overview");
   assert.deepEqual(brokenCourse((c) => { c.learner.hours = 10; c.modules.forEach((_: any, i: number) => unplanned(c, i, 1.5)); }), [], "a plan that fits needs no core path");
 });
+
+test("practice: never the epitome, only after a video or reading teaches its objective", () => {
+  const practice = { id: "dig-it", kind: "practice", title: "Follow a lookup with dig", objectives: ["m1-b"] };
+  assert.deepEqual(broken((c) => { lesson(c, 1).push(practice); }), [], "after the DNS video");
+  fails(broken((c) => { lesson(c, 1).unshift(practice); }), "order", 'practice "dig-it": objective "m1-b" isn\'t taught');
+  fails(broken((c) => { lesson(c, 0)[0] = { ...practice, objectives: ["m1-a"] }; }), "order", "starts with its epitome");
+  fails(broken((c) => { lesson(c, 1).splice(0, 2, practice); }), "size", "no video or reading");
+  fails(broken((c) => { lesson(c, 1).push({ ...practice, role: "epitome" }); }), "schema", "items");
+});

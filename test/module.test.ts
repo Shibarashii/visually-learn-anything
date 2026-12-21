@@ -183,3 +183,13 @@ test("the outline shows an unplanned module's objectives, rough hours and the co
   assert.match(md, /- Core path: modules 1, about [\d.]+ hours/);
   assert.match(md, /not planned yet/);
 });
+
+test("a practice item starts its file pointing back at the video that shows the task", () => {
+  const c = course();
+  c.modules[0].lessons[1].items.push({ id: "dig-it", kind: "practice", title: "Follow a lookup with dig", objectives: ["dns"] });
+  const practice = (starts(c, c.modules[0]) as any[]).find((s) => s.item.id === "dig-it");
+  assert.equal(practice.path, "01-one-request/02-finding/03-dig-it/practice.json");
+  assert.equal(practice.file.fits.href, "../02-dns-reading/reading.html", "the last item before it that teaches its objective");
+  assert.deepEqual(practice.file.objectives, [{ id: "dns", text: "Explain how DNS finds a server" }]);
+  assert.match(outlineMd(c), /\| Practice \| Follow a lookup with dig \|/);
+});
