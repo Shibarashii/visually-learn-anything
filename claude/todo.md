@@ -765,3 +765,17 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: `course.json` has `lessons` and a module `quiz`; `validate-course.ts` checks lesson order, size and check alignment, with a failing fixture per rule; `module.ts` writes `NN-module/NN-lesson/NN-item/` starts (checks without look-back), checks a check's size, and lists lessons on the module page; `outline.ts` shows lessons; `placement.ts` drops the overview and any lesson left empty; the skill's outline step chooses items per objective; `node --test` and `npx tsc --noEmit` pass.
   - Size: M · Breaking schema change, approved by the user 2026-12-05
   - Done 2026-12-05: curriculum rules 8 and 16 with ten new sources (Coursera's structure and five course listings, Szpunar et al., Roediger & Karpicke, Chan et al., Leahy & Sweller, Noetel et al., elaboration theory); ADR 0016; `Lesson` and module `quiz` in `course.ts`; lesson checks in `validate-course.ts`; `moduleItems` in `module.ts` (lesson folders, `checkCheck`, lesson headings on the module page); lessons in `outline.md`; placement drops emptied lessons; skill step 3 picks items per objective. Not yet tried on a real course.
+
+### Course depth (added 2026-12-21)
+- [ ] **T42: Plan each level on its own, sized by the subject**
+  - Description: curriculum rules 11, 13, 16 and 17 as revised 2026-12-21 ([ADR 0017](adr/0017-plan-each-level-on-its-own.md)). The course level maps foundations and writes modules without lessons; a fresh agent per module researches and plans its lessons, a fresh agent per lesson plans its items, and the learner approves each module's plan. Videos are the default; readings only on rule 11's triggers. A third goal, `in-depth`.
+  - Acceptance: `course.json` accepts a module without `lessons` and `goal: "in-depth"`; `validate-course.ts` drops the 2–6 module and 2–4 lesson caps and checks a module's lessons only once present, with failing fixtures; `module.ts init` refuses an unplanned module; `outline.ts` shows rough hours and the core path; the course skill runs the course, module-plan and lesson-plan steps as fresh subagents with briefs that hold only their part; a module plan names each reading's trigger.
+  - Size: L · Schema change to `course.json` (not the storyboard), approved in principle by the user 2026-12-21; ADR 0017 is Proposed until the user approves this spec
+  - Steps, in order:
+    - [ ] T42-1: `course.ts` and `validate-course.ts`: optional `lessons`, `in-depth`, caps removed; fixtures and tests.
+    - [ ] T42-2: `module.ts init` and `outline.ts` for unplanned modules, rough hours and the core path.
+    - [ ] T42-3: course skill: foundations map, module-plan and lesson-plan briefs (`references/`), per-module approval, reading triggers.
+    - [ ] T42-4: try it: re-plan one AI Engineering module (RAG) at the new depth and compare with the old plan.
+- [ ] **T43: Hands-on practice item** (user's idea, 2026-12-21; its own session)
+  - Description: practice as its own item kind (curriculum "Other item kinds"): a micro spec first, then its format, validator and page.
+  - Size: M · Depends on: T42
