@@ -178,4 +178,4 @@ The skill reads the same `quiz.json`, asks one question at a time in chat, and m
 
 1. **Mastery level.** 80% is a common convention, not a finding from Kulik et al. Adjust after the first module review.
 2. **Images in questions.** A question could show a still from the module's video ("which part is the resolver?"). That would need a still per question and alt text. Later.
-3. **Practice items** (curriculum, "Other item kinds"). A practice item could be this format plus a worked solution shown after Submit. Decide when that item kind comes up.
+3. ~~**Practice items**~~ **Resolved 2026-12-21** ([practice.md](practice.md)): practice is its own format, not this one, because the learner's work isn't something code can mark. A single marked value inside a practice is that spec's Open Question 1.
