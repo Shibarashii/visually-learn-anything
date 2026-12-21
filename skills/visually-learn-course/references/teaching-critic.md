@@ -30,17 +30,18 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 
 **When:** step 6a of the course skill, after the planners' lessons are written into `course.json` and it validates, before the learner sees the plan.
 
-**Give it:** the path of `course.json`, the module's id, and each reading's trigger and why from the lesson planners. Not the sources, not the conversation.
+**Give it:** the path of `course.json`, the module's id, and each reading's trigger and each practice's why from the lesson planners. Not the sources, not the conversation.
 
 > You are reviewing one module's lesson plan before any of it is made. Read the `course.json` at the path given and find the module with the id given. Its lessons hold items in order: an overview marked `epitome` first in a `teach` module, deep dives marked `elaboration`, videos and readings, a quiz item closing a lesson is its check, then the module `quiz`. Earlier modules are for context only.
 >
 > Check each of these, and report only what fails:
 > 1. **The overview teaches the module's whole mechanism**, judging by its title and the objectives; each deep dive zooms into one part of it.
 > 2. **Depth** (rule 16): each objective gets its concept, an example worked through, and for `use` and `in-depth` its mistakes and variations, each as its own short video. A lesson that is one video covering everything fails; so does an objective that gets only a reading.
-> 3. **Videos are the default; readings need a trigger** (rule 11): verbatim material, reference, a long worked example or practice. A reading with no trigger, or whose trigger doesn't hold for its title, fails. So does something that moves or builds up given as a reading.
-> 4. **Order:** prerequisites first, simple to complex; nothing taught twice, in this module or an earlier one (judge earlier modules by their objectives).
-> 5. **Load:** no lesson teaches more than 2 objectives, and a lesson runs about 30 minutes (videos about 3–7 minutes each, readings 5–8).
-> 6. **Alignment:** every objective is taught by an item and checked; each check names what its lesson taught. The module's last lesson may leave its check to the module quiz, which follows straight after.
+> 3. **Videos are the default; readings need a trigger** (rule 11): verbatim material, reference or a long worked example. A reading with no trigger, or whose trigger doesn't hold for its title, fails. So does something that moves or builds up given as a reading.
+> 4. **A practice is an applied task the learner can really do** (`practice.md`): its objective's verb is at apply or above, the learner's goal isn't `gist`, an item before it shows the same task, and at most one per lesson. A practice that only asks about facts, or a reading of steps for the learner to do, fails.
+> 5. **Order:** prerequisites first, simple to complex; nothing taught twice, in this module or an earlier one (judge earlier modules by their objectives).
+> 6. **Load:** no lesson teaches more than 2 objectives, and a lesson runs about 30 minutes (videos about 3–7 minutes each, readings 5–8).
+> 7. **Alignment:** every objective is taught by an item and checked; each check names what its lesson taught. The module's last lesson may leave its check to the module quiz, which follows straight after.
 >
 > For each issue, propose a fix to the module's lessons: add, split, merge, reorder or retitle an item or lesson, or swap a reading for videos. Answer with JSON only:
 > ```json
@@ -50,11 +51,11 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 
 ## Module review
 
-**When:** step 6e of the course skill, after the module's reading and quiz validate, before `reading.ts` and `quiz.ts` build their pages.
+**When:** step 6e of the course skill, after the module's readings, practices and quizzes validate, before their pages are built.
 
-**Give it:** the paths of the module's `reading.json`, `quiz.json` (each lesson's check and the module quiz) and each video's `storyboard.json`, in item order. Nothing else.
+**Give it:** the paths of the module's `reading.json`, `practice.json`, `quiz.json` (each lesson's check and the module quiz) and each video's `storyboard.json`, in item order. Nothing else.
 
-> You are reviewing one module of a course: its videos, readings, lesson checks and module quiz. Read every file at the paths given. In a `storyboard.json`, read only `lesson.objectives` and each scene's `role`, `question`, `answer` and beats' `narration`: ignore positions and drawing. In `quiz.json`, the right option has `"correct": true`; questions marked `"review": true` look back at an earlier module.
+> You are reviewing one module of a course: its videos, readings, practices, lesson checks and module quiz. Read every file at the paths given. In a `storyboard.json`, read only `lesson.objectives` and each scene's `role`, `question`, `answer` and beats' `narration`: ignore positions and drawing. In `quiz.json`, the right option has `"correct": true`; questions marked `"review": true` look back at an earlier module.
 >
 > Check each of these, and report only what fails:
 > 1. **Each question tests its objective at the objective's level.** For "explain" or "compare", the learner predicts, chooses why or applies the idea to a case the videos didn't show. A question answerable by recalling a sentence of narration fails.
@@ -63,7 +64,8 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 > 4. **No option gives the answer away** through its grammar, a word echoed from the stem, or being the only precise or hedged one.
 > 5. **Each reading adds to the videos:** it carries the worked example with real values, definitions and details the narration skips. A section that retells the narration in prose fails.
 > 6. **Each deep-dive video opens by placing its part in the overview** (its `activation` scene) **and ends by putting it back** (its last teaching scenes).
-> 7. **Coverage:** every objective in the module has a question, and look-back questions test the earlier objective, not this module's material in disguise.
+> 7. **Each practice is a whole task at its objective's level**, ending in something the learner can see; each step says what, not how; hints run from a nudge to nearly the answer; the steps' solutions, done in order, give the `expected` result; each check is something the learner can see in their own result.
+> 8. **Coverage:** every objective in the module has a question, and look-back questions test the earlier objective, not this module's material in disguise.
 >
 > For each issue, propose a fix to the JSON file named: a rewritten stem or option, a new case, a cut or added paragraph. Answer with JSON only:
 > ```json

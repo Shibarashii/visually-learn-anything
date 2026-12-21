@@ -2,7 +2,7 @@
 // Usage: node scripts/outline.ts <course.json>   → <dir>/outline.md
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { isPlanned } from "../renderer/src/course.ts";
+import { isPlanned, teaches } from "../renderer/src/course.ts";
 import type { Course, Item } from "../renderer/src/course.ts";
 import { moduleItems } from "./module.ts";
 import { readJson } from "./page.ts";
@@ -14,14 +14,15 @@ import { check } from "./validate-course.ts";
 // Narration: about 800 characters a minute (the HTTPS overview: 2,239 characters in 2:58).
 const VIDEO_MINUTES = { gist: 2.5, use: 5, "in-depth": 5.5 } as const; // in-depth: up to the 6:00 cap (rule 16)
 const READING_MINUTES = 6;
+const PRACTICE_MINUTES = 20; // default until built (practice.md, "Changes elsewhere")
 const QUIZ_MINUTES = 8;
 const CHECK_MINUTES = 4;
 const CHARS_PER_MINUTE = 800;
 
 export const itemMinutes = (course: Course, item: Item, check = false) =>
-  item.kind === "video" ? VIDEO_MINUTES[course.learner.goal] : item.kind === "reading" ? READING_MINUTES : check ? CHECK_MINUTES : QUIZ_MINUTES;
+  item.kind === "video" ? VIDEO_MINUTES[course.learner.goal] : item.kind === "reading" ? READING_MINUTES : item.kind === "practice" ? PRACTICE_MINUTES : check ? CHECK_MINUTES : QUIZ_MINUTES;
 
-const KIND = { video: "Video", reading: "Reading", quiz: "Quiz" } as const;
+const KIND = { video: "Video", reading: "Reading", practice: "Practice", quiz: "Quiz" } as const;
 const cell = (s: string) => s.replace(/\|/g, "\\|");
 
 export const outlineMd = (course: Course): string => {
@@ -61,7 +62,7 @@ export const outlineMd = (course: Course): string => {
         "",
         "| # | Kind | Title | Objectives |",
         "|---|---|---|---|",
-        ...l.items.map((it, j) => row(j, it.kind === "quiz" ? "Check" : `${KIND[it.kind]}${it.role === "epitome" ? " (overview)" : ""}`, it)),
+        ...l.items.map((it, j) => row(j, it.kind === "quiz" ? "Check" : `${KIND[it.kind]}${teaches(it) && it.role === "epitome" ? " (overview)" : ""}`, it)),
         "",
       ]),
       ...(m.quiz ? [

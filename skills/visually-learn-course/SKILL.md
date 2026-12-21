@@ -1,6 +1,6 @@
 ---
 name: visually-learn-course
-description: Turn a subject ("how the internet works") into a course of modules - each a few lessons of videos and readings chosen per objective, a short check after each lesson and a self-marking module quiz - tailored to the learner by an intake and a pre-quiz, outlined from cited sources, approved by the learner, built big picture first, one module per run. Use when the user wants to learn a whole subject rather than one mechanism, asks for a course, module or curriculum, asks for the next module, or runs /visually-learn-course.
+description: Turn a subject ("how the internet works") into a course of modules - each a few lessons of videos, readings and hands-on practice chosen per objective, a short check after each lesson and a self-marking module quiz - tailored to the learner by an intake and a pre-quiz, outlined from cited sources, approved by the learner, built big picture first, one module per run. Use when the user wants to learn a whole subject rather than one mechanism, asks for a course, module or curriculum, asks for the next module, or runs /visually-learn-course.
 argument-hint: <subject, e.g. how the internet works>
 ---
 
@@ -15,7 +15,7 @@ index.html            the course page: modules in order
 01-<module-id>/
   index.html          the module's start page
   01-<lesson-id>/
-    01-<item-id>/     one folder per item: a video, a reading or the lesson's check
+    01-<item-id>/     one folder per item: a video, a reading, a practice or the lesson's check
   NN-<quiz-id>/       the module quiz, after the lessons
 NN-final/quiz.json    the final quiz, after the last module
 ```
@@ -99,7 +99,7 @@ Plan and build the first module that isn't built yet, and only that one (one mod
 Skip this if the module already has `lessons`. Planning is done by fresh subagents, each seeing only its own part (rule 17), briefed as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/planners.md` says:
 
 1. **Module planner:** researches the module's theme and returns its lessons, each with 1–2 objectives and the ideas it teaches, and the module quiz. Add its new sources to `course.json`'s `sources`.
-2. **Lesson planner, one per lesson, in order:** returns the lesson's items. Videos by default; a reading only with its trigger named.
+2. **Lesson planner, one per lesson, in order:** returns the lesson's items. Videos by default; a reading only with its trigger named; a practice only when the learner should do an applied task themselves, with its why.
 3. Write the lessons and the quiz into the module in `course.json`, then validate and run the **module plan review** (teaching-critic.md), and fix what it finds:
 
 ```bash
@@ -107,7 +107,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-course.ts" vla-out/<course-slug>/co
 node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.json
 ```
 
-4. **The learner approves the plan** (rule 13): show this module's part of `outline.md`, each reading's trigger, the number of videos, and any objective the module planner added. Change and validate until they approve. **Build nothing before approval.**
+4. **The learner approves the plan** (rule 13): show this module's part of `outline.md`, each reading's trigger, each practice's why, the number of videos, and any objective the module planner added. Change and validate until they approve. **Build nothing before approval.**
 
 Once they approve, start the module's files:
 
@@ -115,7 +115,7 @@ Once they approve, start the module's files:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course.json <module-id>
 ```
 
-This writes each item's file, in `NN-<lesson>/NN-<item>/` folders, with what the outline decides: a storyboard's `lesson`, a reading's header and its `fits` link to the overview, and a quiz's objectives with `revisit` links (a check: its own objectives; the module quiz from module 2 on: earlier modules' objectives too). It never overwrites a file that exists. **Don't edit those parts.** Fill in the rest. Each file starts with every course source and a quiz with every objective it might ask about: remove the ones the item doesn't use.
+This writes each item's file, in `NN-<lesson>/NN-<item>/` folders, with what the outline decides: a storyboard's `lesson`, a reading's header and its `fits` link to the overview, a practice's header and its `fits` link to the item that shows the task, and a quiz's objectives with `revisit` links (a check: its own objectives; the module quiz from module 2 on: earlier modules' objectives too). It never overwrites a file that exists. **Don't edit those parts.** Fill in the rest. Each file starts with every course source and a quiz with every objective it might ask about: remove the ones the item doesn't use.
 
 ### 6b. The videos, overview first
 
@@ -155,6 +155,23 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-reading.ts" <item-folder>/reading.j
 
 Build its page in 6e, after the teaching review.
 
+### 6c'. The practice
+
+Fill `practice.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/practice.ts` and the rules `${CLAUDE_PLUGIN_ROOT}/claude/specs/practice.md`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/dns/practice.json`. It shows the format only.
+
+- **One whole, real task** at the objective's level, that ends in something the learner can see: an output, a value, a file. Not questions about one step: that's the check's job.
+- **Setup** says what to open or install, with the command verbatim, citing the tool's official docs. Free tools the learner's purpose already implies, or paper; no paid accounts, sign-ups or unofficial downloads.
+- **3–8 steps.** Each says *what* to do, not how. A learner's step has 1–3 `hints`, from a nudge to nearly the answer, and a `solution`.
+- **Fade backwards:** the first steps may be `"worked": true` (shown done). Never a worked step after one the learner does. A `none` learner's first practice on an objective works out about half; a later one, or a `some` learner's, at most one; an `expert`'s none.
+- **`expected`** says what success looks like with real values, and what may honestly differ (an address, a timestamp).
+- **2–5 `checks`** the learner can see in their own result, each with `ifNot` (the likely cause) and, when one step is to blame, its `step`.
+- **`explain` and `answer`** close the worked solution: a prompt to explain one step, and a model answer.
+- **Run every command and work every solution yourself** where you can, and say in `review.md` which you couldn't. `minutes` is your honest estimate, 10–45.
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-practice.ts" <item-folder>/practice.json
+```
+
 ### 6d. The checks and the quiz
 
 Fill each lesson's check and the module quiz's `quiz.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/quiz.json`. It shows the format only.
@@ -184,7 +201,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" check vla-out/<course-slug>/cours
 
 Then the review loop (curriculum rule 15), each pass a fresh subagent briefed as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/teaching-critic.md` says:
 
-1. **Module review**, with this module's readings, checks, quiz and video storyboards. Fix what it finds. Check the facts in any text it proposes before you use it.
+1. **Module review**, with this module's readings, practices, checks, quiz and video storyboards. Fix what it finds. Check the facts in any text it proposes before you use it.
 2. **Source check**, with the same files and the list of what you changed. Fix what it finds.
 3. **Second look**, at the changed items only: `module.ts check`, then the module review's checks on those items. At most two rounds in all. Put anything still open in the videos' `review.md`, with why.
 
@@ -192,6 +209,7 @@ The learner's own pass in step 7 is the last stage of this loop: the module isn'
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/reading.ts" <item-folder>/reading.json
+node "${CLAUDE_PLUGIN_ROOT}/scripts/practice.ts" <item-folder>/practice.json
 node "${CLAUDE_PLUGIN_ROOT}/scripts/quiz.ts" <item-folder>/quiz.json
 ```
 
@@ -208,11 +226,11 @@ It fails while any item isn't built, or while the quiz doesn't look back the rig
 Give the learner:
 - the module's `index.html` (and the course's) and the order to take it in;
 - each video's length, and whether it's narrated or a silent preview;
-- each lesson's reading time and the number of check and quiz questions;
+- each lesson's reading and practice time and the number of check and quiz questions;
 - the sources, and anything left out because the sources didn't support it;
 - every open issue from each video's `review.md`. Never hide one.
 
-Ask them to work through each lesson with its check, take the module quiz and paste the result (the page's **Copy results** button) into the chat, plus anything that confused them. This is the learner tryout (curriculum rule 15): fix what it shows before calling the module done. **Stop here.** Build the next module only when they ask for it; use a quiz result below 80% on an objective to point them back to its `revisit` items first.
+Ask them to work through each lesson, doing each practice in their own tools, and its check, take the module quiz and paste the result (the page's **Copy results** button) into the chat, plus anything that confused them. This is the learner tryout (curriculum rule 15): fix what it shows before calling the module done. **Stop here.** Build the next module only when they ask for it; use a quiz result below 80% on an objective to point them back to its `revisit` items first.
 
 ## 8. The final quiz
 

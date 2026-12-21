@@ -36,10 +36,16 @@ You write what they return into `course.json`; they don't edit it.
 > - **A reading only when a trigger fires** (rule 11), and name it:
 >   - `verbatim`: code longer than a few lines, a full prompt, a payload or a log to copy or study;
 >   - `reference`: parameters, limits, a checklist, a comparison table or commands to come back to;
->   - `worked-example`: a long calculation or many steps followed at the learner's own pace;
->   - `practice`: steps for the learner to do the task themselves.
+>   - `worked-example`: a long calculation or many steps followed at the learner's own pace.
 >
 >   A reading never retells a video. With no trigger, there's no reading.
+> - **A practice item when the learner should do the task themselves** (`claude/specs/practice.md`), only when all of these hold:
+>   - the objective's verb is at *apply* or above (use, calculate, write, configure, build, debug), not *remember* or *understand*;
+>   - the learner's `goal` is `use` or `in-depth`, never `gist`;
+>   - it can be done for real with free tools the learner's `purpose` already implies, or on paper: no paid accounts, sign-ups or unofficial downloads;
+>   - a video or worked-example reading earlier in the module shows the same task done.
+>
+>   It goes after the items that show the task and before the check; at most one per lesson. A later practice on the same objective varies the task. Say `why` in one line.
 > - **The module's overview** (lesson 1 of a `teach` module) is the first item, `"role": "epitome"`. Every other video or reading is an `elaboration`.
 > - **A check closes the lesson** (`"kind": "quiz"`, last, id `<lesson-id>-check`: ids are unique across the module), naming every objective the lesson teaches. The module's last lesson may leave it out, since the module quiz follows.
 > - **Don't repeat** what the earlier lessons already teach.
@@ -49,6 +55,7 @@ You write what they return into `course.json`; they don't edit it.
 > { "items": [
 >     { "id": "kebab-id", "kind": "video", "role": "elaboration", "title": "…", "objectives": ["…"] },
 >     { "id": "kebab-id", "kind": "reading", "role": "elaboration", "title": "…", "objectives": ["…"], "trigger": "verbatim", "why": "…" },
+>     { "id": "kebab-id", "kind": "practice", "title": "…", "objectives": ["…"], "why": "…" },
 >     { "id": "<lesson-id>-check", "kind": "quiz", "title": "Check: …", "objectives": ["…"] } ] }
 > ```
-> `trigger` and `why` go to the learner at approval; leave them out of `course.json`.
+> `trigger` and `why` go to the learner at approval; leave them out of `course.json`. A practice has no `role`.

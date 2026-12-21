@@ -1,7 +1,7 @@
 // Checks a course.json outline against claude/specs/curriculum.md ("Module" → "The outline"): ids, sources,
 // item order and alignment. Simple-to-complex order within a module is judged in review.
 // Usage: node scripts/validate-course.ts <course.json>   → exit 0 if valid, 1 with one line per problem
-import { Course, isPlanned } from "../renderer/src/course.ts";
+import { Course, isPlanned, teaches } from "../renderer/src/course.ts";
 import { readJson } from "./page.ts";
 
 // Rule 16 as revised 2026-12-21 (ADR 0017): the subject sets how many modules and lessons, so only floors remain.
@@ -54,10 +54,10 @@ export const check = (input: unknown): string[] => {
     if (m.lessons.length < min) errors.push(`[size] ${at}: ${m.lessons.length} lessons; a ${m.placement} module has at least ${min} (rule 16)`);
 
     // Order: the epitome opens a teach module, a review module has none (rules 1, 6).
-    const epitomes = items.filter((i) => i.kind !== "quiz" && i.role === "epitome");
+    const epitomes = items.filter((i) => teaches(i) && i.role === "epitome");
     const first = items[0];
     if (m.placement === "teach") {
-      if (first.kind === "quiz" || first.role !== "epitome") errors.push(`[order] ${at}: a module starts with its epitome, the overview of the whole (rule 1); "${first.id}" isn't one`);
+      if (!teaches(first) || first.role !== "epitome") errors.push(`[order] ${at}: a module starts with its epitome, the overview of the whole (rule 1); "${first.id}" isn't one`);
       if (epitomes.length > 1) errors.push(`[order] ${at}: ${epitomes.length} epitome items; a module has one`);
     } else if (epitomes.length) errors.push(`[order] ${at}: a review module has no epitome (rule 6); drop "${epitomes[0].id}"`);
 
@@ -67,12 +67,18 @@ export const check = (input: unknown): string[] => {
     const taughtSoFar = new Set<string>();
     m.lessons.forEach((l, k) => {
       const lat = `${at} lesson "${l.id}"`;
-      const teaching = l.items.filter((i) => i.kind !== "quiz");
+      const teaching = l.items.filter(teaches);
       const quizzes = l.items.filter((i) => i.kind === "quiz");
       if (!teaching.length) errors.push(`[size] ${lat}: no video or reading; a lesson teaches something (rule 16)`);
       const taught = new Set(teaching.flatMap((i) => i.objectives));
       if (taught.size > LESSON_OBJECTIVES.max) errors.push(`[size] ${lat}: teaches ${taught.size} objectives; a lesson has ${LESSON_OBJECTIVES.min}–${LESSON_OBJECTIVES.max} (rule 16)`);
-      for (const o of taught) taughtSoFar.add(o);
+      // A practice applies what a video or reading before it in the module taught (practice.md rule 2).
+      for (const i of l.items) {
+        if (teaches(i)) for (const o of i.objectives) taughtSoFar.add(o);
+        if (i.kind === "practice") for (const o of i.objectives) {
+          if (own.has(o) && !taughtSoFar.has(o)) errors.push(`[order] ${lat} practice "${i.id}": objective "${o}" isn't taught by a video or reading before it (practice.md rule 2)`);
+        }
+      }
       const last = k === m.lessons.length - 1;
       if (quizzes.length > 1) errors.push(`[order] ${lat}: ${quizzes.length} checks; a lesson ends with one (rule 8)`);
       else if (!quizzes.length && !last) errors.push(`[order] ${lat}: a lesson ends with a check (rule 8); only the last may leave it to the module quiz`);

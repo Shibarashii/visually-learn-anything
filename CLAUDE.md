@@ -36,6 +36,8 @@ node scripts/kit.ts                            # after editing renderer/src/kit.
 node scripts/validate-quiz.ts <quiz.json>      # quiz checks (claude/specs/quiz.md)
 node scripts/quiz.ts <quiz.json> [out.html]    # writes a self-marking, offline quiz.html
 node scripts/validate-reading.ts <reading.json> # reading checks (claude/specs/reading.md)
+node scripts/validate-practice.ts <practice.json> # practice checks (claude/specs/practice.md)
+node scripts/practice.ts <practice.json> [out.html]  # writes an offline practice.html
 node scripts/validate-course.ts <course.json>  # course outline checks (claude/specs/curriculum.md)
 node scripts/module.ts init|index <course.json> <module-id|final>  # start a module's (or the final quiz's) files; write its index.html and the course page
 node scripts/module.ts check <course.json> <module-id>   # every validator on one module's files, then look-back
@@ -74,7 +76,7 @@ The full rule table, with citations, is in [claude/SPEC.md](claude/SPEC.md#desig
 
 - **Never commit secrets.** API keys come from environment variables (`ELEVENLABS_API_KEY`), and `.env` is gitignored.
 - **No personal data in committed files.** That means no names, emails, or absolute home paths such as `/home/<user>/...`. Use repo-relative paths.
-- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json` (and `quiz.json` or `reading.json` when they have one), plus their `art/` folder when they use fetched art (cleaned, licensed and credited files; ADR 0008).
+- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json` (and `quiz.json`, `reading.json` or `practice.json` when they have one), plus their `art/` folder when they use fetched art (cleaned, licensed and credited files; ADR 0008).
 - **Sources** in examples must be public URLs.
 - **Dependencies:** ask before adding one, and it must have an OSI-approved licence. Remotion is the known exception: it's source-available under its own licence, which must be stated in the README.
 

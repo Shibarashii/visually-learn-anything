@@ -7,13 +7,15 @@
 // <NN-module>/<NN-quiz>/, numbered after the lessons (ADR 0016).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
-import { isPlanned, itemGoal } from "../renderer/src/course.ts";
+import { isPlanned, itemGoal, teaches } from "../renderer/src/course.ts";
+import { Practice } from "../renderer/src/practice.ts";
 import type { Course, Item, Lesson, Module, PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import { escapeHtml as esc, page, readJson } from "./page.ts";
 import { check } from "./validate-course.ts";
+import { check as checkPractice } from "./validate-practice.ts";
 import { check as checkQuiz } from "./validate-quiz.ts";
 import { check as checkReading } from "./validate-reading.ts";
 import { check as checkStoryboard } from "./validate.ts";
@@ -28,9 +30,9 @@ export const moduleItems = (m: PlannedModule): Placed[] => [
   { item: { ...m.quiz, kind: "quiz" as const }, dir: `${nn(m.lessons.length)}-${m.quiz.id}` },
 ];
 export const finalFolder = (course: Course) => `${nn(course.modules.length)}-final`;
-const FILE = { video: "storyboard.json", reading: "reading.json", quiz: "quiz.json" } as const;
-const PAGE = { video: "video.mp4", reading: "reading.html", quiz: "quiz.html" } as const;
-const KIND = { video: "Video", reading: "Reading", quiz: "Quiz" } as const;
+const FILE = { video: "storyboard.json", reading: "reading.json", practice: "practice.json", quiz: "quiz.json" } as const;
+const PAGE = { video: "video.mp4", reading: "reading.html", practice: "practice.html", quiz: "quiz.html" } as const;
+const KIND = { video: "Video", reading: "Reading", practice: "Practice", quiz: "Quiz" } as const;
 const REVIEW_SHARE = { min: 0.2, max: 0.4 }; // default: about one question in four looks back (rule 9)
 const FINAL_QUESTIONS = { min: 10, max: 15 }; // default (curriculum "The final quiz")
 const CHECK_QUESTIONS = { min: 3, max: 5 }; // a lesson's check, default (rule 8)
@@ -52,17 +54,24 @@ export const starts = (course: Course, m: PlannedModule) => {
   // A review module's learner is treated as expert: no overview, no key terms (curriculum rule 6).
   const learner = { prior: m.placement === "review" ? "expert" as const : course.learner.prior, goal: itemGoal(course.learner.goal) };
   const placed = moduleItems(m);
-  const epitome = placed.find(({ item }) => item.kind !== "quiz" && item.role === "epitome");
+  const epitome = placed.find(({ item }) => teaches(item) && item.role === "epitome");
   const earlier = course.modules.slice(0, course.modules.indexOf(m));
-  return placed.map(({ item, lesson, dir }) => {
+  return placed.map(({ item, lesson, dir }, k) => {
     const own = objectives(item.objectives);
     const at = `${moduleFolder(course, m)}/${dir}`;
+    // A practice follows the last video or reading before it that teaches its first objective (practice.md rule 2).
+    const shown = placed.slice(0, k).filter((p) => teaches(p.item) && p.item.objectives.includes(item.objectives[0])).at(-1);
     const file =
       item.kind === "video" ? { lesson: { topic: item.title, learner, objectives: own.map((o) => o.text), sources: course.sources }, video: { scenes: [] } }
       : item.kind === "reading" ? {
         title: item.title, learner, objectives: own.map(({ id, text }) => ({ id, text })),
         ...(epitome && epitome.item !== item ? { fits: { text: `This goes deeper into part of "${epitome.item.title}".`, href: `${posix.relative(dir, epitome.dir)}/${PAGE[epitome.item.kind]}` } } : {}),
         sources: course.sources, sections: [], summary: [],
+      }
+      : item.kind === "practice" ? {
+        title: item.title, learner, minutes: 20, objectives: own.map(({ id, text }) => ({ id, text })),
+        ...(shown ? { fits: { text: `You saw this done in "${shown.item.title}"; now you do it.`, href: `${posix.relative(dir, shown.dir)}/${PAGE[shown.item.kind]}` } } : {}),
+        sources: course.sources, task: "", steps: [], expected: { text: "" }, checks: [], explain: "", answer: "",
       }
       : {
         title: item.title,
@@ -130,12 +139,13 @@ const length = (dir: string, kind: Item["kind"]): string => {
   const data = JSON.parse(readFileSync(join(dir, FILE[kind]), "utf8"));
   if (kind === "video") return `${Math.round(totalFrames(Storyboard.parse(data)) / FPS / 60 * 10) / 10} min video`;
   if (kind === "reading") return `${readingMinutes(Reading.parse(data))} min reading`;
+  if (kind === "practice") return `${Practice.parse(data).minutes} min practice`;
   return `${Quiz.parse(data).questions.length} questions`;
 };
 
 export const indexHtml = (course: Course, m: PlannedModule, lengths: string[]) => {
   const placed = moduleItems(m);
-  const li = ({ item, dir }: Placed) => `<li><a href="${esc(`${dir}/${PAGE[item.kind]}`)}">${esc(item.title)}</a> <span class="kind">${item.kind === "quiz" ? "Check" : KIND[item.kind]}${item.kind !== "quiz" && item.role === "epitome" ? ", the overview" : ""} · ${esc(lengths[placed.findIndex((p) => p.dir === dir)])}</span></li>`;
+  const li = ({ item, dir }: Placed) => `<li><a href="${esc(`${dir}/${PAGE[item.kind]}`)}">${esc(item.title)}</a> <span class="kind">${item.kind === "quiz" ? "Check" : KIND[item.kind]}${teaches(item) && item.role === "epitome" ? ", the overview" : ""} · ${esc(lengths[placed.findIndex((p) => p.dir === dir)])}</span></li>`;
   const quiz = placed.at(-1)!;
   return page({
     title: `${m.title} · ${course.title}`,
@@ -188,7 +198,7 @@ export const checkModule = (root: string, course: Course, m: PlannedModule) => {
     let data: unknown;
     try { data = JSON.parse(readFileSync(file, "utf8")); } catch (e) { errors.push(`${at}: ${(e as Error).message}`); continue; }
     const found = item.kind === "video" ? checkStoryboard(data, dirname(file))
-      : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : checkQuiz(data), notes: [] };
+      : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : item.kind === "practice" ? checkPractice(data) : checkQuiz(data), notes: [] };
     errors.push(...found.errors.map((e) => `${at}: ${e}`));
     notes.push(...found.notes.map((n) => `${at}: ${n}`));
     if (item.kind === "quiz" && !found.errors.length) {
