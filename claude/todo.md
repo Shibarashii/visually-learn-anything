@@ -808,7 +808,7 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: pages.md → "Success criteria" (T48 lines).
   - Size: M · Depends on: T47
   - Steps, in order:
-    - [ ] T48-1: `data-done` keys, progress script, module bar, video done at 90%.
+    - [x] T48-1: `data-done` keys, progress script, module bar, video done at 90%.
     - [ ] T48-2: "Mark as complete" on readings and practices.
     - [ ] T48-3: quiz pass (`passed()` at `MASTERY`).
     - [ ] T48-4: course bar and card counts.

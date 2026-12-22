@@ -6,7 +6,7 @@
 
 A practice item is where the learner stops watching and does the task: "follow a DNS lookup yourself with `dig`", "work out the subnet for this address", "write the tool call for this function". It is Merrill's **application** phase, which until now a course only reached through quiz questions about single steps.
 
-It's written as `practice.json` and turned into one offline `practice.html`, with the reading's page shell (look, CSP, no JavaScript but the shared theme toggle). The learner works in their own tools (a terminal, an editor, paper) with the page beside them. Code doesn't mark the work: the learner checks it against what they should see, then compares with the worked solution. The lesson's check, which follows, is what gets marked.
+It's written as `practice.json` and turned into one offline `practice.html`, with the reading's page shell (look, CSP, no JavaScript but the shared theme toggle and progress script, pages.md). The learner works in their own tools (a terminal, an editor, paper) with the page beside them. Code doesn't mark the work: the learner checks it against what they should see, then compares with the worked solution. The lesson's check, which follows, is what gets marked.
 
 | Part | What it does | Why |
 |---|---|---|
@@ -159,7 +159,7 @@ Prose is data, as in the reading: inline text allows only `` `code` `` and `**bo
 Written by `scripts/practice.ts <practice.json> [out.html]` (default: `practice.html` beside the input).
 
 - **Shared shell:** the reading's tokens, brand header, embedded font, escaping and hashed-inline CSP, from `scripts/page.ts`. No `img-src` (no figures yet). In a course, `module.ts index` rebuilds the page from `practice.json` inside the course frame (curriculum "Pages"): the bar and the sidebar.
-- **No JavaScript.** Hints and solutions are `<details>`/`<summary>`. Hint 2 sits inside hint 1's `<details>`, and the solution inside the last hint's, so they open in order with no script (rule 4). A worked step shows its solution in view, labelled "Worked for you".
+- **No JavaScript** of its own (the shell's theme and progress scripts aside). Hints and solutions are `<details>`/`<summary>`. Hint 2 sits inside hint 1's `<details>`, and the solution inside the last hint's, so they open in order with no script (rule 4). A worked step shows its solution in view, labelled "Worked for you".
 - **Order on the page:** header ("About N minutes") → where this fits → the task → before you start → a one-line "Try each step before opening its hints" → steps, numbered → what you should see → check your result (a `<fieldset>` of native checkboxes with labels; each `ifNot` sits under its check in a `<details>` "Not quite?") → worked solution in one `<details>` → sources.
 - **Code** is `<pre><code>`, scrollable, never wrapped mid-token, so commands copy exactly.
 - **Print:** as the reading: black on white, every `<details>` open, source URLs printed. A printed practice is a worksheet with its answers at the back.

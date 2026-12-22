@@ -135,7 +135,7 @@ test("the page loads nothing from outside and escapes quiz text", () => {
   assert.doesNotMatch(html, /<img\b/i, "quiz text must not become markup");
   assert.doesNotMatch(html, /url\((?!data:font\/woff2;base64,)/i, "only the embedded font");
   assert.doesNotMatch(html, /<script>alert/);
-  assert.equal(html.match(/<\/script>/g)!.length, 3, "only the page's own scripts close: the theme toggle, the quiz data and the quiz");
+  assert.equal(html.match(/<\/script>/g)!.length, 4, "only the page's own scripts close: the theme toggle, progress, the quiz data and the quiz");
 });
 
 // WCAG 2.2 relative luminance and contrast ratio, as in test/renderer.test.ts.

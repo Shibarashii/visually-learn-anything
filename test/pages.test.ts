@@ -1,5 +1,5 @@
 // The shared page frame (claude/specs/pages.md, T47): one bar and one module sidebar on every page inside a module,
-// and page CSS layered below the shared chrome so it can't restyle it.
+// and page CSS layered below the shared chrome so it can't restyle it. Then progress (T48): done keys, bars, checks.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +12,8 @@ import { Practice } from "../renderer/src/practice.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { figuresOf, type Reading } from "../renderer/src/reading.ts";
 import { courseHtml, indexHtml, moduleFrame, moduleItems, videoHtml } from "../scripts/module.ts";
-import { page } from "../scripts/page.ts";
+import { createHash } from "node:crypto";
+import { page, PROGRESS_SCRIPT } from "../scripts/page.ts";
 import { practiceHtml } from "../scripts/practice.ts";
 import { quizHtml } from "../scripts/quiz.ts";
 import { figureKey, readingHtml, renderFigures } from "../scripts/reading.ts";
@@ -182,4 +183,61 @@ test("rebuilding a reading uses only its cached figures: a missing one is an err
   } finally {
     rmSync(cache, { recursive: true, force: true });
   }
+});
+
+// T48: progress.
+const KEY = "vla-done:How the internet works:one-request/";
+const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, "g"))].map((m) => m[1].replaceAll("&quot;", '"'));
+
+test("every sidebar link and module row carries its item's done key, with a hidden check for when it's done", () => {
+  const c = course();
+  const module = indexHtml(c, c.modules[0], lengths);
+  const nav = module.match(/<nav class="side"[^]*?<\/nav>/)![0];
+  const ids = ["overview", "check", "dns", "dns-reading", "quiz"];
+  assert.deepEqual(attrs(nav, "data-done"), ids.map((id) => KEY + id), "the module's own link has no key; each item's does");
+  const main = module.match(/<main[^]*<\/main>/)![0];
+  assert.deepEqual(attrs(main, "data-done"), ids.map((id) => KEY + id), "the module page's rows too");
+  for (const a of nav.match(/<a [^>]*data-done[^]*?<\/a>/g)!) assert.match(a, /<span class="tick" hidden>[^]*Completed<\/span><\/span><\/a>$/);
+});
+
+test("the module bar: a hidden <progress> at the top of the sidebar, over the module's items", () => {
+  const c = course();
+  const nav = indexHtml(c, c.modules[0], lengths).match(/<nav class="side"[^]*?<\/nav>/)![0];
+  assert.match(nav, /<p class="side-top">[^]*?<\/p>\n<p class="count" hidden data-count="[^"]+"><progress aria-label="Module progress"><\/progress><span><\/span><\/p>/);
+  assert.deepEqual(JSON.parse(attrs(nav, "data-count")[0]), attrs(nav, "data-done"), "it counts exactly the sidebar's items");
+});
+
+test("the progress script runs under the CSP, and an item page names its own key on <main>", () => {
+  const c = course();
+  const m = c.modules[0];
+  const video = videoHtml(c, m, lengths, 2, sb());
+  const csp = video.match(/Content-Security-Policy" content="([^"]+)"/)![1];
+  assert.ok(video.includes(`<script>${PROGRESS_SCRIPT}</script>`));
+  assert.ok(csp.includes(`'sha256-${createHash("sha256").update(PROGRESS_SCRIPT).digest("base64")}'`));
+  assert.match(video, new RegExp(`<main id="content" tabindex="-1" data-item="${KEY}dns">`));
+  assert.doesNotMatch(indexHtml(c, m, lengths), /data-item=/, "the module page is no item");
+});
+
+test("a video counts as done at 90% played or at its end, once", () => {
+  const c = course();
+  const html = videoHtml(c, c.modules[0], lengths, 2, sb());
+  const script = html.match(/<script type="module">([^]*?)<\/script>/)![1];
+  const run = () => {
+    const video = Object.assign(new EventTarget(), { currentTime: 0, duration: 100, ended: false });
+    const calls: unknown[] = [];
+    const document = { querySelector: (s: string) => (s === "video" ? video : null), vlaDone: (...a: unknown[]) => calls.push(a) };
+    new Function("document", script)(document);
+    const at = (t: number) => { video.currentTime = t; video.dispatchEvent(new Event("timeupdate")); };
+    return { video, calls, at };
+  };
+  const a = run();
+  a.at(89.9);
+  assert.equal(a.calls.length, 0, "not at 89.9%");
+  a.at(90);
+  a.at(95);
+  assert.equal(a.calls.length, 1, "done at 90%, and only once");
+  const b = run();
+  b.video.ended = true;
+  b.video.dispatchEvent(new Event("ended"));
+  assert.equal(b.calls.length, 1, "or at the end");
 });

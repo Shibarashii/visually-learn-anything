@@ -19,7 +19,7 @@ import { captionCues } from "./captions.ts";
 import { practiceHtml } from "./practice.ts";
 import { quizHtml } from "./quiz.ts";
 import { readingHtml, renderFigures } from "./reading.ts";
-import { escapeHtml as esc, icon, page, readJson, type Frame } from "./page.ts";
+import { doneAttr, escapeHtml as esc, icon, page, readJson, TICK, type Frame } from "./page.ts";
 import type { Crumb } from "./page.ts";
 import { check } from "./validate-course.ts";
 import { check as checkPractice } from "./validate-practice.ts";
@@ -167,18 +167,18 @@ main{max-width:48rem}
 .card>p{padding:0 1.2rem}
 .rows{list-style:none;margin:0;padding:0}
 .rows li{border-top:1px solid var(--rule)} .rows li:first-child{border-top:0}
-.rows a,.rows span.off{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.8rem;align-items:start;padding:.85rem 1.2rem;color:var(--text);text-decoration:none}
+.rows a,.rows span.off{display:grid;grid-template-columns:1.6rem minmax(0,1fr) auto;gap:.8rem;align-items:start;padding:.85rem 1.2rem;color:var(--text);text-decoration:none}
 .rows a:hover{background:var(--background)}
-.rows .ic{width:22px;height:22px;color:var(--accent);margin-top:.15rem}
+.rows .ic{width:22px;height:22px;color:var(--accent);margin-top:.15rem} .rows .tick .ic{color:var(--right)}
 .rows .t{display:block;font-weight:500} .rows .k{display:block;font-size:.88rem;color:var(--textDim)}
 .goals{list-style:none;padding:0;margin:0 0 1.6rem;display:grid;gap:.5rem}
 .goals li{display:grid;grid-template-columns:1.4rem 1fr;gap:.6rem}
 .goals .ic{width:20px;height:20px;color:var(--right);margin-top:.2rem}
 `;
 const goals = (texts: string[]) => `<ul class="goals">${texts.map((t) => `<li>${icon("check-circle")}<span>${esc(t)}</span></li>`).join("")}</ul>`;
-const row = (href: string | undefined, kind: Item["kind"], title: string, detail: string) => {
+const row = (href: string | undefined, kind: Item["kind"], title: string, detail: string, done?: string) => {
   const inner = `${icon(ICON[kind])}<span><span class="t">${esc(title)}</span><span class="k">${esc(detail)}</span></span>`;
-  return `<li>${href ? `<a href="${esc(href)}">${inner}</a>` : `<span class="off">${inner}</span>`}</li>`;
+  return `<li>${href ? `<a href="${esc(href)}"${doneAttr(done)}>${inner}${done ? TICK : ""}</a>` : `<span class="off">${inner}</span>`}</li>`;
 };
 const minutesText = (minutes: number) => (minutes >= 60 ? `${Math.round(minutes / 6) / 10} h` : `${Math.round(minutes)} min`);
 // "48 min of videos · 9 min of reading · 75 min of practice · 6 quizzes", from a module's items.
@@ -203,13 +203,17 @@ export const trail = (course: Course, m: Module, depth: number, item?: { href: s
 };
 const depthOf = (dir: string) => dir.split("/").length;
 
+// An item's progress key in localStorage (specs/pages.md, "progress"): kept per course title, module and item.
+export const doneKey = (course: Course, m: Module, item: { id: string }) => `vla-done:${course.title}:${m.id}/${item.id}`;
+
 // The frame of every page inside a module (specs/pages.md): the trail, and the sidebar of this module only: its
 // title (the module page), each lesson's items, then the module quiz. `from` is the page's folder relative to the
 // module's ("." for the module page); `here` is the page's item, if it's one.
 export const moduleFrame = (course: Course, m: PlannedModule, from: string, here?: Placed): Frame => {
   const placed = moduleItems(m);
-  const link = (p: Placed) => ({ label: p.item.title, href: posix.relative(from, `${p.dir}/${PAGE[p.item.kind]}`), icon: ICON[p.item.kind], current: p.dir === here?.dir });
+  const link = (p: Placed) => ({ label: p.item.title, href: posix.relative(from, `${p.dir}/${PAGE[p.item.kind]}`), icon: ICON[p.item.kind], current: p.dir === here?.dir, done: doneKey(course, m, p.item) });
   return {
+    item: here && doneKey(course, m, here.item),
     trail: trail(course, m, from === "." ? 0 : depthOf(from), here ? { href: PAGE[here.item.kind], title: here.item.title } : undefined),
     side: {
       label: "Module",
@@ -224,7 +228,7 @@ export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) =
   const placed = moduleItems(m);
   const at = course.modules.indexOf(m);
   const detail = (p: Placed) => `${kindLabel(p.item)}${teaches(p.item) && p.item.role === "epitome" ? ", the overview" : ""} · ${lengths[placed.indexOf(p)].text}`;
-  const rows = (ps: Placed[]) => `<ol class="rows">${ps.map((p) => row(`${p.dir}/${PAGE[p.item.kind]}`, p.item.kind, p.item.title, detail(p))).join("\n")}</ol>`;
+  const rows = (ps: Placed[]) => `<ol class="rows">${ps.map((p) => row(`${p.dir}/${PAGE[p.item.kind]}`, p.item.kind, p.item.title, detail(p), doneKey(course, m, p.item))).join("\n")}</ol>`;
   const quiz = placed.at(-1)!;
   return page({
     title: `${m.title} · ${course.title}`,
@@ -279,6 +283,10 @@ const vtt = (sb: Storyboard) => {
   const t = (x: number) => new Date(Math.round(x * 1000)).toISOString().slice(11, 23);
   return `WEBVTT\n\n${captionCues(sb).map((c) => `${t(c.startSeconds)} --> ${t(c.endSeconds)}\n${c.text}`).join("\n\n")}\n`;
 };
+// A video is done once played to 90% of its length or to its end (specs/pages.md, "progress").
+const WATCHED_SCRIPT = `const v=document.querySelector("video");
+const f=()=>{if(v.ended||v.currentTime>=.9*v.duration){document.vlaDone?.();v.removeEventListener("timeupdate",f);v.removeEventListener("ended",f)}};
+v.addEventListener("timeupdate",f);v.addEventListener("ended",f);`;
 export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], at: number, sb: Storyboard) => {
   const placed = moduleItems(m);
   const here = placed[at];
@@ -291,6 +299,7 @@ export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], a
     title: `${here.item.title} · ${m.title}`,
     media: true,
     frame: moduleFrame(course, m, here.dir, here),
+    script: WATCHED_SCRIPT,
     css: `${LAYOUT_CSS}
 video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block;margin:0 0 1rem}
 .steps{display:flex;justify-content:space-between;gap:1rem;margin:0 0 2rem;font-size:.95rem}

@@ -1,4 +1,4 @@
-import { THEME_SCRIPT } from "../scripts/page.ts";
+import { PROGRESS_SCRIPT, THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -65,7 +65,7 @@ const lengths = [{ minutes: 2.5, text: "2.5 min" }, { text: "4 questions" }, { m
 test("the module page: lessons as cards of item rows, then the module quiz, with links, kinds and lengths, escaped", () => {
   const c = course();
   const html = indexHtml(c, c.modules[0], lengths);
-  const links = [...html.slice(html.indexOf("<main")).matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]).filter((h) => /^\d/.test(h));
+  const links = [...html.slice(html.indexOf("<main")).matchAll(/<a href="([^"]+)"[^>]*>/g)].map((m) => m[1]).filter((h) => /^\d/.test(h));
   assert.deepEqual(links, ["01-trip/01-overview/video.html", "01-trip/02-check/quiz.html", "02-finding/01-dns/video.html", "02-finding/02-dns-reading/reading.html", "03-quiz/quiz.html"]);
   assert.match(html, /<h2>Lesson 2: Finding the server<\/h2>/);
   assert.match(html, /A DNS lookup &lt;step by step&gt;/);
@@ -73,7 +73,7 @@ test("the module page: lessons as cards of item rows, then the module quiz, with
   assert.match(html, /Quiz · 4 questions/);
   assert.match(html, /6 min of videos.*4 min of reading.*2 quizzes/s);
   assert.match(html, /<p class="side-top"><a href="index.html" aria-current="page">/, "the sidebar marks the module page");
-  assert.doesNotMatch(html.replace(`<script>${THEME_SCRIPT}</script>`, ""), /<script/, "no script but the theme toggle");
+  assert.doesNotMatch(html.replace(`<script>${THEME_SCRIPT}</script>`, "").replace(`<script>${PROGRESS_SCRIPT}</script>`, ""), /<script/, "no script but the theme and progress scripts");
   assert.match(html, /<button id="theme"[^>]* aria-pressed="false" hidden>/, "the toggle shows only once its script runs");
   assert.match(html, /script-src 'sha256-[^']+'/, "the CSP allows the toggle's script by hash");
   assert.match(html, /:root\[data-theme=dark\]\{/);
@@ -91,7 +91,7 @@ test("a video page: the player with inline captions, previous and next, transcri
   assert.match(html, /href="..\/..\/02-finding\/02-dns-reading\/reading.html">Next: /);
   assert.match(html, /<summary>Transcript<\/summary>/);
   assert.match(html, new RegExp(sb.lesson.sources[0].url.replace(/[.?/]/g, "\\$&")));
-  assert.match(html, /aria-current="page"><svg[^]*?A DNS lookup &lt;step by step&gt;/);
+  assert.match(html, /aria-current="page"[^>]*><svg[^]*?A DNS lookup &lt;step by step&gt;/);
 });
 
 // A course of three modules, each a copy of the one above with its own ids.

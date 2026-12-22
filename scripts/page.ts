@@ -41,13 +41,20 @@ export const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" ari
 
 // What a page sits in: the bar's trail and, inside a module, the sidebar. Page builders pass data; the shell owns the
 // markup, so every page's bar and sidebar are the same.
-export type SideLink = { label: string; href: string; icon?: string; current?: boolean };
+// `done` is an item's progress key (specs/pages.md, "progress"); `item` on a frame is the page's own.
+export type SideLink = { label: string; href: string; icon?: string; current?: boolean; done?: string };
 export type Side = { label: string; top: SideLink; groups: { title: string; links: SideLink[] }[] };
-export type Frame = { trail?: Crumb[]; side?: Side };
-const sideLink = (l: SideLink) => `<a href="${escapeHtml(l.href)}"${l.current ? ' aria-current="page"' : ""}>${l.icon ? icon(l.icon) : ""}<span>${escapeHtml(l.label)}</span></a>`;
+export type Frame = { trail?: Crumb[]; side?: Side; item?: string };
+// What the progress script shows on a done item; hidden until then, and without the script.
+export const TICK = `<span class="tick" hidden>${icon("check-circle")}<span class="vh">Completed</span></span>`;
+export const doneAttr = (key?: string) => (key ? ` data-done="${escapeHtml(key)}"` : "");
+// A bar over these items' keys, "N of M items done"; hidden until the progress script fills it in.
+export const countBar = (keys: string[], label: string) => `<p class="count" hidden data-count="${escapeHtml(JSON.stringify(keys))}"><progress aria-label="${escapeHtml(label)}"></progress><span></span></p>`;
+const sideLink = (l: SideLink) => `<a href="${escapeHtml(l.href)}"${l.current ? ' aria-current="page"' : ""}${doneAttr(l.done)}>${l.icon ? icon(l.icon) : ""}<span>${escapeHtml(l.label)}</span>${l.done ? TICK : ""}</a>`;
+const keysOf = (side: Side) => side.groups.flatMap((g) => g.links.flatMap((l) => (l.done ? [l.done] : [])));
 export const sidebar = (side: Side) => `<nav class="side" aria-label="${escapeHtml(side.label)}">
 <p class="side-top">${sideLink(side.top)}</p>
-${side.groups.map((g) => `<h2>${escapeHtml(g.title)}</h2>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol>`).join("\n")}
+${keysOf(side).length ? `${countBar(keysOf(side), `${side.label} progress`)}\n` : ""}${side.groups.map((g) => `<h2>${escapeHtml(g.title)}</h2>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol>`).join("\n")}
 </nav>`;
 
 // The light/dark toggle: the learner's pick, kept in localStorage for every page, wins over the system setting.
@@ -57,6 +64,16 @@ try{const t=localStorage.getItem(k);if(t)r.dataset.theme=t}catch{}
 const dark=()=>r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
 addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("theme");b.hidden=false;const sync=()=>b.setAttribute("aria-pressed",String(dark()));sync();
 b.onclick=()=>{r.dataset.theme=dark()?"light":"dark";try{localStorage.setItem(k,r.dataset.theme)}catch{}sync()}});`;
+
+// Progress (specs/pages.md, "progress"): one localStorage key per done item, named by the `data-done` attributes the
+// frame writes. It shows each done item's check and fills each `data-count` bar; `document.vlaDone(on)` marks the
+// page's own item (`<main data-item>`). With storage blocked it does nothing, and everything it shows stays hidden.
+export const PROGRESS_SCRIPT = `let s;try{s=localStorage;s.length}catch{s=null}
+if(s){const has=k=>s.getItem(k)==="1";
+const paint=()=>{for(const e of document.querySelectorAll("[data-done]"))e.querySelector(".tick").hidden=!has(e.dataset.done);
+for(const e of document.querySelectorAll("[data-count]")){const k=JSON.parse(e.dataset.count),n=k.filter(has).length,p=e.querySelector("progress");p.max=k.length;p.value=n;e.lastChild.textContent=n+" of "+k.length+" items done";e.hidden=false}};
+document.vlaDone=(on=true)=>{const k=document.querySelector("main").dataset.item;if(!k)return;try{on?s.setItem(k,"1"):s.removeItem(k)}catch{}paint()};
+addEventListener("DOMContentLoaded",paint);addEventListener("pageshow",e=>{if(e.persisted)paint()});addEventListener("storage",paint)}`;
 
 const vars = (c: Record<string, string>) => Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(";");
 
@@ -101,7 +118,7 @@ const CHROME_CSS = `
 .crumbs a{color:var(--textDim);text-decoration:underline;text-underline-offset:.15em;display:inline-block;max-inline-size:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .crumbs a[aria-current]{color:var(--text);font-weight:600;text-decoration:none;max-inline-size:none;white-space:normal}
 .theme{box-sizing:border-box;flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:0;min-height:0;margin:0 0 0 auto;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:var(--text);font:inherit;cursor:pointer;filter:none;opacity:1;box-shadow:none}
-.theme[hidden]{display:none}
+[hidden]{display:none!important}
 .theme svg{display:block;width:22px;height:22px}
 .frame{box-sizing:border-box;max-width:76rem;margin:0 auto;padding:0 1rem}
 .with-side{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;align-items:start}
@@ -114,6 +131,10 @@ const CHROME_CSS = `
 .side a:hover{background:var(--surface)}
 .side a[aria-current=page]{background:var(--selected);font-weight:600}
 .side .ic{display:block;width:18px;height:18px;flex:none;margin:.1rem 0 0;color:var(--textDim)}
+.side .tick{flex:none;margin:0 0 0 auto}.side .tick .ic{color:var(--right)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.count{display:grid;gap:.3rem;margin:.4rem 0 0;padding:0 .6rem;font-size:.85rem;color:var(--textDim)}
+.count progress{display:block;width:100%;margin:0;accent-color:var(--accent)}
 :is(.site,.side,.skip) :focus-visible,.skip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (max-width:56rem){.with-side{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;max-height:none;order:2;border-top:1px solid var(--rule)}}
 @media (max-width:48rem){.crumbs{order:1;flex-basis:100%}.crumbs a{max-inline-size:9rem}}
@@ -131,7 +152,7 @@ const hash = (s: string) => `'sha256-${createHash("sha256").update(s).digest("ba
 export const page = ({ title, css, body, script, dataImages = false, media = false, frame = {} }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean; frame?: Frame }) => {
   const style = `${TOKENS_CSS}${BASE_CSS}${CHROME_CSS}@layer page{${css}}\n`;
   const csp = [
-    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
+    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)} ${hash(PROGRESS_SCRIPT)}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
     "base-uri 'none'", "form-action 'none'",
   ].filter(Boolean).join("; ");
   return `<!doctype html>
@@ -144,11 +165,12 @@ export const page = ({ title, css, body, script, dataImages = false, media = fal
 <title>${escapeHtml(title)}</title>
 <style>${style}</style>
 <script>${THEME_SCRIPT}</script>
+<script>${PROGRESS_SCRIPT}</script>
 </head>
 <body>
 ${frame.side ? `<a class="skip" href="#content">Skip to content</a>\n` : ""}${siteHeader(frame.trail)}
 <div class="frame${frame.side ? " with-side" : ""}">
-${frame.side ? `${sidebar(frame.side)}\n` : ""}<main id="content"${frame.side ? ' tabindex="-1"' : ""}>
+${frame.side ? `${sidebar(frame.side)}\n` : ""}<main id="content"${frame.side ? ' tabindex="-1"' : ""}${frame.item ? ` data-item="${escapeHtml(frame.item)}"` : ""}>
 ${body}
 </main>
 </div>
