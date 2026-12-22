@@ -299,7 +299,7 @@ The module run makes each item's own file from the outline, so the item formats 
 | Check | `quiz.json`'s `objectives` (the check's), each with `revisit` links to the items in this module that teach it. No earlier modules: checks don't look back |
 | Module quiz | `quiz.json`'s `objectives` (the module's), each with `revisit` links to the items that teach it, plus earlier modules' objectives for review questions (rule 9) |
 
-The folders are `NN-<module-id>/NN-<lesson-id>/NN-<item-id>/`, numbered in order, and the module quiz's is `NN-<module-id>/NN-<quiz-id>/`, numbered after the lessons. A module also gets an `index.html` listing its objectives, then each lesson with its items in order, each item's length (video minutes, reading minutes, practice minutes, number of questions) and a link, then the module quiz. It's built with the shared page shell (`scripts/page.ts`). `module.ts check` also holds a check to 3–5 questions with no review questions (rule 8).
+The folders are `NN-<module-id>/NN-<lesson-id>/NN-<item-id>/`, numbered in order, and the module quiz's is `NN-<module-id>/NN-<quiz-id>/`, numbered after the lessons. A module also gets an `index.html`, and each video a `video.html` (see "Pages" below). `module.ts check` also holds a check to 3–5 questions with no review questions (rule 8).
 
 ## Course
 
@@ -362,8 +362,18 @@ A course ends with one cumulative quiz, `NN-final/quiz.json` after the last modu
 
 - **`outline.md`:** written by `scripts/outline.ts` from `course.json`. It shows each module with its placement, lessons, items, objectives, estimated minutes, the number of videos and narration characters, and the source list. The learner approves it (rule 13).
 - **Narration choice at approval:** narrated (costs one ElevenLabs run per video) or a **silent preview**: the same videos rendered muted, with `video.srt` captions timed from the 150 words-a-minute estimate. A silent preview can be narrated later without rewriting the storyboards.
-- **Course `index.html`:** lists the modules in order with their placement and a link to each module's `index.html`, or "not built yet". `module.ts index` rewrites it after each module.
+- **Course `index.html`:** see "Pages" below. `module.ts index` rewrites it after each module.
 - **`learner.json`:** the intake answers, the pre-quiz answers and the placement. It stays in `vla-out/` (Boundaries).
+
+### Pages (T44)
+
+The course page, the module pages and the video pages share the layout learners know from MOOCs such as Coursera and edX (decided with the user 2026-12-22): a course header, module cards, a module page with a sidebar of modules and lessons as sections, and an item view with the module's items beside the player. Only the structure is borrowed: the look stays the project's own (brand header, colours and type from `scripts/page.ts`). Each page is one offline file under the shared shell's Content-Security-Policy; `module.ts index` writes all three kinds.
+
+- **Course `index.html`:** a header with the title, the course's size (modules, hours, videos) and "What you'll learn" (the outcomes); then one card per module in order: "Module N", title, placement, time, counts by kind and a link, or "not built yet"; the final check last.
+- **Module `index.html`:** a sidebar listing the course's modules, this one marked, built ones linked; the main column has the breadcrumb, "Module N of M", the title, the time by kind, the objectives, then each lesson as a section whose items are rows (a kind icon, the title, the kind and length, "the overview" on the epitome), then the module quiz.
+- **Video `video.html`**, beside each `video.mp4`: a sidebar of this module's lessons and items, this one marked; the main column has the breadcrumb (course › module › lesson), the title, the player with closed captions (the same cues as `video.srt`, as WebVTT inlined in the page, so they work from a local file), previous and next links, the transcript (each scene's narration) and the sources the video cites.
+- **Links:** every item links to its page (`video.html`, `reading.html`, `practice.html`, `quiz.html`), and so do quizzes' `revisit` links. Readings, practices and quizzes keep their own layout: they're built before the module page, without the course around them.
+- Kind icons are Phosphor's (`@iconify-json/ph`, already a dependency). Narrow screens drop the sidebar below the main column.
 
 ## Specialization
 

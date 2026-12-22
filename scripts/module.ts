@@ -13,6 +13,8 @@ import type { Course, Item, Lesson, Module, PlannedModule } from "../renderer/sr
 import { Quiz } from "../renderer/src/quiz.ts";
 import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
+import { icons as ph } from "@iconify-json/ph";
+import { captionCues } from "./captions.ts";
 import { escapeHtml as esc, page, readJson } from "./page.ts";
 import { check } from "./validate-course.ts";
 import { check as checkPractice } from "./validate-practice.ts";
@@ -31,7 +33,9 @@ export const moduleItems = (m: PlannedModule): Placed[] => [
 ];
 export const finalFolder = (course: Course) => `${nn(course.modules.length)}-final`;
 const FILE = { video: "storyboard.json", reading: "reading.json", practice: "practice.json", quiz: "quiz.json" } as const;
-const PAGE = { video: "video.mp4", reading: "reading.html", practice: "practice.html", quiz: "quiz.html" } as const;
+const PAGE = { video: "video.html", reading: "reading.html", practice: "practice.html", quiz: "quiz.html" } as const;
+// What must exist before the module page is written: each item's built output (a video's page is written with it).
+const BUILT = { ...PAGE, video: "video.mp4" } as const;
 const KIND = { video: "Video", reading: "Reading", practice: "Practice", quiz: "Quiz" } as const;
 const REVIEW_SHARE = { min: 0.2, max: 0.4 }; // default: about one question in four looks back (rule 9)
 const FINAL_QUESTIONS = { min: 10, max: 15 }; // default (curriculum "The final quiz")
@@ -135,52 +139,190 @@ export const checkFinal = (course: Course, quiz: Quiz): string[] => {
 };
 
 // How long each item takes, from its built files: video length (narrated or estimated), reading time, questions.
-const length = (dir: string, kind: Item["kind"]): string => {
+export type Length = { minutes?: number; text: string };
+const length = (dir: string, kind: Item["kind"]): Length => {
   const data = JSON.parse(readFileSync(join(dir, FILE[kind]), "utf8"));
-  if (kind === "video") return `${Math.round(totalFrames(Storyboard.parse(data)) / FPS / 60 * 10) / 10} min video`;
-  if (kind === "reading") return `${readingMinutes(Reading.parse(data))} min reading`;
-  if (kind === "practice") return `${Practice.parse(data).minutes} min practice`;
-  return `${Quiz.parse(data).questions.length} questions`;
+  if (kind === "video") { const minutes = Math.round(totalFrames(Storyboard.parse(data)) / FPS / 60 * 10) / 10; return { minutes, text: `${minutes} min` }; }
+  if (kind === "reading") { const minutes = readingMinutes(Reading.parse(data)); return { minutes, text: `${minutes} min` }; }
+  if (kind === "practice") { const minutes = Practice.parse(data).minutes; return { minutes, text: `${minutes} min` }; }
+  const n = Quiz.parse(data).questions.length;
+  return { text: `${n} question${n === 1 ? "" : "s"}` };
 };
 
-export const indexHtml = (course: Course, m: PlannedModule, lengths: string[]) => {
+// The MOOC layout (curriculum "Pages"): a sidebar beside a main column, lessons as cards of item rows.
+const ICON = { video: "play-circle", reading: "book-open-text", practice: "code", quiz: "list-checks" } as const;
+const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons[name].body}</svg>`;
+const kindLabel = (item: Item) => (item.kind === "quiz" ? "Quiz" : KIND[item.kind]);
+const LAYOUT_CSS = `
+.brand{max-width:76rem}
+.layout{max-width:76rem;margin:0 auto;padding:0 1rem;display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;align-items:start}
+.layout main{max-width:48rem;margin:0;padding-left:0;padding-right:0}
+.side{position:sticky;top:0;max-height:100vh;overflow:auto;padding:1.5rem 0 2rem;font-size:.92rem;line-height:1.45}
+.side h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--textDim);margin:1.2rem 0 .4rem}
+.side ol{list-style:none;margin:0;padding:0}
+.side li a,.side li span.off{display:flex;gap:.5rem;align-items:flex-start;padding:.45rem .6rem;border-radius:8px;color:var(--text);text-decoration:none}
+.side li a:hover{background:var(--surface)}
+.side li [aria-current]{background:var(--selected);font-weight:600}
+.side li span.off{color:var(--textDim)}
+.side .ic{width:18px;height:18px;flex:none;margin-top:.1rem;color:var(--textDim)}
+.crumbs{font-size:.9rem;color:var(--textDim);margin:0 0 .8rem}
+.crumbs a{color:var(--textDim)}
+.kicker{font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:0 0 .3rem}
+.meta{color:var(--textDim)}
+.stats{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;color:var(--textDim);font-size:.95rem;margin:.6rem 0 1.6rem}
+.card{border:1px solid var(--rule);border-radius:14px;background:var(--surface);margin:0 0 1.2rem;overflow:hidden}
+.card>h2,.card>h3{font-size:1.1rem;margin:0;padding:1rem 1.2rem;border-bottom:1px solid var(--rule)}
+.card>p{padding:0 1.2rem}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{border-top:1px solid var(--rule)} .rows li:first-child{border-top:0}
+.rows a,.rows span.off{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.8rem;align-items:start;padding:.85rem 1.2rem;color:var(--text);text-decoration:none}
+.rows a:hover{background:var(--background)}
+.rows .ic{width:22px;height:22px;color:var(--accent);margin-top:.15rem}
+.rows .t{display:block;font-weight:500} .rows .k{display:block;font-size:.88rem;color:var(--textDim)}
+.goals{list-style:none;padding:0;margin:0 0 1.6rem;display:grid;gap:.5rem}
+.goals li{display:grid;grid-template-columns:1.4rem 1fr;gap:.6rem}
+.goals .ic{width:20px;height:20px;color:var(--right);margin-top:.2rem}
+@media (max-width:56rem){.layout{grid-template-columns:1fr;gap:0}.side{position:static;max-height:none;order:2;border-top:1px solid var(--rule)}}
+`;
+const goals = (texts: string[]) => `<ul class="goals">${texts.map((t) => `<li>${icon("check-circle")}<span>${esc(t)}</span></li>`).join("")}</ul>`;
+const row = (href: string | undefined, kind: Item["kind"], title: string, detail: string) => {
+  const inner = `${icon(ICON[kind])}<span><span class="t">${esc(title)}</span><span class="k">${esc(detail)}</span></span>`;
+  return `<li>${href ? `<a href="${esc(href)}">${inner}</a>` : `<span class="off">${inner}</span>`}</li>`;
+};
+const minutesText = (minutes: number) => (minutes >= 60 ? `${Math.round(minutes / 6) / 10} h` : `${Math.round(minutes)} min`);
+// "48 min of videos · 9 min of reading · 75 min of practice · 6 quizzes", from a module's items.
+const timeByKind = (placed: Placed[], lengths: Length[]) => {
+  const sum = (kind: Item["kind"]) => placed.reduce((n, p, i) => n + (p.item.kind === kind ? lengths[i].minutes ?? 0 : 0), 0);
+  const quizzes = placed.filter((p) => p.item.kind === "quiz").length;
+  return [["video", "of videos"], ["reading", "of reading"], ["practice", "of practice"]]
+    .filter(([k]) => sum(k as Item["kind"]) > 0).map(([k, w]) => `${minutesText(sum(k as Item["kind"]))} ${w}`)
+    .concat(quizzes ? [`${quizzes} quiz${quizzes === 1 ? "" : "zes"}`] : []);
+};
+const moduleMinutes = (lengths: Length[]) => lengths.reduce((n, l) => n + (l.minutes ?? 0), 0);
+
+// The module page: the course's modules in the sidebar, the lessons as cards of item rows.
+export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[], built: boolean[] = course.modules.map((x) => x === m)) => {
   const placed = moduleItems(m);
-  const li = ({ item, dir }: Placed) => `<li><a href="${esc(`${dir}/${PAGE[item.kind]}`)}">${esc(item.title)}</a> <span class="kind">${item.kind === "quiz" ? "Check" : KIND[item.kind]}${teaches(item) && item.role === "epitome" ? ", the overview" : ""} · ${esc(lengths[placed.findIndex((p) => p.dir === dir)])}</span></li>`;
+  const at = course.modules.indexOf(m);
+  const detail = (p: Placed) => `${kindLabel(p.item)}${teaches(p.item) && p.item.role === "epitome" ? ", the overview" : ""} · ${lengths[placed.indexOf(p)].text}`;
+  const rows = (ps: Placed[]) => `<ol class="rows">${ps.map((p) => row(`${p.dir}/${PAGE[p.item.kind]}`, p.item.kind, p.item.title, detail(p))).join("\n")}</ol>`;
   const quiz = placed.at(-1)!;
+  const many = course.modules.length > 1;
   return page({
     title: `${m.title} · ${course.title}`,
-    css: `.meta{color:var(--textDim)} ol.items{padding-left:1.4rem} ol.items li{margin:.6rem 0} .kind{color:var(--textDim);font-size:.9rem}`,
-    body: `<main>
-<p class="meta">${course.modules.length > 1 ? `<a href="../index.html">${esc(course.title)}</a>` : esc(course.title)} · Module ${course.modules.indexOf(m) + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
+    css: LAYOUT_CSS,
+    body: `<div class="layout">
+<nav class="side" aria-label="Course">
+${many ? `<p><a href="../index.html">${esc(course.title)}</a></p>` : `<p>${esc(course.title)}</p>`}
+<h2>Modules</h2>
+<ol>${course.modules.map((x, i) => `<li>${x === m ? `<a href="index.html" aria-current="page">` : built[i] ? `<a href="${esc(`../${moduleFolder(course, x)}/index.html`)}">` : `<span class="off">`}${i + 1}. ${esc(x.title)}${x === m || built[i] ? "</a>" : "</span>"}</li>`).join("\n")}</ol>
+</nav>
+<main>
+${many ? `<p class="crumbs"><a href="../index.html">${esc(course.title)}</a> › Module ${at + 1}</p>` : ""}
+<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
-<p><strong>After this module, you can:</strong></p>
-<ul>${m.objectives.map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
-${m.lessons.map((l, k) => `<h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
-<ol class="items">${placed.filter((p) => p.lesson === l).map(li).join("\n")}</ol>`).join("\n")}
-<h2>Module quiz</h2>
-<p><a href="${esc(`${quiz.dir}/quiz.html`)}">${esc(quiz.item.title)}</a> <span class="kind">${esc(lengths.at(-1)!)}</span></p>
+<p class="stats">${timeByKind(placed, lengths).map(esc).join('<span aria-hidden="true">·</span>')}</p>
+<h2>What you'll learn</h2>
+${goals(m.objectives.map((o) => o.text))}
 <p class="meta">${m.placement === "review" ? "Your pre-quiz showed you know this already, so there's no overview: each lesson, then the quiz." : "Take them in this order: the overview first, then each lesson with its check, then the module quiz."}</p>
-</main>`,
+${m.lessons.map((l, k) => `<section class="card"><h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
+${rows(placed.filter((p) => p.lesson === l))}</section>`).join("\n")}
+<section class="card"><h2>Module quiz</h2>
+${rows([quiz])}</section>
+</main>
+</div>`,
   });
 };
 
-// The course page: modules in order, each linked once built, then the final quiz.
-export const courseHtml = (course: Course, built: boolean[], finalBuilt: boolean) => page({
-  title: course.title,
-  css: `.meta{color:var(--textDim)} ol.items{padding-left:1.4rem} ol.items li{margin:.6rem 0} .kind{color:var(--textDim);font-size:.9rem}`,
-  body: `<main>
+// The course page: a header with the outcomes, then a card per module, then the final check.
+export type ModuleInfo = { minutes: number; counts: string[] } | undefined;
+export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: boolean) => {
+  const known = built.filter(Boolean) as { minutes: number }[];
+  const hours = built.every(Boolean) ? known.reduce((n, b) => n + b.minutes, 0) / 60 : course.modules.reduce((n, m, i) => n + (built[i] ? built[i]!.minutes / 60 : m.hours ?? 0), 0);
+  const videos = course.modules.reduce((n, m) => n + (isPlanned(m) ? moduleItems(m).filter((p) => p.item.kind === "video").length : 0), 0);
+  return page({
+    title: course.title,
+    css: `${LAYOUT_CSS}.layout{grid-template-columns:minmax(0,1fr)} .layout main{max-width:52rem;margin:0 auto}
+.mod{padding:1rem 1.2rem} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
+    body: `<div class="layout"><main>
+<p class="kicker">Course</p>
 <h1>${esc(course.title)}</h1>
-<p><strong>After this course, you can:</strong></p>
-<ul>${course.outcomes.map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
-<h2>Modules</h2>
-<ol class="items">${course.modules.map((m, i) => `<li>${built[i] ? `<a href="${esc(`${moduleFolder(course, m)}/index.html`)}">${esc(m.title)}</a>` : esc(m.title)} <span class="kind">${m.placement === "review" ? "Review" : "Teach"}${built[i] ? "" : " · not built yet"}</span></li>`).join("\n")}
-<li>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}">Final check</a>` : "Final check"} <span class="kind">Quiz on every module${finalBuilt ? "" : " · after the last module"}</span></li></ol>
-</main>`,
-});
+<p class="stats"><span>${course.modules.length} modules</span>${hours ? `<span>About ${Math.round(hours * 2) / 2} hours</span>` : ""}${videos ? `<span>${videos} videos</span>` : ""}</p>
+<h2>What you'll learn</h2>
+${goals(course.outcomes.map((o) => o.text))}
+<h2>There are ${course.modules.length} modules in this course</h2>
+${course.modules.map((m, i) => `<section class="card mod">
+<p class="kicker">Module ${i + 1}${m.placement === "review" ? " · Review" : ""}</p>
+<h3>${built[i] ? `<a href="${esc(`${moduleFolder(course, m)}/index.html`)}">${esc(m.title)}</a>` : esc(m.title)}</h3>
+<p class="meta">${built[i] ? [minutesText(built[i]!.minutes), ...built[i]!.counts].map(esc).join(" · ") : `Not built yet${m.hours ? ` · about ${m.hours} h` : ""}`}</p>
+</section>`).join("\n")}
+<section class="card mod">
+<p class="kicker">Final</p>
+<h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}">Final check</a>` : "Final check"}</h3>
+<p class="meta">Quiz on every module${finalBuilt ? "" : " · after the last module"}</p>
+</section>
+</main></div>`,
+  });
+};
+
+// A video's page: the module's items in the sidebar; the player with inline captions, previous and next, the
+// transcript and the sources. Paths are relative to the video's folder.
+const vtt = (sb: Storyboard) => {
+  const t = (x: number) => new Date(Math.round(x * 1000)).toISOString().slice(11, 23);
+  return `WEBVTT\n\n${captionCues(sb).map((c) => `${t(c.startSeconds)} --> ${t(c.endSeconds)}\n${c.text}`).join("\n\n")}\n`;
+};
+export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], at: number, sb: Storyboard) => {
+  const placed = moduleItems(m);
+  const here = placed[at];
+  const up = posix.relative(here.dir, "."); // to the module folder
+  const href = (p: Placed) => `${up}/${p.dir}/${PAGE[p.item.kind]}`;
+  const k = m.lessons.indexOf(here.lesson!);
+  const nav = (p: Placed | undefined, word: string) => (p ? `<a class="step" href="${esc(href(p))}">${word}: ${esc(p.item.title)}</a>` : "<span></span>");
+  const side = [...m.lessons.map((l, i) => ({ title: `Lesson ${i + 1}: ${l.title}`, ps: placed.filter((p) => p.lesson === l) })), { title: "Module quiz", ps: [placed.at(-1)!] }]
+    .map((g) => `<h2>${esc(g.title)}</h2>\n<ol>${g.ps.map((p) => `<li><a href="${esc(href(p))}"${p === here ? ' aria-current="page"' : ""}>${icon(ICON[p.item.kind])}<span>${esc(p.item.title)}</span></a></li>`).join("")}</ol>`).join("\n");
+  const captions = Buffer.from(vtt(sb)).toString("base64");
+  return page({
+    title: `${here.item.title} · ${m.title}`,
+    media: true,
+    css: `${LAYOUT_CSS}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block;margin:0 0 1rem}
+.steps{display:flex;justify-content:space-between;gap:1rem;margin:0 0 2rem;font-size:.95rem}
+.steps .step{max-width:48%}
+details{border:1px solid var(--rule);border-radius:12px;padding:.8rem 1.2rem;margin:0 0 1.2rem;background:var(--surface)}
+summary{cursor:pointer;font-weight:600}
+.sources li{margin:.3rem 0}`,
+    body: `<div class="layout">
+<nav class="side" aria-label="Module">
+<p><a href="${esc(`${up}/index.html`)}">Module ${course.modules.indexOf(m) + 1}: ${esc(m.title)}</a></p>
+${side}
+</nav>
+<main>
+<p class="crumbs">${course.modules.length > 1 ? `<a href="${esc(`${up}/../index.html`)}">${esc(course.title)}</a> › ` : ""}<a href="${esc(`${up}/index.html`)}">Module ${course.modules.indexOf(m) + 1}</a> › Lesson ${k + 1}</p>
+<h1>${esc(here.item.title)}</h1>
+<p class="stats"><span>Video · ${esc(lengths[at].text)}</span>${teaches(here.item) && here.item.role === "epitome" ? "<span>The overview</span>" : ""}</p>
+<video controls preload="metadata" src="video.mp4"><track kind="captions" srclang="en" label="English" default src="data:text/vtt;base64,${captions}"></video>
+<p class="steps">${nav(placed[at - 1], "Previous")}${nav(placed[at + 1], "Next")}</p>
+<details><summary>Transcript</summary>
+${sb.video.scenes.map((s) => `<p>${esc(s.beats.map((b) => b.narration).join(" "))}</p>`).join("\n")}
+</details>
+<h2>Sources</h2>
+<ul class="sources">${sb.lesson.sources.map((x) => `<li><a href="${esc(x.url)}" rel="noreferrer">${esc(x.title)}</a></li>`).join("")}</ul>
+</main>
+</div>`,
+  });
+};
+
+const moduleInfo = (root: string, course: Course, m: Module): ModuleInfo => {
+  const dir = join(root, moduleFolder(course, m));
+  if (!isPlanned(m) || !existsSync(join(dir, "index.html"))) return undefined;
+  const placed = moduleItems(m);
+  const lengths = placed.map((p) => length(join(dir, p.dir), p.item.kind));
+  return { minutes: moduleMinutes(lengths), counts: timeByKind(placed, lengths).filter((t) => t.endsWith("quizzes") || t.endsWith("quiz")) };
+};
 
 const writeCoursePage = (root: string, course: Course) => {
   if (course.modules.length < 2) return;
-  const built = course.modules.map((m) => existsSync(join(root, moduleFolder(course, m), "index.html")));
+  const built = course.modules.map((m) => moduleInfo(root, course, m));
   writeFileSync(join(root, "index.html"), courseHtml(course, built, existsSync(join(root, finalFolder(course), "quiz.html"))));
   console.log(`Wrote ${join(root, "index.html")}`);
 };
@@ -253,10 +395,18 @@ if (import.meta.main) {
     else {
       const dir = join(root, moduleFolder(course, m!));
       const placed = moduleItems(m!);
-      const missing = placed.map(({ item, dir: sub }) => join(dir, sub, PAGE[item.kind])).filter((f) => !existsSync(f));
+      const missing = placed.map(({ item, dir: sub }) => join(dir, sub, BUILT[item.kind])).filter((f) => !existsSync(f));
       if (missing.length) fail([`Not built yet:\n${missing.join("\n")}`]);
       fail(checkLookBack(course, m!, Quiz.parse(JSON.parse(readFileSync(join(dir, placed.at(-1)!.dir, "quiz.json"), "utf8")))));
-      writeFileSync(join(dir, "index.html"), indexHtml(course, m!, placed.map(({ item, dir: sub }) => length(join(dir, sub), item.kind))));
+      const lengths = placed.map(({ item, dir: sub }) => length(join(dir, sub), item.kind));
+      placed.forEach(({ item, dir: sub }, i) => {
+        if (item.kind !== "video") return;
+        const sb = Storyboard.parse(JSON.parse(readFileSync(join(dir, sub, FILE.video), "utf8")));
+        writeFileSync(join(dir, sub, PAGE.video), videoHtml(course, m!, lengths, i, sb));
+      });
+      console.log(`Wrote ${placed.filter((p) => p.item.kind === "video").length} video pages`);
+      const built = course.modules.map((x) => x === m || existsSync(join(root, moduleFolder(course, x), "index.html")));
+      writeFileSync(join(dir, "index.html"), indexHtml(course, m!, lengths, built));
       console.log(`Wrote ${join(dir, "index.html")}`);
       writeCoursePage(root, course);
     }

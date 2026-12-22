@@ -53,11 +53,12 @@ export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&a
 const hash = (s: string) => `'sha256-${createHash("sha256").update(s).digest("base64")}'`;
 
 // A whole page. `body` is trusted markup built by the caller with escapeHtml; `script` (optional) runs as a module.
-// `dataImages` allows `data:` images (reading figures) and nothing else.
-export const page = ({ title, css, body, script, dataImages = false }: { title: string; css: string; body: string; script?: string; dataImages?: boolean }) => {
+// `dataImages` allows `data:` images (reading figures) and nothing else; `media` allows the page's own video and inline
+// `data:` captions (the video page).
+export const page = ({ title, css, body, script, dataImages = false, media = false }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean }) => {
   const style = BASE_CSS + css;
   const csp = [
-    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", script ? `script-src ${hash(script)}` : "", dataImages ? "img-src data:" : "",
+    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", script ? `script-src ${hash(script)}` : "", dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
     "base-uri 'none'", "form-action 'none'",
   ].filter(Boolean).join("; ");
   return `<!doctype html>
