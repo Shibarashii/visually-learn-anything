@@ -15,7 +15,8 @@ import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import { icons as ph } from "@iconify-json/ph";
 import { captionCues } from "./captions.ts";
-import { escapeHtml as esc, page, readJson } from "./page.ts";
+import { escapeHtml as esc, page, readJson, withHeader } from "./page.ts";
+import type { Crumb } from "./page.ts";
 import { check } from "./validate-course.ts";
 import { check as checkPractice } from "./validate-practice.ts";
 import { check as checkQuiz } from "./validate-quiz.ts";
@@ -154,7 +155,6 @@ const ICON = { video: "play-circle", reading: "book-open-text", practice: "code"
 const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons[name].body}</svg>`;
 const kindLabel = (item: Item) => (item.kind === "quiz" ? "Quiz" : KIND[item.kind]);
 const LAYOUT_CSS = `
-.brand{max-width:76rem}
 .layout{max-width:76rem;margin:0 auto;padding:0 1rem;display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;align-items:start}
 .layout main{max-width:48rem;margin:0;padding-left:0;padding-right:0}
 .side{position:sticky;top:0;max-height:100vh;overflow:auto;padding:1.5rem 0 2rem;font-size:.92rem;line-height:1.45}
@@ -165,8 +165,6 @@ const LAYOUT_CSS = `
 .side li [aria-current]{background:var(--selected);font-weight:600}
 .side li span.off{color:var(--textDim)}
 .side .ic{width:18px;height:18px;flex:none;margin-top:.1rem;color:var(--textDim)}
-.crumbs{font-size:.9rem;color:var(--textDim);margin:0 0 .8rem}
-.crumbs a{color:var(--textDim)}
 .kicker{font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:0 0 .3rem}
 .meta{color:var(--textDim)}
 .stats{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;color:var(--textDim);font-size:.95rem;margin:.6rem 0 1.6rem}
@@ -200,6 +198,18 @@ const timeByKind = (placed: Placed[], lengths: Length[]) => {
 };
 const moduleMinutes = (lengths: Length[]) => lengths.reduce((n, l) => n + (l.minutes ?? 0), 0);
 
+// The bar's trail (course › module › item), with links relative to a folder `depth` levels under the module's.
+// A one-module course has no course page, so its trail starts at the module.
+export const trail = (course: Course, m: Module, depth: number, item?: { href: string; title: string }): Crumb[] => {
+  const up = (n: number) => "../".repeat(n);
+  return [
+    ...(course.modules.length > 1 ? [{ href: `${up(depth + 1)}index.html`, label: course.title }] : []),
+    { href: `${up(depth)}index.html`, label: `Module ${course.modules.indexOf(m) + 1}: ${m.title}` },
+    ...(item ? [{ href: item.href, label: item.title }] : []),
+  ];
+};
+const depthOf = (dir: string) => dir.split("/").length;
+
 // The module page: the course's modules in the sidebar, the lessons as cards of item rows.
 export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[], built: boolean[] = course.modules.map((x) => x === m)) => {
   const placed = moduleItems(m);
@@ -207,18 +217,16 @@ export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[], b
   const detail = (p: Placed) => `${kindLabel(p.item)}${teaches(p.item) && p.item.role === "epitome" ? ", the overview" : ""} · ${lengths[placed.indexOf(p)].text}`;
   const rows = (ps: Placed[]) => `<ol class="rows">${ps.map((p) => row(`${p.dir}/${PAGE[p.item.kind]}`, p.item.kind, p.item.title, detail(p))).join("\n")}</ol>`;
   const quiz = placed.at(-1)!;
-  const many = course.modules.length > 1;
   return page({
     title: `${m.title} · ${course.title}`,
     css: LAYOUT_CSS,
+    trail: trail(course, m, 0),
     body: `<div class="layout">
 <nav class="side" aria-label="Course">
-${many ? `<p><a href="../index.html">${esc(course.title)}</a></p>` : `<p>${esc(course.title)}</p>`}
 <h2>Modules</h2>
 <ol>${course.modules.map((x, i) => `<li>${x === m ? `<a href="index.html" aria-current="page">` : built[i] ? `<a href="${esc(`../${moduleFolder(course, x)}/index.html`)}">` : `<span class="off">`}${i + 1}. ${esc(x.title)}${x === m || built[i] ? "</a>" : "</span>"}</li>`).join("\n")}</ol>
 </nav>
 <main>
-${many ? `<p class="crumbs"><a href="../index.html">${esc(course.title)}</a> › Module ${at + 1}</p>` : ""}
 <p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
 <p class="stats">${timeByKind(placed, lengths).map(esc).join('<span aria-hidden="true">·</span>')}</p>
@@ -242,6 +250,7 @@ export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: bool
   const videos = course.modules.reduce((n, m) => n + (isPlanned(m) ? moduleItems(m).filter((p) => p.item.kind === "video").length : 0), 0);
   return page({
     title: course.title,
+    trail: [{ href: "index.html", label: course.title }],
     css: `${LAYOUT_CSS}.layout{grid-template-columns:minmax(0,1fr)} .layout main{max-width:52rem;margin:0 auto}
 .mod{padding:1rem 1.2rem} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
     body: `<div class="layout"><main>
@@ -284,6 +293,7 @@ export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], a
   return page({
     title: `${here.item.title} · ${m.title}`,
     media: true,
+    trail: trail(course, m, depthOf(here.dir), { href: "video.html", title: here.item.title }),
     css: `${LAYOUT_CSS}
 video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block;margin:0 0 1rem}
 .steps{display:flex;justify-content:space-between;gap:1rem;margin:0 0 2rem;font-size:.95rem}
@@ -293,13 +303,11 @@ summary{cursor:pointer;font-weight:600}
 .sources li{margin:.3rem 0}`,
     body: `<div class="layout">
 <nav class="side" aria-label="Module">
-<p><a href="${esc(`${up}/index.html`)}">Module ${course.modules.indexOf(m) + 1}: ${esc(m.title)}</a></p>
 ${side}
 </nav>
 <main>
-<p class="crumbs">${course.modules.length > 1 ? `<a href="${esc(`${up}/../index.html`)}">${esc(course.title)}</a> › ` : ""}<a href="${esc(`${up}/index.html`)}">Module ${course.modules.indexOf(m) + 1}</a> › Lesson ${k + 1}</p>
 <h1>${esc(here.item.title)}</h1>
-<p class="stats"><span>Video · ${esc(lengths[at].text)}</span>${teaches(here.item) && here.item.role === "epitome" ? "<span>The overview</span>" : ""}</p>
+<p class="stats"><span>Lesson ${k + 1}</span><span>Video · ${esc(lengths[at].text)}</span>${teaches(here.item) && here.item.role === "epitome" ? "<span>The overview</span>" : ""}</p>
 <video controls preload="metadata" src="video.mp4"><track kind="captions" srclang="en" label="English" default src="data:text/vtt;base64,${captions}"></video>
 <p class="steps">${nav(placed[at - 1], "Previous")}${nav(placed[at + 1], "Next")}</p>
 <details><summary>Transcript</summary>
@@ -377,7 +385,10 @@ if (import.meta.main) {
     if (command === "init") write(rel, file);
     else {
       if (!existsSync(join(root, finalFolder(course), "quiz.html"))) fail([`Not built yet:\n${join(root, finalFolder(course), "quiz.html")}`]);
-      fail(checkFinal(course, Quiz.parse(JSON.parse(readFileSync(join(root, rel), "utf8")))));
+      const quiz = Quiz.parse(JSON.parse(readFileSync(join(root, rel), "utf8")));
+      fail(checkFinal(course, quiz));
+      const file = join(root, finalFolder(course), "quiz.html");
+      writeFileSync(file, withHeader(readFileSync(file, "utf8"), [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }]));
       writeCoursePage(root, course);
     }
   } else {
@@ -405,6 +416,10 @@ if (import.meta.main) {
         writeFileSync(join(dir, sub, PAGE.video), videoHtml(course, m!, lengths, i, sb));
       });
       console.log(`Wrote ${placed.filter((p) => p.item.kind === "video").length} video pages`);
+      for (const { item, dir: sub } of placed.filter((p) => p.item.kind !== "video")) {
+        const file = join(dir, sub, PAGE[item.kind]);
+        writeFileSync(file, withHeader(readFileSync(file, "utf8"), trail(course, m!, depthOf(sub), { href: PAGE[item.kind], title: item.title })));
+      }
       const built = course.modules.map((x) => x === m || existsSync(join(root, moduleFolder(course, x), "index.html")));
       writeFileSync(join(dir, "index.html"), indexHtml(course, m!, lengths, built));
       console.log(`Wrote ${join(dir, "index.html")}`);
