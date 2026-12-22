@@ -13,7 +13,7 @@ import { Quiz } from "../renderer/src/quiz.ts";
 import { figuresOf, type Reading } from "../renderer/src/reading.ts";
 import { courseHtml, indexHtml, moduleFrame, moduleItems, videoHtml } from "../scripts/module.ts";
 import { createHash } from "node:crypto";
-import { page, PROGRESS_SCRIPT } from "../scripts/page.ts";
+import { page, PROGRESS_SCRIPT, SIDE_SCRIPT } from "../scripts/page.ts";
 import { practiceHtml } from "../scripts/practice.ts";
 import { quizHtml } from "../scripts/quiz.ts";
 import { figureKey, readingHtml, renderFigures } from "../scripts/reading.ts";
@@ -294,4 +294,41 @@ test("the progress script shows each done item's check and fills each bar", () =
   listeners.DOMContentLoaded();
   assert.deepEqual([ticks.k1.hidden, ticks.k2.hidden], [false, true], "only the done item's check shows");
   assert.deepEqual([bar.hidden, progress.value, progress.max, text.textContent], [false, 1, 2, "1 of 2 items done"]);
+});
+
+// T49: collapsible lessons, and a sidebar that keeps its place between pages.
+test("sidebar lessons are open <details> with the title as summary; the sidebar script follows the sidebar", () => {
+  const c = course();
+  const m = c.modules[0];
+  const video = videoHtml(c, m, lengths, 2, sb());
+  const nav = video.match(/<nav class="side"[^]*?<\/nav>/)![0];
+  assert.doesNotMatch(nav, /<h2>/, "no headings inside summary (screen readers drop them)");
+  assert.deepEqual([...nav.matchAll(/<details open><summary>(?:<svg[^]*?<\/svg>)?<span>([^<]+)<\/span><\/summary>\n<ol>/g)].map((x) => x[1]), ["Lesson 1: The whole trip", "Lesson 2: Finding the server", "Module quiz"]);
+  assert.ok(video.includes(`</nav>\n<script>${SIDE_SCRIPT}</script>`), "runs right after the sidebar, before the first paint");
+  assert.ok(video.includes(`'sha256-${createHash("sha256").update(SIDE_SCRIPT).digest("base64")}'`), "allowed by the CSP");
+  const bare = page({ title: "t", css: "", body: "<p>x</p>" });
+  assert.ok(!bare.includes(SIDE_SCRIPT) && !bare.includes(createHash("sha256").update(SIDE_SCRIPT).digest("base64")), "no sidebar, no script");
+});
+
+test("the sidebar script restores scroll and collapsed lessons, opens the current lesson, brings the current item into view, and saves on leaving", () => {
+  const run = (saved: unknown, linkTop: number) => {
+    const store = new Map<string, string>(saved ? [["vla-side:http://x/m/index.html", JSON.stringify(saved)]] : []);
+    const details = [0, 1, 2].map(() => ({ open: true }));
+    const link = { closest: () => details[2], getBoundingClientRect: () => ({ top: linkTop, bottom: linkTop + 30 }) };
+    const nav: any = { scrollTop: 0, querySelector: (s: string) => (s === ".side-top a" ? { href: "http://x/m/index.html" } : s === "[aria-current=page]" ? link : null), querySelectorAll: () => details, getBoundingClientRect: () => ({ top: 0, bottom: 500, height: 500 }) };
+    const listeners: Record<string, () => void> = {};
+    const sessionStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) };
+    new Function("document", "sessionStorage", "addEventListener", SIDE_SCRIPT)({ currentScript: { previousElementSibling: nav } }, sessionStorage, (e: string, f: () => void) => (listeners[e] = f));
+    return { nav, details, store, listeners };
+  };
+  const a = run({ top: 300, closed: [0, 2] }, 100);
+  assert.deepEqual(a.details.map((d) => d.open), [false, true, true], "the learner's closed lessons stay closed, but the current item's lesson opens");
+  assert.equal(a.nav.scrollTop, 300, "the scroll position comes back");
+  a.details[1].open = false;
+  a.nav.scrollTop = 120;
+  a.listeners.pagehide();
+  assert.deepEqual(JSON.parse(a.store.get("vla-side:http://x/m/index.html")!), { top: 120, closed: [0, 1] }, "saved on leaving the page, with the lessons still closed");
+  const b = run({ top: 300, closed: [] }, 640);
+  assert.ok(b.nav.scrollTop > 300 && b.nav.scrollTop < 300 + 640, "an out-of-view current item is scrolled into view");
+  assert.equal(run(null, 100).nav.scrollTop, 0, "nothing saved: the sidebar starts at the top");
 });
