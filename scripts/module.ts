@@ -14,6 +14,7 @@ import { Quiz } from "../renderer/src/quiz.ts";
 import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import { captionCues } from "./captions.ts";
+import { quizHtml } from "./quiz.ts";
 import { escapeHtml as esc, icon, page, readJson, withHeader, type Frame } from "./page.ts";
 import type { Crumb } from "./page.ts";
 import { check } from "./validate-course.ts";
@@ -373,7 +374,7 @@ if (import.meta.main) {
       const quiz = Quiz.parse(JSON.parse(readFileSync(join(root, rel), "utf8")));
       fail(checkFinal(course, quiz));
       const file = join(root, finalFolder(course), "quiz.html");
-      writeFileSync(file, withHeader(readFileSync(file, "utf8"), [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }]));
+      writeFileSync(file, quizHtml(quiz, { trail: [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }] }));
       writeCoursePage(root, course);
     }
   } else {
@@ -401,9 +402,11 @@ if (import.meta.main) {
         writeFileSync(join(dir, sub, PAGE.video), videoHtml(course, m!, lengths, i, sb));
       });
       console.log(`Wrote ${placed.filter((p) => p.item.kind === "video").length} video pages`);
-      for (const { item, dir: sub } of placed.filter((p) => p.item.kind !== "video")) {
-        const file = join(dir, sub, PAGE[item.kind]);
-        writeFileSync(file, withHeader(readFileSync(file, "utf8"), trail(course, m!, depthOf(sub), { href: PAGE[item.kind], title: item.title })));
+      // Quizzes are rebuilt from their JSON inside the module's frame (specs/pages.md).
+      for (const p of placed.filter((p) => p.item.kind !== "video")) {
+        const file = join(dir, p.dir, PAGE[p.item.kind]);
+        if (p.item.kind === "quiz") writeFileSync(file, quizHtml(Quiz.parse(JSON.parse(readFileSync(join(dir, p.dir, FILE.quiz), "utf8"))), moduleFrame(course, m!, p.dir, p)));
+        else writeFileSync(file, withHeader(readFileSync(file, "utf8"), trail(course, m!, depthOf(p.dir), { href: PAGE[p.item.kind], title: p.item.title }))); // until T47-3, T47-4
       }
       writeFileSync(join(dir, "index.html"), indexHtml(course, m!, lengths));
       console.log(`Wrote ${join(dir, "index.html")}`);

@@ -797,9 +797,9 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: M · Depends on: T46
   - Steps, in order (plan approved 2026-12-22):
     - [x] T47-1: frame in `page.ts` (bar, skip link, module sidebar, `<main>`, CSS layers); module and video pages on it.
-    - [ ] T47-2: quiz in the frame (`main button`); `index` rebuilds quizzes; `withHeader` deleted.
+    - [x] T47-2: quiz in the frame (`main button`); `index` rebuilds quizzes, the final one with the bar alone. `withHeader` stays for readings and practices until T47-4 deletes it.
     - [ ] T47-3: practice in the frame; `index` rebuilds it.
-    - [ ] T47-4: reading in the frame; `renderFigures` `cachedOnly`; `index` rebuilds it.
+    - [ ] T47-4: reading in the frame; `renderFigures` `cachedOnly`; `index` rebuilds it; `withHeader` deleted.
     - [ ] T47-5: `module.ts index <course.json> all`.
     - [ ] T47-6: try it on `ai-engineering-depth` in the browser (checkpoint A, user review).
 - [ ] **T48: Progress, like Coursera** (user's request, 2026-12-22)

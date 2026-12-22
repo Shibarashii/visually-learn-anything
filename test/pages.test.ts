@@ -10,7 +10,7 @@ import { Storyboard } from "../renderer/src/storyboard.ts";
 import { Practice } from "../renderer/src/practice.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { figuresOf, type Reading } from "../renderer/src/reading.ts";
-import { courseHtml, indexHtml, videoHtml } from "../scripts/module.ts";
+import { courseHtml, indexHtml, moduleFrame, moduleItems, videoHtml } from "../scripts/module.ts";
 import { page } from "../scripts/page.ts";
 import { practiceHtml } from "../scripts/practice.ts";
 import { quizHtml } from "../scripts/quiz.ts";
@@ -117,4 +117,22 @@ test("page CSS sits in @layer page, below the unlayered chrome, which owns the t
   const theme = outside.match(/\.theme\{([^}]*)\}/)?.[1];
   assert.ok(theme, "the toggle's rule is unlayered");
   for (const prop of ["box-sizing", "width:44px", "height:44px", "margin", "padding", "border:", "border-radius:50%", "background", "font", "min-height", "filter"]) assert.ok(theme.includes(prop), `.theme sets ${prop}`);
+});
+
+test("a lesson check inside a module has the module's bar and sidebar, itself marked", () => {
+  const c = course();
+  const m = c.modules[0];
+  const check = moduleItems(m)[1];
+  const quiz = quizHtml(Quiz.parse(JSON.parse(readFileSync("examples/rag/quiz.json", "utf8"))), moduleFrame(c, m, check.dir, check));
+  assert.equal(side(quiz, check.dir), side(indexHtml(c, m, lengths), "."));
+  assert.equal(current(quiz), "quiz.html");
+  assert.match(quiz, /<nav class="crumbs"[^]*Check: the trip<\/a>/, "the trail ends at the check");
+});
+
+test("the quiz's button rules reach only its own buttons in <main>, never the theme toggle", () => {
+  const { inside } = layers(quizHtml(Quiz.parse(JSON.parse(readFileSync("examples/rag/quiz.json", "utf8")))));
+  const selectors = [...inside.page.replace(/@media[^{]*\{/g, "").matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(",").map((x) => x.trim()));
+  const buttons = selectors.filter((x) => /(^|[\s>+~])button\b/.test(x));
+  assert.ok(buttons.length, "the quiz styles its buttons");
+  for (const x of buttons) assert.match(x, /^main button\b/, `"${x}" is scoped to <main>`);
 });

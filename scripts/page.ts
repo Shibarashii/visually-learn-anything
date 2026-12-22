@@ -35,7 +35,7 @@ export const siteHeader = (trail: Crumb[] = []) => `<header class="site"><div cl
 ${trail.length ? `<a class="logo" href="${escapeHtml(trail[0].href)}">${LOCKUP}</a>` : `<span class="logo">${LOCKUP}</span>`}
 ${trail.length ? `<nav class="crumbs" aria-label="Breadcrumbs"><ol>${trail.map((c, i) => `<li><a href="${escapeHtml(c.href)}"${i === trail.length - 1 ? ' aria-current="page"' : ""}>${escapeHtml(c.label)}</a></li>`).join("")}</ol></nav>\n` : ""}${TOGGLE}
 </div></header>`;
-// Swaps a built page's bar for a new one (until T47-2 rebuilds item pages inside the frame instead).
+// Swaps a built page's bar for a new one: readings and practices only, until T47-3 and T47-4 rebuild them in the frame.
 export const withHeader = (html: string, trail: Crumb[]) => html.replace(/<header class="site">[^]*?<\/header>/, siteHeader(trail));
 
 // A Phosphor icon, decorative (the text beside it names the thing).
