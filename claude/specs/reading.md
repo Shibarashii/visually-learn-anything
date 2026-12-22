@@ -120,7 +120,7 @@ Written by `scripts/reading.ts <reading.json> [out.html]` (default: `reading.htm
   - the same escaping: all text goes in as text, and only the two inline marks become `<code>` and `<strong>`;
   - the quiz's shell moves into one shared module rather than being copied.
 - **Figures:** `reading.ts` renders each scene's last frame (or drawn figure) as a PNG with Remotion's still render (as `stills.ts` already does), then embeds it as a `data:` URI. The CSP adds `img-src data:` and nothing else. This is the costly step, a few seconds per figure, so renders are cached by storyboard and scene.
-- **Checks and self-explanation answers** use `<details>`/`<summary>` ("Show answer"), so they work with the keyboard and screen readers and need no script. The page needs **no JavaScript at all**.
+- **Checks and self-explanation answers** use `<details>`/`<summary>` ("Show answer"), so they work with the keyboard and screen readers and need no script. The page needs **no JavaScript** apart from the shared light/dark toggle (curriculum "Pages"), and works fully without it.
 - **Structure:**
   - `h1` title, then `h2` per section, one main landmark.
   - Figures are `<figure>` with `<figcaption>` and `alt`.
@@ -142,7 +142,7 @@ Decided 2026-12-03 with the user. It lives in `scripts/page.ts` (every page) and
 
 - **Validator (`node --test`):** one failing fixture per check listed above, plus a valid fixture. A test that the committed example validates.
 - **Page:**
-  - no `<script>` at all;
+  - no `<script>` but the shared theme toggle's;
   - no outside requests (`src`/`href` only `data:` images and the source links);
   - escaping of `<` in text;
   - `**`/`` ` `` turn into only `<strong>`/`<code>`;

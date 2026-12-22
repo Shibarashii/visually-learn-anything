@@ -1,3 +1,4 @@
+import { THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -71,7 +72,10 @@ test("the module page: lessons as cards of item rows, then the module quiz, with
   assert.match(html, /Quiz · 4 questions/);
   assert.match(html, /6 min of videos.*4 min of reading.*2 quizzes/s);
   assert.match(html, /aria-current="page"/, "the sidebar marks this module");
-  assert.doesNotMatch(html, /<script/);
+  assert.doesNotMatch(html.replace(`<script>${THEME_SCRIPT}</script>`, ""), /<script/, "no script but the theme toggle");
+  assert.match(html, /<button id="theme"[^>]* aria-pressed="false" hidden>/, "the toggle shows only once its script runs");
+  assert.match(html, /script-src 'sha256-[^']+'/, "the CSP allows the toggle's script by hash");
+  assert.match(html, /:root\[data-theme=dark\]\{/);
 });
 
 test("a video page: the player with inline captions, previous and next, transcript and sources", () => {

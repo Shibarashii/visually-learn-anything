@@ -4,6 +4,7 @@
 // embedded as a data: URI, so the page stays one offline file.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { icons as ph } from "@iconify-json/ph";
 import { theme } from "../renderer/src/theme.ts";
 
 // Light comes from the renderer theme (Material Calm). Dark uses the brand's dark values (specs/brand-identity.md)
@@ -24,7 +25,15 @@ const HEADER = `<header class="brand"><svg viewBox="0 0 160 160" aria-hidden="tr
 <path class="owl-face" d="M80 59A30 30 0 1 0 80 89A30 30 0 1 0 80 59Z"/>
 <path class="owl-ink" fill-rule="evenodd" d="M43 76A13 13 0 1 0 69 76A13 13 0 1 0 43 76ZM91 76A13 13 0 1 0 117 76A13 13 0 1 0 91 76ZM56 71A4 4 0 1 0 64 71A4 4 0 1 0 56 71ZM104 71A4 4 0 1 0 112 71A4 4 0 1 0 104 71Z"/>
 <path class="owl-ink" d="M74 54H86L80 84Z"/>
-</svg><span><b>Visually</b> Learn Anything</span></header>`;
+</svg><span><b>Visually</b> Learn Anything</span><button id="theme" class="theme" type="button" aria-label="Dark mode" aria-pressed="false" hidden><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons["circle-half"].body}</svg></button></header>`;
+
+// The light/dark toggle: the learner's pick, kept in localStorage for every page, wins over the system setting.
+// The button stays hidden without JavaScript, where the page follows prefers-color-scheme as before.
+export const THEME_SCRIPT = `const r=document.documentElement,k="vla-theme";
+try{const t=localStorage.getItem(k);if(t)r.dataset.theme=t}catch{}
+const dark=()=>r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("theme");b.hidden=false;const sync=()=>b.setAttribute("aria-pressed",String(dark()));sync();
+b.onclick=()=>{r.dataset.theme=dark()?"light":"dark";try{localStorage.setItem(k,r.dataset.theme)}catch{}sync()}});`;
 
 const vars = (c: Record<string, string>) => Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(";");
 
@@ -32,8 +41,9 @@ const vars = (c: Record<string, string>) => Object.entries(c).map(([k, v]) => `-
 // characters a line, headings that stand out for scanning.
 const BASE_CSS = `
 @font-face{font-family:"Google Sans Flex";font-weight:100 1000;font-display:swap;src:url(data:font/woff2;base64,${FONT}) format("woff2")}
-:root{${vars(colours.light)};color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{${vars(colours.dark)}}}
+:root{${vars(colours.light)};color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${vars(colours.dark)};color-scheme:dark}}
+:root[data-theme=dark]{${vars(colours.dark)};color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--background);color:var(--text);font:18px/1.6 "Google Sans Flex",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main,.brand{max-width:38rem;margin:0 auto;padding:0 1rem}
@@ -41,6 +51,9 @@ main{padding-top:1.5rem;padding-bottom:4rem}
 .brand{display:flex;align-items:center;gap:.5rem;padding-top:1.25rem;font-size:.95rem;font-weight:500}
 .brand svg{width:28px;height:28px;flex:none}
 .brand b{font-weight:500;color:var(--accent)}
+.theme{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--text);cursor:pointer}
+.theme[hidden]{display:none}
+.theme svg{width:22px;height:22px}
 .owl-head{fill:var(--accent)} .owl-face{fill:var(--face)} .owl-ink{fill:#202124}
 h1{font-size:2rem;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0 0 .35rem}
 h2{font-size:1.4rem;line-height:1.3;font-weight:600}
@@ -58,7 +71,7 @@ const hash = (s: string) => `'sha256-${createHash("sha256").update(s).digest("ba
 export const page = ({ title, css, body, script, dataImages = false, media = false }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean }) => {
   const style = BASE_CSS + css;
   const csp = [
-    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", script ? `script-src ${hash(script)}` : "", dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
+    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
     "base-uri 'none'", "form-action 'none'",
   ].filter(Boolean).join("; ");
   return `<!doctype html>
@@ -70,6 +83,7 @@ export const page = ({ title, css, body, script, dataImages = false, media = fal
 <meta name="referrer" content="no-referrer">
 <title>${escapeHtml(title)}</title>
 <style>${style}</style>
+<script>${THEME_SCRIPT}</script>
 </head>
 <body>
 ${HEADER}
