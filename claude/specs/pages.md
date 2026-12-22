@@ -39,7 +39,7 @@ Build order: `page-frame` → `progress`. Each is its own branch, review and mer
   - **course bar:** on the course page only, in its header, over every item of every built module plus the final quiz if built. Each module card also shows its own "N of M" count.
   - Each bar is a `<progress>` element with a visible text label.
 - **Check marks:** a done item gets a check icon and the hidden text "Completed" in the sidebar and in the module page's rows.
-- **Storage:** `localStorage`, one key per done item: `vla-done:<course title>:<module id>/<item id>` (`final` for the final quiz), value `1`. Kept per browser. No syncing, export or reset.
+- **Storage:** `localStorage`, one key per done item: `vla-done:<course title>:<module id>/<item id>` (`vla-done:<course title>:final` for the final quiz), value `1`. Kept per browser. No syncing, export or reset.
 - **Without JavaScript**, or with storage blocked: the bars, check marks and "Mark as complete" buttons stay `hidden`, and the pages work as before.
 - One shared script in `page.ts` (`PROGRESS_SCRIPT`), allowed by hash under the CSP like the theme script. It reads the item keys from `data-done` attributes the frame writes, so page builders pass no logic. The quiz page and the video page each tell it "this item is done" through one small call, `document.vlaDone()`: the frame names the page's own item on `<main data-item>`, so the call takes no key. Readings and practices gain this script, a change to reading.md and practice.md ("no JavaScript but the toggle").
 

@@ -8,7 +8,7 @@ import { Course } from "../renderer/src/course.ts";
 import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalFolder, finalStart, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
+import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalFolder, finalFrame, finalStart, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
 import { page, siteHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
@@ -308,4 +308,12 @@ test("a practice item starts its file pointing back at the video that shows the 
   assert.equal(practice.file.fits.href, "../02-dns-reading/reading.html", "the last item before it that teaches its objective");
   assert.deepEqual(practice.file.objectives, [{ id: "dns", text: "Explain how DNS finds a server" }]);
   assert.match(outlineMd(c), /\| Practice \| Follow a lookup with dig \|/);
+});
+
+test("the final quiz's frame: the course and the quiz in the trail, no sidebar, and its own progress key", () => {
+  const c = threeModules();
+  const f = finalFrame(c, { title: "Final check" });
+  assert.deepEqual(f.trail, [{ href: "../index.html", label: c.title }, { href: "quiz.html", label: "Final check" }]);
+  assert.equal(f.side, undefined);
+  assert.equal(f.item, `vla-done:${c.title}:final`);
 });

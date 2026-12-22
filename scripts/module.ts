@@ -403,6 +403,12 @@ export const indexModule = (root: string, course: Course, m: PlannedModule): str
   return [];
 };
 
+// The final quiz's frame: the bar alone (it belongs to no module), and its own progress key.
+export const finalFrame = (course: Course, quiz: { title: string }): Frame => ({
+  trail: [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }],
+  item: `vla-done:${course.title}:final`,
+});
+
 // Rebuilds the final quiz's page from its quiz.json, with the bar alone (it belongs to no module).
 export const indexFinal = (root: string, course: Course): string[] => {
   const file = join(root, finalFolder(course), "quiz.html");
@@ -415,7 +421,7 @@ export const indexFinal = (root: string, course: Course): string[] => {
   const quiz = Quiz.parse(data);
   const final = checkFinal(course, quiz);
   if (final.length) return final;
-  writeFileSync(file, quizHtml(quiz, { trail: [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }] }));
+  writeFileSync(file, quizHtml(quiz, finalFrame(course, quiz)));
   console.log(`Wrote ${file}`);
   return [];
 };

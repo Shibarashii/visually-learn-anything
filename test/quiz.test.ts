@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Quiz } from "../renderer/src/quiz.ts";
 import { colours } from "../scripts/page.ts";
 import { quizHtml } from "../scripts/quiz.ts";
-import { mark, markQuestion, normalise, parseNumber, summary } from "../scripts/quiz-mark.ts";
+import { mark, markQuestion, normalise, parseNumber, passed, summary } from "../scripts/quiz-mark.ts";
 import { check } from "../scripts/validate-quiz.ts";
 
 // A small valid quiz with one question of each type. Each validator test breaks exactly one rule.
@@ -162,4 +162,14 @@ test("page colours keep 4.5:1 for text and 3:1 for lines, light and dark", () =>
     assert.ok(contrast(c.surface, c.accent) >= 4.5, `${mode}: pressed "Mark as complete" text`);
     assert.ok(contrast(c.right, c.selected) >= 3, `${mode}: a done check on the current sidebar item`);
   }
+});
+
+test("a quiz is passed at 80% or more of its questions right (progress, T48)", () => {
+  const at = (score: number, total: number) => passed({ score, total });
+  assert.equal(at(79, 100), false);
+  assert.equal(at(80, 100), true);
+  assert.equal(at(4, 5), true);
+  assert.equal(at(3, 4), false);
+  assert.equal(at(5, 5), true);
+  assert.equal(at(0, 0), false, "an empty quiz is never passed");
 });
