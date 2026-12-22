@@ -14,6 +14,7 @@ import { Quiz } from "../renderer/src/quiz.ts";
 import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import { captionCues } from "./captions.ts";
+import { practiceHtml } from "./practice.ts";
 import { quizHtml } from "./quiz.ts";
 import { escapeHtml as esc, icon, page, readJson, withHeader, type Frame } from "./page.ts";
 import type { Crumb } from "./page.ts";
@@ -402,11 +403,14 @@ if (import.meta.main) {
         writeFileSync(join(dir, sub, PAGE.video), videoHtml(course, m!, lengths, i, sb));
       });
       console.log(`Wrote ${placed.filter((p) => p.item.kind === "video").length} video pages`);
-      // Quizzes are rebuilt from their JSON inside the module's frame (specs/pages.md).
+      // Quizzes and practices are rebuilt from their JSON inside the module's frame (specs/pages.md).
       for (const p of placed.filter((p) => p.item.kind !== "video")) {
         const file = join(dir, p.dir, PAGE[p.item.kind]);
-        if (p.item.kind === "quiz") writeFileSync(file, quizHtml(Quiz.parse(JSON.parse(readFileSync(join(dir, p.dir, FILE.quiz), "utf8"))), moduleFrame(course, m!, p.dir, p)));
-        else writeFileSync(file, withHeader(readFileSync(file, "utf8"), trail(course, m!, depthOf(p.dir), { href: PAGE[p.item.kind], title: p.item.title }))); // until T47-3, T47-4
+        const json = () => JSON.parse(readFileSync(join(dir, p.dir, FILE[p.item.kind]), "utf8"));
+        const frame = moduleFrame(course, m!, p.dir, p);
+        if (p.item.kind === "quiz") writeFileSync(file, quizHtml(Quiz.parse(json()), frame));
+        else if (p.item.kind === "practice") writeFileSync(file, practiceHtml(Practice.parse(json()), frame));
+        else writeFileSync(file, withHeader(readFileSync(file, "utf8"), trail(course, m!, depthOf(p.dir), { href: PAGE[p.item.kind], title: p.item.title }))); // until T47-4
       }
       writeFileSync(join(dir, "index.html"), indexHtml(course, m!, lengths));
       console.log(`Wrote ${join(dir, "index.html")}`);

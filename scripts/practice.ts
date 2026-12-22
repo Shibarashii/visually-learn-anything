@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isWorked, Practice, type Step } from "../renderer/src/practice.ts";
 import { inlineRuns } from "../renderer/src/reading.ts";
-import { escapeHtml as esc, page, readJson } from "./page.ts";
+import { escapeHtml as esc, page, readJson, type Frame } from "./page.ts";
 import { check } from "./validate-practice.ts";
 
 // The reading's look (reading.md → "Look"): a step the learner does has a green bar, a worked step the worked
@@ -62,7 +62,8 @@ const inline = (s: string) => inlineRuns(s).runs
   .join("");
 
 // The page, from a valid practice. Pure, so tests need no files.
-export const practiceHtml = (p: Practice) => {
+// `frame` places the page in its course (specs/pages.md); built on its own, it has the bar alone.
+export const practiceHtml = (p: Practice, frame?: Frame) => {
   // Sources are numbered in the order they're first cited; uncited ones follow (as in the reading).
   const numbers = new Map<string, number>();
   const cite = (ids: string[] | undefined) => {
@@ -103,7 +104,7 @@ export const practiceHtml = (p: Practice) => {
   const byNumber = [...p.sources].sort((a, b) => numbers.get(a.id)! - numbers.get(b.id)!);
   parts.push(`<h2>Sources</h2><ol class="sources">${byNumber.map((s) => `<li id="source-${numbers.get(s.id)}"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join("")}</ol>`);
 
-  return page({ title: p.title, css: CSS, body: parts.join("\n") });
+  return page({ title: p.title, css: CSS, body: parts.join("\n"), frame });
 };
 
 if (import.meta.main) {

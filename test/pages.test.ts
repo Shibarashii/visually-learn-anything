@@ -136,3 +136,14 @@ test("the quiz's button rules reach only its own buttons in <main>, never the th
   assert.ok(buttons.length, "the quiz styles its buttons");
   for (const x of buttons) assert.match(x, /^main button\b/, `"${x}" is scoped to <main>`);
 });
+
+test("a practice inside a module has the module's bar and sidebar, itself marked", () => {
+  const c = course();
+  const m = c.modules[0];
+  m.lessons[1].items.push({ id: "dns-practice", kind: "practice", title: "Look up a name yourself", objectives: ["dns"] } as any);
+  const at = moduleItems(m).find((p) => p.item.kind === "practice")!;
+  const practice = practiceHtml(Practice.parse(JSON.parse(readFileSync("examples/dns/practice.json", "utf8"))), moduleFrame(c, m, at.dir, at));
+  assert.equal(side(practice, at.dir), side(indexHtml(c, m, [...lengths.slice(0, 4), { minutes: 20, text: "20 min" }, lengths[4]]), "."));
+  assert.equal(current(practice), "practice.html");
+  assert.match(practice, /<nav class="crumbs"[^]*Look up a name yourself<\/a>/);
+});
