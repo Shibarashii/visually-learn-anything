@@ -31,7 +31,7 @@ Build order: `page-frame` → `progress`. Each is its own branch, review and mer
 ### `progress` (T48)
 
 - **Done**, per item kind:
-  - video: played to 90% of its length or to the end;
+  - video: playback reaches 90% of its length (skipping ahead counts) or the end;
   - reading and practice: the learner presses "Mark as complete" at the end of the page (pressing it again undoes it, `aria-pressed`);
   - quiz (lesson check, module quiz, final): submitted with a score at or above `MASTERY` (0.8, `quiz-mark.ts`). A lower score never un-marks an earlier pass.
 - **Bars** count items, not minutes:

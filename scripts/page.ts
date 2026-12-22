@@ -41,15 +41,18 @@ export const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" ari
 
 // What a page sits in: the bar's trail and, inside a module, the sidebar. Page builders pass data; the shell owns the
 // markup, so every page's bar and sidebar are the same.
-// `done` is an item's progress key (specs/pages.md, "progress"); `item` on a frame is the page's own.
+// `done` is an item's progress key (specs/pages.md, "progress"); `item` on a frame is the page's own, and `mark`
+// ends the page with a "Mark as complete" button (readings and practices).
 export type SideLink = { label: string; href: string; icon?: string; current?: boolean; done?: string };
 export type Side = { label: string; top: SideLink; groups: { title: string; links: SideLink[] }[] };
-export type Frame = { trail?: Crumb[]; side?: Side; item?: string };
+export type Frame = { trail?: Crumb[]; side?: Side; item?: string; mark?: boolean };
 // What the progress script shows on a done item; hidden until then, and without the script.
 export const TICK = `<span class="tick" hidden>${icon("check-circle")}<span class="vh">Completed</span></span>`;
 export const doneAttr = (key?: string) => (key ? ` data-done="${escapeHtml(key)}"` : "");
 // A bar over these items' keys, "N of M items done"; hidden until the progress script fills it in.
 export const countBar = (keys: string[], label: string) => `<p class="count" hidden data-count="${escapeHtml(JSON.stringify(keys))}"><progress aria-label="${escapeHtml(label)}"></progress><span></span></p>`;
+// A toggle (`aria-pressed`): its label stays the same and the pressed state shows as a filled button with a check.
+const MARK = `<p class="mark"><button id="mark" type="button" hidden aria-pressed="false">${icon("check-circle")}<span>Mark as complete</span></button></p>`;
 const sideLink = (l: SideLink) => `<a href="${escapeHtml(l.href)}"${l.current ? ' aria-current="page"' : ""}${doneAttr(l.done)}>${l.icon ? icon(l.icon) : ""}<span>${escapeHtml(l.label)}</span>${l.done ? TICK : ""}</a>`;
 const keysOf = (side: Side) => side.groups.flatMap((g) => g.links.flatMap((l) => (l.done ? [l.done] : [])));
 export const sidebar = (side: Side) => `<nav class="side" aria-label="${escapeHtml(side.label)}">
@@ -66,12 +69,13 @@ addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("theme"
 b.onclick=()=>{r.dataset.theme=dark()?"light":"dark";try{localStorage.setItem(k,r.dataset.theme)}catch{}sync()}});`;
 
 // Progress (specs/pages.md, "progress"): one localStorage key per done item, named by the `data-done` attributes the
-// frame writes. It shows each done item's check and fills each `data-count` bar; `document.vlaDone(on)` marks the
-// page's own item (`<main data-item>`). With storage blocked it does nothing, and everything it shows stays hidden.
+// frame writes. It shows each done item's check, fills each `data-count` bar and wires "Mark as complete";
+// `document.vlaDone(on)` marks or unmarks the page's own item (`<main data-item>`). With storage blocked it does nothing, and everything it shows stays hidden.
 export const PROGRESS_SCRIPT = `let s;try{s=localStorage;s.length}catch{s=null}
 if(s){const has=k=>s.getItem(k)==="1";
 const paint=()=>{for(const e of document.querySelectorAll("[data-done]"))e.querySelector(".tick").hidden=!has(e.dataset.done);
-for(const e of document.querySelectorAll("[data-count]")){const k=JSON.parse(e.dataset.count),n=k.filter(has).length,p=e.querySelector("progress");p.max=k.length;p.value=n;e.lastChild.textContent=n+" of "+k.length+" items done";e.hidden=false}};
+for(const e of document.querySelectorAll("[data-count]")){const k=JSON.parse(e.dataset.count),n=k.filter(has).length,p=e.querySelector("progress");p.max=k.length;p.value=n;e.lastChild.textContent=n+" of "+k.length+" items done";e.hidden=false}
+const b=document.getElementById("mark"),i=document.querySelector("main").dataset.item;if(b&&i){b.hidden=false;b.setAttribute("aria-pressed",String(has(i)));b.onclick=()=>document.vlaDone(b.getAttribute("aria-pressed")!=="true")}};
 document.vlaDone=(on=true)=>{const k=document.querySelector("main").dataset.item;if(!k)return;try{on?s.setItem(k,"1"):s.removeItem(k)}catch{}paint()};
 addEventListener("DOMContentLoaded",paint);addEventListener("pageshow",e=>{if(e.persisted)paint()});addEventListener("storage",paint)}`;
 
@@ -135,11 +139,16 @@ const CHROME_CSS = `
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .count{display:grid;gap:.3rem;margin:.4rem 0 0;padding:0 .6rem;font-size:.85rem;color:var(--textDim)}
 .count progress{display:block;width:100%;margin:0;accent-color:var(--accent)}
+.mark{margin:2.5rem 0 0;padding:0}
+#mark{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;min-height:44px;margin:0;padding:.6rem 1.2rem;border:2px solid var(--accent);border-radius:999px;background:none;color:var(--accent);font:600 1rem/1.2 ${FONT_STACK};cursor:pointer}
+#mark .ic{width:20px;height:20px;flex:none;opacity:.35}
+#mark[aria-pressed=true]{background:var(--accent);color:var(--surface)}#mark[aria-pressed=true] .ic{opacity:1}
+#mark:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 :is(.site,.side,.skip) :focus-visible,.skip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (max-width:56rem){.with-side{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;max-height:none;order:2;border-top:1px solid var(--rule)}}
 @media (max-width:48rem){.crumbs{order:1;flex-basis:100%}.crumbs a{max-inline-size:9rem}}
 @media (forced-colors:active){.crumbs a[aria-current],.side a[aria-current=page]{text-decoration:underline}}
-@media print{.crumbs,.theme,.side,.skip{display:none}.with-side{display:block}.bar{max-width:none;padding:0}}
+@media print{.crumbs,.theme,.side,.skip,.mark{display:none}.with-side{display:block}.bar{max-width:none;padding:0}}
 `;
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -172,7 +181,7 @@ ${frame.side ? `<a class="skip" href="#content">Skip to content</a>\n` : ""}${si
 <div class="frame${frame.side ? " with-side" : ""}">
 ${frame.side ? `${sidebar(frame.side)}\n` : ""}<main id="content"${frame.side ? ' tabindex="-1"' : ""}${frame.item ? ` data-item="${escapeHtml(frame.item)}"` : ""}>
 ${body}
-</main>
+${frame.mark ? `${MARK}\n` : ""}</main>
 </div>
 ${script ? `<script type="module">${script}</script>\n` : ""}</body>
 </html>

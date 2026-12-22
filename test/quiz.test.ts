@@ -159,5 +159,7 @@ test("page colours keep 4.5:1 for text and 3:1 for lines, light and dark", () =>
       for (const fg of [c.text, c.textDim, c.accent]) assert.ok(contrast(fg, tint) >= 4.5, `${mode}: ${fg} on tint ${tint} is ${contrast(fg, tint).toFixed(2)}:1`);
     }
     assert.ok(contrast(c.background, c.accent) >= 4.5, `${mode}: button text`);
+    assert.ok(contrast(c.surface, c.accent) >= 4.5, `${mode}: pressed "Mark as complete" text`);
+    assert.ok(contrast(c.right, c.selected) >= 3, `${mode}: a done check on the current sidebar item`);
   }
 });

@@ -241,3 +241,57 @@ test("a video counts as done at 90% played or at its end, once", () => {
   b.video.dispatchEvent(new Event("ended"));
   assert.equal(b.calls.length, 1, "or at the end");
 });
+
+test("readings and practices end with a hidden \"Mark as complete\" button; other pages don't have one", () => {
+  const c = course();
+  const m = c.modules[0];
+  m.lessons[1].items.push({ id: "dns-practice", kind: "practice", title: "Look up a name yourself", objectives: ["dns"] } as any);
+  const at = (kind: string) => moduleItems(m).find((p) => p.item.kind === kind)!;
+  const reading = JSON.parse(readFileSync("examples/rag/reading.json", "utf8")) as Reading;
+  const figures = new Map(figuresOf(reading).map((f) => [figureKey(f), "data:image/png;base64,AAAA"]));
+  const button = /<p class="mark"><button id="mark" type="button" hidden aria-pressed="false">[^]*Mark as complete<\/span><\/button><\/p>\n<\/main>/;
+  assert.match(readingHtml(reading, figures, moduleFrame(c, m, at("reading").dir, at("reading"))), button);
+  assert.match(practiceHtml(Practice.parse(JSON.parse(readFileSync("examples/dns/practice.json", "utf8"))), moduleFrame(c, m, at("practice").dir, at("practice"))), button);
+  for (const html of [videoHtml(c, m, lengths, 0, sb()), quizHtml(Quiz.parse(JSON.parse(readFileSync("examples/rag/quiz.json", "utf8"))), moduleFrame(c, m, at("quiz").dir, at("quiz"))), indexHtml(c, m, [...lengths.slice(0, 4), { minutes: 20, text: "20 min" }, lengths[4]])])
+    assert.doesNotMatch(html, /id="mark"/);
+});
+
+test("the progress script: Mark as complete shows its state, and pressing it marks and unmarks the page's item", () => {
+  const store = new Map<string, string>();
+  const button: any = { hidden: true, attrs: {} as Record<string, string>, setAttribute(k: string, v: string) { this.attrs[k] = v; }, getAttribute(k: string) { return this.attrs[k]; } };
+  const listeners: Record<string, () => void> = {};
+  const document: any = { querySelectorAll: () => [], querySelector: (s: string) => (s === "main" ? { dataset: { item: "vla-done:c:m/r" } } : null), getElementById: (id: string) => (id === "mark" ? button : null) };
+  const localStorage = { length: 0, getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) };
+  new Function("document", "localStorage", "addEventListener", PROGRESS_SCRIPT)(document, localStorage, (e: string, f: () => void) => (listeners[e] = f));
+  listeners.DOMContentLoaded();
+  assert.equal(button.hidden, false, "shown once the script runs");
+  assert.equal(button.attrs["aria-pressed"], "false");
+  button.onclick();
+  assert.equal(store.get("vla-done:c:m/r"), "1");
+  assert.equal(button.attrs["aria-pressed"], "true");
+  button.onclick();
+  assert.equal(store.has("vla-done:c:m/r"), false, "pressing again undoes it");
+  assert.equal(button.attrs["aria-pressed"], "false");
+});
+
+test("print leaves out the progress chrome: the Mark as complete button, like the sidebar", () => {
+  const c = course();
+  const print = layers(indexHtml(c, c.modules[0], lengths)).outside.match(/@media print\{([^{]*)\{display:none\}/)![1].split(",");
+  for (const s of [".side", ".theme", ".mark"]) assert.ok(print.includes(s), `${s} isn't printed`);
+});
+
+test("the progress script shows each done item's check and fills each bar", () => {
+  const store = new Map([["k1", "1"]]);
+  const el = (dataset: Record<string, string>, parts: Record<string, any>) => ({ dataset, hidden: true, querySelector: (s: string) => parts[s], lastChild: parts.text });
+  const ticks = { k1: { hidden: true }, k2: { hidden: false } };
+  const items = Object.entries(ticks).map(([k, t]) => el({ done: k }, { ".tick": t }));
+  const progress = { max: 0, value: 0 }, text = { textContent: "" };
+  const bar = el({ count: JSON.stringify(["k1", "k2"]) }, { progress, text });
+  const listeners: Record<string, () => void> = {};
+  const document: any = { querySelectorAll: (s: string) => (s === "[data-done]" ? items : s === "[data-count]" ? [bar] : []), querySelector: () => ({ dataset: {} }), getElementById: () => null };
+  const localStorage = { length: 1, getItem: (k: string) => store.get(k) ?? null };
+  new Function("document", "localStorage", "addEventListener", PROGRESS_SCRIPT)(document, localStorage, (e: string, f: () => void) => (listeners[e] = f));
+  listeners.DOMContentLoaded();
+  assert.deepEqual([ticks.k1.hidden, ticks.k2.hidden], [false, true], "only the done item's check shows");
+  assert.deepEqual([bar.hidden, progress.value, progress.max, text.textContent], [false, 1, 2, "1 of 2 items done"]);
+});

@@ -214,6 +214,7 @@ export const moduleFrame = (course: Course, m: PlannedModule, from: string, here
   const link = (p: Placed) => ({ label: p.item.title, href: posix.relative(from, `${p.dir}/${PAGE[p.item.kind]}`), icon: ICON[p.item.kind], current: p.dir === here?.dir, done: doneKey(course, m, p.item) });
   return {
     item: here && doneKey(course, m, here.item),
+    mark: here?.item.kind === "reading" || here?.item.kind === "practice",
     trail: trail(course, m, from === "." ? 0 : depthOf(from), here ? { href: PAGE[here.item.kind], title: here.item.title } : undefined),
     side: {
       label: "Module",
@@ -283,7 +284,7 @@ const vtt = (sb: Storyboard) => {
   const t = (x: number) => new Date(Math.round(x * 1000)).toISOString().slice(11, 23);
   return `WEBVTT\n\n${captionCues(sb).map((c) => `${t(c.startSeconds)} --> ${t(c.endSeconds)}\n${c.text}`).join("\n\n")}\n`;
 };
-// A video is done once played to 90% of its length or to its end (specs/pages.md, "progress").
+// A video is done once playback reaches 90% of its length, skipping ahead included, or its end (specs/pages.md).
 const WATCHED_SCRIPT = `const v=document.querySelector("video");
 const f=()=>{if(v.ended||v.currentTime>=.9*v.duration){document.vlaDone?.();v.removeEventListener("timeupdate",f);v.removeEventListener("ended",f)}};
 v.addEventListener("timeupdate",f);v.addEventListener("ended",f);`;
