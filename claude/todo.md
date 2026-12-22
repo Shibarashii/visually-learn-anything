@@ -791,3 +791,24 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Done 2026-12-22: `page.ts` puts a toggle (Phosphor `circle-half`, 44px, `aria-pressed`) in the brand header of every page. An inline script, allowed by hash, applies the learner's pick from `localStorage` before the body draws and wins over `prefers-color-scheme`; without JavaScript the button stays hidden. Reading and practice pages keep no script but this one. Spec: curriculum "Pages".
 - [x] **T46: One navigation bar on every page** (user's request, 2026-12-22)
   - Done 2026-12-22: `page.ts` `siteHeader(trail)`: a full-width bar with the lockup, a breadcrumb trail (course › module › page) and the theme toggle, the same on course, module, video, quiz, reading and practice pages; `withHeader` swaps it into a built page, and `module.ts index` uses it for the quiz, reading, practice and final quiz pages. The in-page breadcrumbs on module and video pages are gone. Followed the web guidance's breadcrumbs guide; its navbar popover collapse wasn't needed for a trail of three links. 1 new test (298 pass).
+- [ ] **T47: One page frame** (user's request, 2026-12-22)
+  - Description: one shell in `page.ts` draws the bar, a sidebar of the current module and `<main>` for every page; page CSS sits in `@layer page` below the unlayered chrome, so the quiz's buttons no longer turn the theme toggle into a pill; `module.ts index` rebuilds quiz, reading and practice pages from their JSON inside the frame (no `withHeader` splice), and `index <course.json> all` rebuilds a whole course. Spec: [specs/pages.md](specs/pages.md) (`page-frame`).
+  - Acceptance: pages.md → "Success criteria" (T47 lines).
+  - Size: M · Depends on: T46
+  - Steps, in order (plan approved 2026-12-22):
+    - [x] T47-1: frame in `page.ts` (bar, skip link, module sidebar, `<main>`, CSS layers); module and video pages on it.
+    - [ ] T47-2: quiz in the frame (`main button`); `index` rebuilds quizzes; `withHeader` deleted.
+    - [ ] T47-3: practice in the frame; `index` rebuilds it.
+    - [ ] T47-4: reading in the frame; `renderFigures` `cachedOnly`; `index` rebuilds it.
+    - [ ] T47-5: `module.ts index <course.json> all`.
+    - [ ] T47-6: try it on `ai-engineering-depth` in the browser (checkpoint A, user review).
+- [ ] **T48: Progress, like Coursera** (user's request, 2026-12-22)
+  - Description: a video is done at 90% played, a reading or practice on "Mark as complete", a quiz on a pass at 80%; a module bar at the top of the sidebar, a course bar on the course page only, check marks on done items; kept in `localStorage`, per browser. Spec: [specs/pages.md](specs/pages.md) (`progress`).
+  - Acceptance: pages.md → "Success criteria" (T48 lines).
+  - Size: M · Depends on: T47
+  - Steps, in order:
+    - [ ] T48-1: `data-done` keys, progress script, module bar, video done at 90%.
+    - [ ] T48-2: "Mark as complete" on readings and practices.
+    - [ ] T48-3: quiz pass (`passed()` at `MASTERY`).
+    - [ ] T48-4: course bar and card counts.
+    - [ ] T48-5: try it (checkpoint B).

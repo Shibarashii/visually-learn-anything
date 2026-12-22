@@ -117,6 +117,7 @@ Written by `scripts/reading.ts <reading.json> [out.html]` (default: `reading.htm
 
 - **Shared shell with the quiz:**
   - the same CSS tokens (light and dark), brand header and embedded font, and a hashed-inline CSP;
+  - the shared frame (curriculum "Pages"): built on its own, the bar alone; in a course, `module.ts index` rebuilds the page from `reading.json` with the course's bar and sidebar, reusing the figures cached in `figures/` beside it;
   - the same escaping: all text goes in as text, and only the two inline marks become `<code>` and `<strong>`;
   - the quiz's shell moves into one shared module rather than being copied.
 - **Figures:** `reading.ts` renders each scene's last frame (or drawn figure) as a PNG with Remotion's still render (as `stills.ts` already does), then embeds it as a `data:` URI. The CSP adds `img-src data:` and nothing else. This is the costly step, a few seconds per figure, so renders are cached by storyboard and scene.
