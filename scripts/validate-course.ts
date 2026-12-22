@@ -12,6 +12,7 @@ const OUTCOMES = { min: 3, max: 5 }; // rule 5, a course
 const MAX_VIDEO_TITLE_WORDS = 9; // the intro card's cap (ADR 0012)
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+const RESERVED = ["all", "final"];
 export const check = (input: unknown): string[] => {
   const parsed = Course.safeParse(input);
   if (!parsed.success) return parsed.error.issues.map((i) => `[schema] ${i.path.join(".") || "(root)"}: ${i.message}`);
@@ -29,6 +30,8 @@ export const check = (input: unknown): string[] => {
   };
   unique([...course.outcomes.map((o) => o.id), ...course.sources.map((s) => s.id), ...course.modules.map((m) => m.id),
     ...course.modules.flatMap((m) => m.objectives.map((o) => o.id))], "");
+  // `module.ts index <course.json> all|final` use these words, so no module can be named either.
+  for (const m of course.modules) if (RESERVED.includes(m.id)) errors.push(`[id] module "${m.id}" is reserved (module.ts index … ${m.id}); pick another id`);
   for (const s of course.sources) if (!s.url.startsWith("https://")) errors.push(`[source] "${s.id}": url must be a public https:// address`);
 
   const outcomes = new Set(course.outcomes.map((o) => o.id));

@@ -2,7 +2,7 @@
 // The quiz page's behaviour (claude/specs/quiz.md, "The page"). scripts/quiz.ts inlines this file and quiz-mark.ts,
 // types stripped and imports dropped, into one self-contained quiz.html. Every bit of quiz text goes in as text,
 // never as markup.
-import { MASTERY, mark, summary, type Answer } from "./quiz-mark.ts";
+import { MASTERY, mark, passed, summary, type Answer } from "./quiz-mark.ts";
 import type { Question, Quiz } from "../renderer/src/quiz.ts";
 
 const quiz: Quiz = JSON.parse(document.getElementById("quiz-data")!.textContent!);
@@ -149,6 +149,8 @@ form.addEventListener("submit", (event) => {
     el("div", { class: "actions" }, el("button", { type: "button", id: "retry" }, "Retry"), el("button", { type: "button", id: "copy" }, "Copy results")),
   );
   result.hidden = false;
+  // A pass marks the quiz done in the course's progress (pages.md); a lower score never un-marks an earlier pass.
+  if (passed(marked)) (document as Document & { vlaDone?: () => void }).vlaDone?.();
   document.getElementById("retry")!.addEventListener("click", () => { render(true); form.querySelector("input")?.focus(); });
   document.getElementById("copy")!.addEventListener("click", () => copy(summary(quiz, marked)));
   status.textContent = `Marked: ${marked.score} out of ${marked.total}.`;

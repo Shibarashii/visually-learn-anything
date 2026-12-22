@@ -54,6 +54,7 @@ test("ids and sources", () => {
   fails(broken((c) => { m1(c).quiz.id = "dns"; }), "id", 'item "dns" is used twice');
   fails(broken((c) => { m1(c).lessons[1].id = "trip"; }), "id", 'lesson "trip" is used twice');
   fails(broken((c) => { c.sources[0].url = "http://www.rfc-editor.org/rfc/rfc1034"; }), "source", "https://");
+  for (const id of ["all", "final"]) fails(broken((c) => { m1(c).id = id; }), "id", `module "${id}" is reserved`);
 });
 
 test("order: epitome first, a check closes each lesson", () => {

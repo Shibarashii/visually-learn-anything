@@ -1,8 +1,10 @@
 // A module run's bookkeeping (claude/specs/curriculum.md, "Module" and "Course").
 //   node scripts/module.ts init <course.json> <module-id>    → item folders, each with its file started from the outline
-//   node scripts/module.ts index <course.json> <module-id>   → the module's index.html once every item is built, and the course page
+//   node scripts/module.ts index <course.json> <module-id>   → once every item is built, rebuilds all its pages in the
+//                                                             course frame (specs/pages.md), then the course page
+//   node scripts/module.ts index <course.json> all           → every page of the course: each built module, the final quiz, the course page
 //   node scripts/module.ts check <course.json> <module-id>   → every validator on the module's files, in item order
-//   node scripts/module.ts init|index <course.json> final    → the course's cumulative final quiz, NN-final/quiz.json
+//   node scripts/module.ts init|index <course.json> final    → the course's cumulative final quiz: start NN-final/quiz.json; its page
 // Paths are relative to the folder holding course.json: <NN-module>/<NN-lesson>/<NN-item>/, and the module quiz at
 // <NN-module>/<NN-quiz>/, numbered after the lessons (ADR 0016).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,9 +15,11 @@ import type { Course, Item, Lesson, Module, PlannedModule } from "../renderer/sr
 import { Quiz } from "../renderer/src/quiz.ts";
 import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
-import { icons as ph } from "@iconify-json/ph";
 import { captionCues } from "./captions.ts";
-import { escapeHtml as esc, page, readJson, withHeader } from "./page.ts";
+import { practiceHtml } from "./practice.ts";
+import { quizHtml } from "./quiz.ts";
+import { readingHtml, renderFigures } from "./reading.ts";
+import { countBar, doneAttr, escapeHtml as esc, icon, page, readJson, TICK, type Frame } from "./page.ts";
 import type { Crumb } from "./page.ts";
 import { check } from "./validate-course.ts";
 import { check as checkPractice } from "./validate-practice.ts";
@@ -150,21 +154,11 @@ const length = (dir: string, kind: Item["kind"]): Length => {
   return { text: `${n} question${n === 1 ? "" : "s"}` };
 };
 
-// The MOOC layout (curriculum "Pages"): a sidebar beside a main column, lessons as cards of item rows.
+// The MOOC layout (specs/pages.md): lessons as cards of item rows; the sidebar and frame come from page.ts.
 const ICON = { video: "play-circle", reading: "book-open-text", practice: "code", quiz: "list-checks" } as const;
-const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons[name].body}</svg>`;
 const kindLabel = (item: Item) => (item.kind === "quiz" ? "Quiz" : KIND[item.kind]);
 const LAYOUT_CSS = `
-.layout{max-width:76rem;margin:0 auto;padding:0 1rem;display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;align-items:start}
-.layout main{max-width:48rem;margin:0;padding-left:0;padding-right:0}
-.side{position:sticky;top:0;max-height:100vh;overflow:auto;padding:1.5rem 0 2rem;font-size:.92rem;line-height:1.45}
-.side h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--textDim);margin:1.2rem 0 .4rem}
-.side ol{list-style:none;margin:0;padding:0}
-.side li a,.side li span.off{display:flex;gap:.5rem;align-items:flex-start;padding:.45rem .6rem;border-radius:8px;color:var(--text);text-decoration:none}
-.side li a:hover{background:var(--surface)}
-.side li [aria-current]{background:var(--selected);font-weight:600}
-.side li span.off{color:var(--textDim)}
-.side .ic{width:18px;height:18px;flex:none;margin-top:.1rem;color:var(--textDim)}
+main{max-width:48rem}
 .kicker{font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:0 0 .3rem}
 .meta{color:var(--textDim)}
 .stats{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;color:var(--textDim);font-size:.95rem;margin:.6rem 0 1.6rem}
@@ -173,19 +167,18 @@ const LAYOUT_CSS = `
 .card>p{padding:0 1.2rem}
 .rows{list-style:none;margin:0;padding:0}
 .rows li{border-top:1px solid var(--rule)} .rows li:first-child{border-top:0}
-.rows a,.rows span.off{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.8rem;align-items:start;padding:.85rem 1.2rem;color:var(--text);text-decoration:none}
+.rows a,.rows span.off{display:grid;grid-template-columns:1.6rem minmax(0,1fr) auto;gap:.8rem;align-items:start;padding:.85rem 1.2rem;color:var(--text);text-decoration:none}
 .rows a:hover{background:var(--background)}
-.rows .ic{width:22px;height:22px;color:var(--accent);margin-top:.15rem}
+.rows .ic{width:22px;height:22px;color:var(--accent);margin-top:.15rem} .rows .tick .ic{color:var(--right)}
 .rows .t{display:block;font-weight:500} .rows .k{display:block;font-size:.88rem;color:var(--textDim)}
 .goals{list-style:none;padding:0;margin:0 0 1.6rem;display:grid;gap:.5rem}
 .goals li{display:grid;grid-template-columns:1.4rem 1fr;gap:.6rem}
 .goals .ic{width:20px;height:20px;color:var(--right);margin-top:.2rem}
-@media (max-width:56rem){.layout{grid-template-columns:1fr;gap:0}.side{position:static;max-height:none;order:2;border-top:1px solid var(--rule)}}
 `;
 const goals = (texts: string[]) => `<ul class="goals">${texts.map((t) => `<li>${icon("check-circle")}<span>${esc(t)}</span></li>`).join("")}</ul>`;
-const row = (href: string | undefined, kind: Item["kind"], title: string, detail: string) => {
+const row = (href: string | undefined, kind: Item["kind"], title: string, detail: string, done?: string) => {
   const inner = `${icon(ICON[kind])}<span><span class="t">${esc(title)}</span><span class="k">${esc(detail)}</span></span>`;
-  return `<li>${href ? `<a href="${esc(href)}">${inner}</a>` : `<span class="off">${inner}</span>`}</li>`;
+  return `<li>${href ? `<a href="${esc(href)}"${doneAttr(done)}>${inner}${done ? TICK : ""}</a>` : `<span class="off">${inner}</span>`}</li>`;
 };
 const minutesText = (minutes: number) => (minutes >= 60 ? `${Math.round(minutes / 6) / 10} h` : `${Math.round(minutes)} min`);
 // "48 min of videos · 9 min of reading · 75 min of practice · 6 quizzes", from a module's items.
@@ -210,24 +203,40 @@ export const trail = (course: Course, m: Module, depth: number, item?: { href: s
 };
 const depthOf = (dir: string) => dir.split("/").length;
 
-// The module page: the course's modules in the sidebar, the lessons as cards of item rows.
-export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[], built: boolean[] = course.modules.map((x) => x === m)) => {
+// An item's progress key in localStorage (specs/pages.md, "progress"): kept per course title, module and item.
+export const doneKey = (course: Course, m: Module, item: { id: string }) => `vla-done:${course.title}:${m.id}/${item.id}`;
+export const finalKey = (course: Course) => `vla-done:${course.title}:final`;
+
+// The frame of every page inside a module (specs/pages.md): the trail, and the sidebar of this module only: its
+// title (the module page), each lesson's items, then the module quiz. `from` is the page's folder relative to the
+// module's ("." for the module page); `here` is the page's item, if it's one.
+export const moduleFrame = (course: Course, m: PlannedModule, from: string, here?: Placed): Frame => {
+  const placed = moduleItems(m);
+  const link = (p: Placed) => ({ label: p.item.title, href: posix.relative(from, `${p.dir}/${PAGE[p.item.kind]}`), icon: ICON[p.item.kind], current: p.dir === here?.dir, done: doneKey(course, m, p.item) });
+  return {
+    item: here && doneKey(course, m, here.item),
+    mark: here?.item.kind === "reading" || here?.item.kind === "practice",
+    trail: trail(course, m, from === "." ? 0 : depthOf(from), here ? { href: PAGE[here.item.kind], title: here.item.title } : undefined),
+    side: {
+      label: "Module",
+      top: { label: `Module ${course.modules.indexOf(m) + 1}: ${m.title}`, href: posix.relative(from, "index.html"), current: !here },
+      groups: [...m.lessons.map((l, k) => ({ title: `Lesson ${k + 1}: ${l.title}`, links: placed.filter((p) => p.lesson === l).map(link) })), { title: "Module quiz", links: [link(placed.at(-1)!)] }],
+    },
+  };
+};
+
+// The module page: the lessons as cards of item rows, beside the module sidebar.
+export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) => {
   const placed = moduleItems(m);
   const at = course.modules.indexOf(m);
   const detail = (p: Placed) => `${kindLabel(p.item)}${teaches(p.item) && p.item.role === "epitome" ? ", the overview" : ""} · ${lengths[placed.indexOf(p)].text}`;
-  const rows = (ps: Placed[]) => `<ol class="rows">${ps.map((p) => row(`${p.dir}/${PAGE[p.item.kind]}`, p.item.kind, p.item.title, detail(p))).join("\n")}</ol>`;
+  const rows = (ps: Placed[]) => `<ol class="rows">${ps.map((p) => row(`${p.dir}/${PAGE[p.item.kind]}`, p.item.kind, p.item.title, detail(p), doneKey(course, m, p.item))).join("\n")}</ol>`;
   const quiz = placed.at(-1)!;
   return page({
     title: `${m.title} · ${course.title}`,
     css: LAYOUT_CSS,
-    trail: trail(course, m, 0),
-    body: `<div class="layout">
-<nav class="side" aria-label="Course">
-<h2>Modules</h2>
-<ol>${course.modules.map((x, i) => `<li>${x === m ? `<a href="index.html" aria-current="page">` : built[i] ? `<a href="${esc(`../${moduleFolder(course, x)}/index.html`)}">` : `<span class="off">`}${i + 1}. ${esc(x.title)}${x === m || built[i] ? "</a>" : "</span>"}</li>`).join("\n")}</ol>
-</nav>
-<main>
-<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
+    frame: moduleFrame(course, m, "."),
+    body: `<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
 <p class="stats">${timeByKind(placed, lengths).map(esc).join('<span aria-hidden="true">·</span>')}</p>
 <h2>What you'll learn</h2>
@@ -236,9 +245,7 @@ ${goals(m.objectives.map((o) => o.text))}
 ${m.lessons.map((l, k) => `<section class="card"><h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
 ${rows(placed.filter((p) => p.lesson === l))}</section>`).join("\n")}
 <section class="card"><h2>Module quiz</h2>
-${rows([quiz])}</section>
-</main>
-</div>`,
+${rows([quiz])}</section>`,
   });
 };
 
@@ -248,29 +255,30 @@ export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: bool
   const known = built.filter(Boolean) as { minutes: number }[];
   const hours = built.every(Boolean) ? known.reduce((n, b) => n + b.minutes, 0) / 60 : course.modules.reduce((n, m, i) => n + (built[i] ? built[i]!.minutes / 60 : m.hours ?? 0), 0);
   const videos = course.modules.reduce((n, m) => n + (isPlanned(m) ? moduleItems(m).filter((p) => p.item.kind === "video").length : 0), 0);
+  // Progress (specs/pages.md): the course bar counts every built module's items and the final quiz once built.
+  const keys = course.modules.map((m, i) => (built[i] && isPlanned(m) ? moduleItems(m).map((p) => doneKey(course, m, p.item)) : []));
+  const all = [...keys.flat(), ...(finalBuilt ? [finalKey(course)] : [])];
   return page({
     title: course.title,
-    trail: [{ href: "index.html", label: course.title }],
-    css: `${LAYOUT_CSS}.layout{grid-template-columns:minmax(0,1fr)} .layout main{max-width:52rem;margin:0 auto}
-.mod{padding:1rem 1.2rem} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
-    body: `<div class="layout"><main>
-<p class="kicker">Course</p>
+    frame: { trail: [{ href: "index.html", label: course.title }] },
+    css: `${LAYOUT_CSS}main{max-width:52rem}
+.mod{padding:1rem 1.2rem} .mod .tick .ic{width:20px;height:20px;margin-left:.4rem;vertical-align:-.2em;color:var(--right)} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
+    body: `<p class="kicker">Course</p>
 <h1>${esc(course.title)}</h1>
 <p class="stats"><span>${course.modules.length} modules</span>${hours ? `<span>About ${Math.round(hours * 2) / 2} hours</span>` : ""}${videos ? `<span>${videos} videos</span>` : ""}</p>
-<h2>What you'll learn</h2>
+${all.length ? `${countBar(all, "Course progress")}\n` : ""}<h2>What you'll learn</h2>
 ${goals(course.outcomes.map((o) => o.text))}
 <h2>There are ${course.modules.length} modules in this course</h2>
 ${course.modules.map((m, i) => `<section class="card mod">
 <p class="kicker">Module ${i + 1}${m.placement === "review" ? " · Review" : ""}</p>
 <h3>${built[i] ? `<a href="${esc(`${moduleFolder(course, m)}/index.html`)}">${esc(m.title)}</a>` : esc(m.title)}</h3>
 <p class="meta">${built[i] ? [minutesText(built[i]!.minutes), ...built[i]!.counts].map(esc).join(" · ") : `Not built yet${m.hours ? ` · about ${m.hours} h` : ""}`}</p>
-</section>`).join("\n")}
+${keys[i].length ? `${countBar(keys[i], `Module ${i + 1} progress`)}\n` : ""}</section>`).join("\n")}
 <section class="card mod">
 <p class="kicker">Final</p>
-<h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}">Final check</a>` : "Final check"}</h3>
+<h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}"${doneAttr(finalKey(course))}>Final check${TICK}</a>` : "Final check"}</h3>
 <p class="meta">Quiz on every module${finalBuilt ? "" : " · after the last module"}</p>
-</section>
-</main></div>`,
+</section>`,
   });
 };
 
@@ -280,6 +288,10 @@ const vtt = (sb: Storyboard) => {
   const t = (x: number) => new Date(Math.round(x * 1000)).toISOString().slice(11, 23);
   return `WEBVTT\n\n${captionCues(sb).map((c) => `${t(c.startSeconds)} --> ${t(c.endSeconds)}\n${c.text}`).join("\n\n")}\n`;
 };
+// A video is done once playback reaches 90% of its length, skipping ahead included, or its end (specs/pages.md).
+const WATCHED_SCRIPT = `const v=document.querySelector("video");
+const f=()=>{if(v.ended||v.currentTime>=.9*v.duration){document.vlaDone?.();v.removeEventListener("timeupdate",f);v.removeEventListener("ended",f)}};
+v.addEventListener("timeupdate",f);v.addEventListener("ended",f);`;
 export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], at: number, sb: Storyboard) => {
   const placed = moduleItems(m);
   const here = placed[at];
@@ -287,13 +299,12 @@ export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], a
   const href = (p: Placed) => `${up}/${p.dir}/${PAGE[p.item.kind]}`;
   const k = m.lessons.indexOf(here.lesson!);
   const nav = (p: Placed | undefined, word: string) => (p ? `<a class="step" href="${esc(href(p))}">${word}: ${esc(p.item.title)}</a>` : "<span></span>");
-  const side = [...m.lessons.map((l, i) => ({ title: `Lesson ${i + 1}: ${l.title}`, ps: placed.filter((p) => p.lesson === l) })), { title: "Module quiz", ps: [placed.at(-1)!] }]
-    .map((g) => `<h2>${esc(g.title)}</h2>\n<ol>${g.ps.map((p) => `<li><a href="${esc(href(p))}"${p === here ? ' aria-current="page"' : ""}>${icon(ICON[p.item.kind])}<span>${esc(p.item.title)}</span></a></li>`).join("")}</ol>`).join("\n");
   const captions = Buffer.from(vtt(sb)).toString("base64");
   return page({
     title: `${here.item.title} · ${m.title}`,
     media: true,
-    trail: trail(course, m, depthOf(here.dir), { href: "video.html", title: here.item.title }),
+    frame: moduleFrame(course, m, here.dir, here),
+    script: WATCHED_SCRIPT,
     css: `${LAYOUT_CSS}
 video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block;margin:0 0 1rem}
 .steps{display:flex;justify-content:space-between;gap:1rem;margin:0 0 2rem;font-size:.95rem}
@@ -301,12 +312,7 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:bl
 details{border:1px solid var(--rule);border-radius:12px;padding:.8rem 1.2rem;margin:0 0 1.2rem;background:var(--surface)}
 summary{cursor:pointer;font-weight:600}
 .sources li{margin:.3rem 0}`,
-    body: `<div class="layout">
-<nav class="side" aria-label="Module">
-${side}
-</nav>
-<main>
-<h1>${esc(here.item.title)}</h1>
+    body: `<h1>${esc(here.item.title)}</h1>
 <p class="stats"><span>Lesson ${k + 1}</span><span>Video · ${esc(lengths[at].text)}</span>${teaches(here.item) && here.item.role === "epitome" ? "<span>The overview</span>" : ""}</p>
 <video controls preload="metadata" src="video.mp4"><track kind="captions" srclang="en" label="English" default src="data:text/vtt;base64,${captions}"></video>
 <p class="steps">${nav(placed[at - 1], "Previous")}${nav(placed[at + 1], "Next")}</p>
@@ -314,12 +320,12 @@ ${side}
 ${sb.video.scenes.map((s) => `<p>${esc(s.beats.map((b) => b.narration).join(" "))}</p>`).join("\n")}
 </details>
 <h2>Sources</h2>
-<ul class="sources">${sb.lesson.sources.map((x) => `<li><a href="${esc(x.url)}" rel="noreferrer">${esc(x.title)}</a></li>`).join("")}</ul>
-</main>
-</div>`,
+<ul class="sources">${sb.lesson.sources.map((x) => `<li><a href="${esc(x.url)}" rel="noreferrer">${esc(x.title)}</a></li>`).join("")}</ul>`,
   });
 };
 
+// A module counts as built once its index.html exists: `index` writes it only when every item is built, and `init`
+// never does. The course page's links and its progress bar both rely on that.
 const moduleInfo = (root: string, course: Course, m: Module): ModuleInfo => {
   const dir = join(root, moduleFolder(course, m));
   if (!isPlanned(m) || !existsSync(join(dir, "index.html"))) return undefined;
@@ -337,7 +343,9 @@ const writeCoursePage = (root: string, course: Course) => {
 
 // One module's code checks in one pass (the teaching review then judges what code can't): each item's own validator,
 // prefixed with its folder, then the quiz's look-back rules. Notes are the storyboard validator's warnings.
-export const checkModule = (root: string, course: Course, m: PlannedModule) => {
+// With `pagesOnly` (module.ts index, before it rebuilds the pages): a video needs only its schema, since its page uses
+// the storyboard's scenes and sources and the video is already rendered; a newer storyboard rule must not block a rebuild.
+export const checkModule = (root: string, course: Course, m: PlannedModule, { pagesOnly = false } = {}) => {
   const errors: string[] = [];
   const notes: string[] = [];
   const dir = join(root, moduleFolder(course, m));
@@ -347,7 +355,8 @@ export const checkModule = (root: string, course: Course, m: PlannedModule) => {
     if (!existsSync(file)) { errors.push(`${at}: not started (module.ts init)`); continue; }
     let data: unknown;
     try { data = JSON.parse(readFileSync(file, "utf8")); } catch (e) { errors.push(`${at}: ${(e as Error).message}`); continue; }
-    const found = item.kind === "video" ? checkStoryboard(data, dirname(file))
+    const schemaOnly = (r: ReturnType<typeof Storyboard.safeParse>) => ({ errors: r.success ? [] : r.error.issues.map((i) => `[schema] ${i.path.join(".")}: ${i.message}`), notes: [] });
+    const found = item.kind === "video" ? (pagesOnly ? schemaOnly(Storyboard.safeParse(data)) : checkStoryboard(data, dirname(file)))
       : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : item.kind === "practice" ? checkPractice(data) : checkQuiz(data), notes: [] };
     errors.push(...found.errors.map((e) => `${at}: ${e}`));
     notes.push(...found.notes.map((n) => `${at}: ${n}`));
@@ -359,6 +368,85 @@ export const checkModule = (root: string, course: Course, m: PlannedModule) => {
   return { errors, notes };
 };
 
+// Every item of a planned module has its built output (a video's MP4; a reading's, practice's or quiz's page).
+export const isBuilt = (root: string, course: Course, m: Module) => isPlanned(m)
+  && moduleItems(m).every(({ item, dir }) => existsSync(join(root, moduleFolder(course, m), dir, BUILT[item.kind])));
+
+// Rebuilds every page of one built module from its sources, inside the module's frame (specs/pages.md): each item's
+// page, then the module page. It checks first (quizzes, readings and practices in full, videos their schema), then
+// builds every page in memory and writes them only once all are built, so a failure leaves the module as it was.
+// Readings reuse the figures cached beside them and never render. Returns the errors, empty on success.
+export const indexModule = (root: string, course: Course, m: PlannedModule): string[] => {
+  const dir = join(root, moduleFolder(course, m));
+  const placed = moduleItems(m);
+  const missing = placed.map(({ item, dir: sub }) => join(dir, sub, BUILT[item.kind])).filter((f) => !existsSync(f));
+  if (missing.length) return [`Not built yet:\n${missing.join("\n")}`];
+  // Notes (warnings) are for module.ts check, not here.
+  const { errors } = checkModule(root, course, m, { pagesOnly: true });
+  if (errors.length) return errors;
+  const json = (p: Placed) => JSON.parse(readFileSync(join(dir, p.dir, FILE[p.item.kind]), "utf8"));
+  const figures = new Map<Placed, Map<string, string>>();
+  for (const p of placed.filter((p) => p.item.kind === "reading")) {
+    try {
+      figures.set(p, renderFigures(Reading.parse(json(p)), join(dir, p.dir), join(dir, p.dir, "figures"), { cachedOnly: true }));
+    } catch (e) {
+      return [(e as Error).message];
+    }
+  }
+  const lengths = placed.map(({ item, dir: sub }) => length(join(dir, sub), item.kind));
+  const pageFor = (p: Placed, i: number) => {
+    switch (p.item.kind) {
+      case "video": return videoHtml(course, m, lengths, i, Storyboard.parse(json(p)));
+      case "quiz": return quizHtml(Quiz.parse(json(p)), moduleFrame(course, m, p.dir, p));
+      case "practice": return practiceHtml(Practice.parse(json(p)), moduleFrame(course, m, p.dir, p));
+      case "reading": return readingHtml(Reading.parse(json(p)), figures.get(p)!, moduleFrame(course, m, p.dir, p));
+    }
+  };
+  const pages: [string, string][] = placed.map((p, i) => [join(dir, p.dir, PAGE[p.item.kind]), pageFor(p, i)]);
+  pages.push([join(dir, "index.html"), indexHtml(course, m, lengths)]);
+  for (const [file, html] of pages) writeFileSync(file, html);
+  console.log(`Wrote ${pages.length} pages in ${dir}`);
+  return [];
+};
+
+// The final quiz's frame: the bar alone (it belongs to no module), and its own progress key.
+export const finalFrame = (course: Course, quiz: { title: string }): Frame => ({
+  trail: [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }],
+  item: finalKey(course),
+});
+
+// Rebuilds the final quiz's page from its quiz.json, with the bar alone (it belongs to no module).
+export const indexFinal = (root: string, course: Course): string[] => {
+  const file = join(root, finalFolder(course), "quiz.html");
+  if (!existsSync(file)) return [`Not built yet:\n${file}`];
+  const rel = finalStart(course).path;
+  let data: unknown;
+  try { data = JSON.parse(readFileSync(join(root, rel), "utf8")); } catch (e) { return [`${rel}: ${(e as Error).message}`]; }
+  const errors = checkQuiz(data);
+  if (errors.length) return errors;
+  const quiz = Quiz.parse(data);
+  const final = checkFinal(course, quiz);
+  if (final.length) return final;
+  writeFileSync(file, quizHtml(quiz, finalFrame(course, quiz)));
+  console.log(`Wrote ${file}`);
+  return [];
+};
+
+// Every page of the course (`index <course.json> all`): each built module (one that isn't is named and skipped), the
+// final quiz if built, then the course page. A module that fails is reported and left as it was; the others are still
+// rebuilt. Returns the errors, each prefixed with its folder.
+export const indexAll = (root: string, course: Course): string[] => {
+  const errors: string[] = [];
+  for (const m of course.modules) {
+    if (!isBuilt(root, course, m)) { console.log(`skipped ${moduleFolder(course, m)}: not built yet`); continue; }
+    errors.push(...indexModule(root, course, m as PlannedModule).map((e) => `${moduleFolder(course, m)}: ${e}`));
+  }
+  if (existsSync(join(root, finalFolder(course), "quiz.html"))) errors.push(...indexFinal(root, course).map((e) => `${finalFolder(course)}: ${e}`));
+  else console.log(`skipped ${finalFolder(course)}: not built yet`);
+  writeCoursePage(root, course);
+  return errors;
+};
+
 const fail = (errors: string[]) => {
   if (!errors.length) return;
   console.error(errors.join("\n"));
@@ -367,7 +455,7 @@ const fail = (errors: string[]) => {
 
 if (import.meta.main) {
   const [command, path, moduleId] = process.argv.slice(2);
-  const usage = "Usage: node scripts/module.ts init|index|check <path/to/course.json> <module-id|final>";
+  const usage = "Usage: node scripts/module.ts init|index|check <path/to/course.json> <module-id|final>, or index <path/to/course.json> all";
   const input = readJson(["init", "index", "check"].includes(command) ? path : undefined, usage);
   fail(check(input));
   const course = input as Course;
@@ -380,15 +468,13 @@ if (import.meta.main) {
     console.log(`started ${rel}`);
   };
 
-  if (moduleId === "final") {
-    const { path: rel, file } = finalStart(course);
-    if (command === "init") write(rel, file);
-    else {
-      if (!existsSync(join(root, finalFolder(course), "quiz.html"))) fail([`Not built yet:\n${join(root, finalFolder(course), "quiz.html")}`]);
-      const quiz = Quiz.parse(JSON.parse(readFileSync(join(root, rel), "utf8")));
-      fail(checkFinal(course, quiz));
-      const file = join(root, finalFolder(course), "quiz.html");
-      writeFileSync(file, withHeader(readFileSync(file, "utf8"), [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }]));
+  if (command === "index" && moduleId === "all") fail(indexAll(root, course));
+  else if (moduleId === "final") {
+    if (command === "init") {
+      const { path: rel, file } = finalStart(course);
+      write(rel, file);
+    } else {
+      fail(indexFinal(root, course));
       writeCoursePage(root, course);
     }
   } else {
@@ -398,31 +484,13 @@ if (import.meta.main) {
     if (!isPlanned(found!)) fail([`Module "${moduleId}" isn't planned yet: plan its lessons and quiz in course.json first (curriculum rule 17)`]);
     const m = found as PlannedModule;
     if (command === "check") {
-      const { errors, notes } = checkModule(root, course, m!);
+      const { errors, notes } = checkModule(root, course, m);
       if (notes.length) console.error(notes.join("\n"));
       fail(errors);
-      console.log(`OK: module "${m!.id}", ${m!.lessons.length} lessons, ${moduleItems(m!).length} items. Next: the teaching review (teaching-critic.md).`);
-    } else if (command === "init") for (const { path: rel, file } of starts(course, m!)) write(rel, file);
+      console.log(`OK: module "${m.id}", ${m.lessons.length} lessons, ${moduleItems(m).length} items. Next: the teaching review (teaching-critic.md).`);
+    } else if (command === "init") for (const { path: rel, file } of starts(course, m)) write(rel, file);
     else {
-      const dir = join(root, moduleFolder(course, m!));
-      const placed = moduleItems(m!);
-      const missing = placed.map(({ item, dir: sub }) => join(dir, sub, BUILT[item.kind])).filter((f) => !existsSync(f));
-      if (missing.length) fail([`Not built yet:\n${missing.join("\n")}`]);
-      fail(checkLookBack(course, m!, Quiz.parse(JSON.parse(readFileSync(join(dir, placed.at(-1)!.dir, "quiz.json"), "utf8")))));
-      const lengths = placed.map(({ item, dir: sub }) => length(join(dir, sub), item.kind));
-      placed.forEach(({ item, dir: sub }, i) => {
-        if (item.kind !== "video") return;
-        const sb = Storyboard.parse(JSON.parse(readFileSync(join(dir, sub, FILE.video), "utf8")));
-        writeFileSync(join(dir, sub, PAGE.video), videoHtml(course, m!, lengths, i, sb));
-      });
-      console.log(`Wrote ${placed.filter((p) => p.item.kind === "video").length} video pages`);
-      for (const { item, dir: sub } of placed.filter((p) => p.item.kind !== "video")) {
-        const file = join(dir, sub, PAGE[item.kind]);
-        writeFileSync(file, withHeader(readFileSync(file, "utf8"), trail(course, m!, depthOf(sub), { href: PAGE[item.kind], title: item.title })));
-      }
-      const built = course.modules.map((x) => x === m || existsSync(join(root, moduleFolder(course, x), "index.html")));
-      writeFileSync(join(dir, "index.html"), indexHtml(course, m!, lengths, built));
-      console.log(`Wrote ${join(dir, "index.html")}`);
+      fail(indexModule(root, course, m));
       writeCoursePage(root, course);
     }
   }

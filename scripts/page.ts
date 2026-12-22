@@ -1,4 +1,4 @@
-// The shell shared by the quiz, reading, module and course pages (claude/specs/quiz.md, reading.md): colour tokens
+// The shell shared by every page (claude/specs/pages.md; quiz.md, reading.md, practice.md): colour tokens
 // in light and dark, the brand header and font (specs/brand-identity.md), escaping, and a Content-Security-Policy
 // that blocks every request. Inline style and script are allowed by hash, never by 'unsafe-inline'; the font is
 // embedded as a data: URI, so the page stays one offline file.
@@ -28,16 +28,37 @@ const LOCKUP = `<svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
 </svg><span><b>Visually</b> Learn Anything</span>`;
 const TOGGLE = `<button id="theme" class="theme" type="button" aria-label="Dark mode" aria-pressed="false" hidden><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons["circle-half"].body}</svg></button>`;
 
-// The bar at the top of every page (curriculum "Pages"): the lockup, a breadcrumb trail when the page sits in a
-// course (course › module › item, the last one this page), and the theme toggle. `module.ts index` also writes it
-// into quiz, reading and practice pages, which are built before the course around them exists.
+// The bar at the top of every page (specs/pages.md): the lockup, a breadcrumb trail when the page sits in a course
+// (course › module › item, the last one this page), and the theme toggle.
 export type Crumb = { href: string; label: string };
 export const siteHeader = (trail: Crumb[] = []) => `<header class="site"><div class="bar">
 ${trail.length ? `<a class="logo" href="${escapeHtml(trail[0].href)}">${LOCKUP}</a>` : `<span class="logo">${LOCKUP}</span>`}
 ${trail.length ? `<nav class="crumbs" aria-label="Breadcrumbs"><ol>${trail.map((c, i) => `<li><a href="${escapeHtml(c.href)}"${i === trail.length - 1 ? ' aria-current="page"' : ""}>${escapeHtml(c.label)}</a></li>`).join("")}</ol></nav>\n` : ""}${TOGGLE}
 </div></header>`;
-// Swaps a built page's bar for a new one; the bar holds no style, so the page's CSP hashes still hold.
-export const withHeader = (html: string, trail: Crumb[]) => html.replace(/<header class="site">[^]*?<\/header>/, siteHeader(trail));
+
+// A Phosphor icon, decorative (the text beside it names the thing).
+export const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons[name].body}</svg>`;
+
+// What a page sits in: the bar's trail and, inside a module, the sidebar. Page builders pass data; the shell owns the
+// markup, so every page's bar and sidebar are the same.
+// `done` is an item's progress key (specs/pages.md, "progress"); `item` on a frame is the page's own, and `mark`
+// ends the page with a "Mark as complete" button (readings and practices).
+export type SideLink = { label: string; href: string; icon?: string; current?: boolean; done?: string };
+export type Side = { label: string; top: SideLink; groups: { title: string; links: SideLink[] }[] };
+export type Frame = { trail?: Crumb[]; side?: Side; item?: string; mark?: boolean };
+// What the progress script shows on a done item; hidden until then, and without the script.
+export const TICK = `<span class="tick" hidden>${icon("check-circle")}<span class="vh">Completed</span></span>`;
+export const doneAttr = (key?: string) => (key ? ` data-done="${escapeHtml(key)}"` : "");
+// A bar over these items' keys, "N of M items done"; hidden until the progress script fills it in.
+export const countBar = (keys: string[], label: string) => `<p class="count" hidden data-count="${escapeHtml(JSON.stringify(keys))}"><progress aria-label="${escapeHtml(label)}"></progress><span></span></p>`;
+// A toggle (`aria-pressed`): its label stays the same and the pressed state shows as a filled button with a check.
+const MARK = `<p class="mark"><button id="mark" type="button" hidden aria-pressed="false">${icon("check-circle")}<span>Mark as complete</span></button></p>`;
+const sideLink = (l: SideLink) => `<a href="${escapeHtml(l.href)}"${l.current ? ' aria-current="page"' : ""}${doneAttr(l.done)}>${l.icon ? icon(l.icon) : ""}<span>${escapeHtml(l.label)}</span>${l.done ? TICK : ""}</a>`;
+const keysOf = (side: Side) => side.groups.flatMap((g) => g.links.flatMap((l) => (l.done ? [l.done] : [])));
+export const sidebar = (side: Side) => `<nav class="side" aria-label="${escapeHtml(side.label)}">
+<p class="side-top">${sideLink(side.top)}</p>
+${keysOf(side).length ? `${countBar(keysOf(side), `${side.label} progress`)}\n` : ""}${side.groups.map((g) => `<h2>${escapeHtml(g.title)}</h2>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol>`).join("\n")}
+</nav>`;
 
 // The light/dark toggle: the learner's pick, kept in localStorage for every page, wins over the system setting.
 // The button stays hidden without JavaScript, where the page follows prefers-color-scheme as before.
@@ -47,54 +68,100 @@ const dark=()=>r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-col
 addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("theme");b.hidden=false;const sync=()=>b.setAttribute("aria-pressed",String(dark()));sync();
 b.onclick=()=>{r.dataset.theme=dark()?"light":"dark";try{localStorage.setItem(k,r.dataset.theme)}catch{}sync()}});`;
 
+// Progress (specs/pages.md, "progress"): one localStorage key per done item, named by the `data-done` attributes the
+// frame writes. It shows each done item's check, fills each `data-count` bar and wires "Mark as complete";
+// `document.vlaDone(on)` marks or unmarks the page's own item (`<main data-item>`). With storage blocked it does nothing, and everything it shows stays hidden.
+export const PROGRESS_SCRIPT = `let s;try{s=localStorage;s.length}catch{s=null}
+if(s){const has=k=>s.getItem(k)==="1";
+const paint=()=>{for(const e of document.querySelectorAll("[data-done]"))e.querySelector(".tick").hidden=!has(e.dataset.done);
+for(const e of document.querySelectorAll("[data-count]")){const k=JSON.parse(e.dataset.count),n=k.filter(has).length,p=e.querySelector("progress");p.max=k.length;p.value=n;e.lastChild.textContent=n+" of "+k.length+" items done";e.hidden=false}
+const b=document.getElementById("mark"),i=document.querySelector("main").dataset.item;if(b&&i){b.hidden=false;b.setAttribute("aria-pressed",String(has(i)));b.onclick=()=>document.vlaDone(b.getAttribute("aria-pressed")!=="true")}};
+document.vlaDone=(on=true)=>{const k=document.querySelector("main").dataset.item;if(!k)return;try{on?s.setItem(k,"1"):s.removeItem(k)}catch{}paint()};
+addEventListener("DOMContentLoaded",paint);addEventListener("pageshow",e=>{if(e.persisted)paint()});addEventListener("storage",paint)}`;
+
 const vars = (c: Record<string, string>) => Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(";");
 
-// Type follows the reading research in claude/specs/reading.md ("Look"): 18px, line height 1.6, about 70
-// characters a line, headings that stand out for scanning.
-const BASE_CSS = `
+// Three tiers (specs/pages.md, "Style isolation"). The fonts and colour tokens are unlayered. The shell's element
+// defaults sit in `@layer base` and each page kind's CSS in `@layer page`, which beats base whatever the selectors.
+// The chrome (bar, sidebar, frame, skip link) is unlayered, so any layered rule loses to it, and it sets every box
+// property it relies on: a page's `button{…}` or `h2{…}` can't reach the toggle or the sidebar. Type follows the
+// reading research in claude/specs/reading.md ("Look"): 18px, line height 1.6, about 70 characters a line.
+const FONT_STACK = `"Google Sans Flex",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+const TOKENS_CSS = `@layer base, page;
 @font-face{font-family:"Google Sans Flex";font-weight:100 1000;font-display:swap;src:url(data:font/woff2;base64,${FONT}) format("woff2")}
 :root{${vars(colours.light)};color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){${vars(colours.dark)};color-scheme:dark}}
 :root[data-theme=dark]{${vars(colours.dark)};color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--background);color:var(--text);font:18px/1.6 "Google Sans Flex",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:38rem;margin:0 auto;padding:0 1rem}
-main{padding-top:1.5rem;padding-bottom:4rem}
-.site{border-bottom:1px solid var(--rule)}
-.bar{max-width:76rem;margin:0 auto;padding:.5rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.25rem;font-size:.95rem}
-.logo{display:flex;align-items:center;gap:.5rem;font-weight:500;color:var(--text);text-decoration:none;flex:none}
-.logo svg{width:28px;height:28px;flex:none}
-.logo b{font-weight:500;color:var(--accent)}
-.crumbs{flex:1 1 0;min-width:0}
-.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .4rem}
-.crumbs li{display:flex;align-items:center;gap:.4rem;min-width:0}
-.crumbs li+li::before{content:"›" / "";color:var(--textDim)}
-.crumbs a{color:var(--textDim);text-decoration:underline;text-underline-offset:.15em;display:inline-block;max-inline-size:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
-.crumbs a[aria-current]{color:var(--text);font-weight:600;text-decoration:none;max-inline-size:none;white-space:normal}
-@media (max-width:48rem){.crumbs{order:1;flex-basis:100%}.crumbs a{max-inline-size:9rem}}
-@media (forced-colors:active){.crumbs a[aria-current]{text-decoration:underline}}
-@media print{.crumbs,.theme{display:none}}
-.theme{margin-inline-start:auto;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--text);cursor:pointer}
-.theme[hidden]{display:none}
-.theme svg{width:22px;height:22px}
-.owl-head{fill:var(--accent)} .owl-face{fill:var(--face)} .owl-ink{fill:#202124}
+`;
+const BASE_CSS = `@layer base{
+:where(*,*::before,*::after){box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--text);font:18px/1.6 ${FONT_STACK}}
+main{max-width:38rem;margin:0 auto;padding:1.5rem 0 4rem}
+.with-side>main{margin:0}
+main:focus{outline:none}
 h1{font-size:2rem;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0 0 .35rem}
 h2{font-size:1.4rem;line-height:1.3;font-weight:600}
 p{margin:0 0 1.1em}
 a{color:var(--accent);text-underline-offset:.15em}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+}
+`;
+const CHROME_CSS = `
+.skip{position:absolute;top:.5rem;left:1rem;z-index:2;box-sizing:border-box;margin:0;padding:.5rem 1rem;border:2px solid var(--accent);border-radius:8px;background:var(--background);color:var(--text);font:600 1rem/1.4 ${FONT_STACK};text-decoration:none}
+.skip:not(:focus){clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;padding:0;border:0}
+.site{display:block;box-sizing:border-box;margin:0;padding:0;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--text);font:400 .95rem/1.6 ${FONT_STACK}}
+.bar{box-sizing:border-box;max-width:76rem;margin:0 auto;padding:.5rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.25rem}
+.logo{display:flex;align-items:center;gap:.5rem;margin:0;padding:0;font-weight:500;color:var(--text);text-decoration:none;flex:none}
+.logo svg{display:block;width:28px;height:28px;flex:none}
+.logo b{font-weight:500;color:var(--accent)}
+.owl-head{fill:var(--accent)} .owl-face{fill:var(--face)} .owl-ink{fill:#202124}
+.crumbs{flex:1 1 0;min-width:0;margin:0;padding:0}
+.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .4rem}
+.crumbs li{display:flex;align-items:center;gap:.4rem;min-width:0;margin:0;padding:0}
+.crumbs li+li::before{content:"›" / "";color:var(--textDim)}
+.crumbs a{color:var(--textDim);text-decoration:underline;text-underline-offset:.15em;display:inline-block;max-inline-size:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.crumbs a[aria-current]{color:var(--text);font-weight:600;text-decoration:none;max-inline-size:none;white-space:normal}
+.theme{box-sizing:border-box;flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:0;min-height:0;margin:0 0 0 auto;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:var(--text);font:inherit;cursor:pointer;filter:none;opacity:1;box-shadow:none}
+[hidden]{display:none!important}
+.theme svg{display:block;width:22px;height:22px}
+.frame{box-sizing:border-box;max-width:76rem;margin:0 auto;padding:0 1rem}
+.with-side{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;align-items:start}
+.side{box-sizing:border-box;position:sticky;top:0;max-height:100vh;max-height:100dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:1.5rem 0 2rem;border:0;background:none;color:var(--text);font:400 .92rem/1.45 ${FONT_STACK}}
+.side h2{margin:1.2rem 0 .4rem;padding:0 .6rem;border:0;font-size:.8rem;line-height:1.45;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--textDim)}
+.side ol{list-style:none;margin:0;padding:0}
+.side li,.side-top{margin:0;padding:0}
+.side a{display:flex;gap:.5rem;align-items:flex-start;margin:0;padding:.45rem .6rem;border:0;border-radius:8px;background:none;color:var(--text);font-weight:400;text-decoration:none}
+.side-top a{font-weight:600}
+.side a:hover{background:var(--surface)}
+.side a[aria-current=page]{background:var(--selected);font-weight:600}
+.side .ic{display:block;width:18px;height:18px;flex:none;margin:.1rem 0 0;color:var(--textDim)}
+.side .tick{flex:none;margin:0 0 0 auto}.side .tick .ic{color:var(--right)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.count{display:grid;gap:.3rem;margin:.4rem 0 0;padding:0;font-size:.85rem;color:var(--textDim)}.side .count{padding:0 .6rem}
+.count progress{display:block;width:100%;margin:0;accent-color:var(--accent)}
+.mark{margin:2.5rem 0 0;padding:0}
+#mark{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;min-height:44px;margin:0;padding:.6rem 1.2rem;border:2px solid var(--accent);border-radius:999px;background:none;color:var(--accent);font:600 1rem/1.2 ${FONT_STACK};cursor:pointer}
+#mark .ic{width:20px;height:20px;flex:none;opacity:.35}
+#mark[aria-pressed=true]{background:var(--accent);color:var(--surface)}#mark[aria-pressed=true] .ic{opacity:1}
+#mark:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:is(.site,.side,.skip) :focus-visible,.skip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:56rem){.with-side{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;max-height:none;order:2;border-top:1px solid var(--rule)}}
+@media (max-width:48rem){.crumbs{order:1;flex-basis:100%}.crumbs a{max-inline-size:9rem}}
+@media (forced-colors:active){.crumbs a[aria-current],.side a[aria-current=page]{text-decoration:underline}}
+@media print{.crumbs,.theme,.side,.skip,.mark{display:none}.with-side{display:block}.bar{max-width:none;padding:0}}
 `;
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const hash = (s: string) => `'sha256-${createHash("sha256").update(s).digest("base64")}'`;
 
-// A whole page. `body` is trusted markup built by the caller with escapeHtml; `script` (optional) runs as a module.
-// `dataImages` allows `data:` images (reading figures) and nothing else; `media` allows the page's own video and inline
-// `data:` captions (the video page).
-export const page = ({ title, css, body, script, dataImages = false, media = false, trail }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean; trail?: Crumb[] }) => {
-  const style = BASE_CSS + css;
+// A whole page. `body` is the trusted content of `<main>`, built by the caller with escapeHtml; `css` is the page
+// kind's own, layered below the chrome; `frame` places it in a course (the bar's trail, the module sidebar).
+// `script` (optional) runs as a module. `dataImages` allows `data:` images (reading figures) and nothing else;
+// `media` allows the page's own video and inline `data:` captions (the video page).
+export const page = ({ title, css, body, script, dataImages = false, media = false, frame = {} }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean; frame?: Frame }) => {
+  const style = `${TOKENS_CSS}${BASE_CSS}${CHROME_CSS}@layer page{${css}}\n`;
   const csp = [
-    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
+    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)} ${hash(PROGRESS_SCRIPT)}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
     "base-uri 'none'", "form-action 'none'",
   ].filter(Boolean).join("; ");
   return `<!doctype html>
@@ -107,10 +174,15 @@ export const page = ({ title, css, body, script, dataImages = false, media = fal
 <title>${escapeHtml(title)}</title>
 <style>${style}</style>
 <script>${THEME_SCRIPT}</script>
+<script>${PROGRESS_SCRIPT}</script>
 </head>
 <body>
-${siteHeader(trail)}
+${frame.side ? `<a class="skip" href="#content">Skip to content</a>\n` : ""}${siteHeader(frame.trail)}
+<div class="frame${frame.side ? " with-side" : ""}">
+${frame.side ? `${sidebar(frame.side)}\n` : ""}<main id="content"${frame.side ? ' tabindex="-1"' : ""}${frame.item ? ` data-item="${escapeHtml(frame.item)}"` : ""}>
 ${body}
+${frame.mark ? `${MARK}\n` : ""}</main>
+</div>
 ${script ? `<script type="module">${script}</script>\n` : ""}</body>
 </html>
 `;

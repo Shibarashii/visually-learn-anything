@@ -1,4 +1,4 @@
-import { THEME_SCRIPT } from "../scripts/page.ts";
+import { PROGRESS_SCRIPT, THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -102,8 +102,8 @@ const html = (r: Reading = example()) => {
 
 test("the page has no script and loads nothing from outside", () => {
   const page = html();
-  assert.doesNotMatch(page.replace(`<script>${THEME_SCRIPT}</script>`, ""), /<script/i, "no script but the theme toggle");
-  assert.match(page, /content="default-src 'none'; style-src 'sha256-[^']+'; font-src data:; script-src 'sha256-[^']+'; img-src data:;/);
+  assert.doesNotMatch(page.replace(`<script>${THEME_SCRIPT}</script>`, "").replace(`<script>${PROGRESS_SCRIPT}</script>`, ""), /<script/i, "no script but the theme and progress scripts");
+  assert.match(page, /content="default-src 'none'; style-src 'sha256-[^']+'; font-src data:; script-src 'sha256-[^']+' 'sha256-[^']+'; img-src data:;/);
   for (const [, url] of page.matchAll(/\ssrc="([^"]*)"/g)) assert.ok(url.startsWith("data:image/png;base64,"), url);
   for (const [, url] of page.matchAll(/\shref="([^"]*)"/g)) assert.ok(url.startsWith("#") || url.startsWith("https://") || url === "video.mp4", url);
   for (const [, alt] of page.matchAll(/<img[^>]*\salt="([^"]*)"/g)) assert.ok(alt.length > 0);

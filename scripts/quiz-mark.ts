@@ -50,6 +50,9 @@ export const mark = (quiz: Quiz, answers: Record<string, Answer | undefined>) =>
   return { score: questions.filter((m) => m.correct).length, total: questions.length, questions, objectives };
 };
 
+// Passed: at least MASTERY of the questions right (pages.md, "progress": the quiz then counts as done).
+export const passed = ({ score, total }: { score: number; total: number }) => total > 0 && score / total >= MASTERY;
+
 // The text "Copy results" puts on the clipboard, for pasting into chat (quiz.md, "The page").
 export const summary = (quiz: Quiz, result: ReturnType<typeof mark>) => [
   `Quiz: ${quiz.title} — ${result.score}/${result.total}`,

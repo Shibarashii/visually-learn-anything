@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { drawnStoryboard, figuresOf, inlineRuns, isDrawn, readingMinutes, type Block, type Figure, type Reading } from "../renderer/src/reading.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
-import { escapeHtml as esc, page, readJson } from "./page.ts";
+import { escapeHtml as esc, page, readJson, type Frame } from "./page.ts";
 import { renderFrames, shotsFor } from "./stills.ts";
 import { check } from "./validate-reading.ts";
 
@@ -50,7 +50,7 @@ sup a{text-decoration:none;font-weight:600;font-size:.85em}
 .sources li{margin:.4rem 0;overflow-wrap:anywhere}
 @media print{
 body{background:#fff;color:#000;font-size:12pt}
-main,.bar{max-width:none;padding:0}
+main{max-width:none;padding:0}
 a,summary,.meta,figcaption,.fits,.check>p:first-child strong{color:#000}
 .example,.check,.goals{border-color:#000;break-inside:avoid}
 figure{break-inside:avoid}
@@ -69,7 +69,8 @@ const inline = (s: string) => inlineRuns(s).runs
 export const figureKey = (f: Figure) => (isDrawn(f) ? `drawn:${JSON.stringify(f)}` : `${f.storyboard}#${f.scene}${f.highlight ? "+lit" : ""}`);
 
 // The page, from a valid reading and its figures (figureKey → data: URI). Pure, so tests need no render.
-export const readingHtml = (reading: Reading, figures: Map<string, string>) => {
+// `frame` places the page in its course (specs/pages.md); built on its own, it has the bar alone.
+export const readingHtml = (reading: Reading, figures: Map<string, string>, frame?: Frame) => {
   // Sources are numbered in the order they're first cited (rule 8); uncited ones follow.
   const numbers = new Map<string, number>();
   const cite = (ids: string[] | undefined) => {
@@ -115,14 +116,15 @@ ${answer("Show answer", `${inline(b.answer)}${cite(b.sources)}`)}</section>`;
   const byNumber = [...reading.sources].sort((a, b) => numbers.get(a.id)! - numbers.get(b.id)!);
   parts.push(`<h2>Sources</h2><ol class="sources">${byNumber.map((s) => `<li id="source-${numbers.get(s.id)}"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join("")}</ol>`);
 
-  return page({ title: reading.title, css: CSS, body: `<main>\n${parts.join("\n")}\n</main>`, dataImages: true });
+  return page({ title: reading.title, css: CSS, body: parts.join("\n"), dataImages: true, frame });
 };
 
 // Renders each figure once (its scene's last frame, half size, 960×540) and caches the PNG in `cacheDir`, keyed by
 // what it's drawn from, so a rewrite of the reading doesn't re-render unchanged figures. Each storyboard renders in
 // one Remotion pass: a module storyboard with its highlights removed (or kept, for `highlight: true`), and the
 // reading's own drawings as one throwaway storyboard (drawnStoryboard).
-export const renderFigures = (reading: Reading, dir: string, cacheDir: string) => {
+// With `cachedOnly` (a rebuild inside a course, specs/pages.md) it renders nothing: a figure not in the cache is an error.
+export const renderFigures = (reading: Reading, dir: string, cacheDir: string, { cachedOnly = false } = {}) => {
   const figures = new Map<string, string>();
   const jobs = new Map<string, { board: Storyboard; items: Map<string, { scene: string; hash: string }> }>();
   const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
@@ -142,10 +144,14 @@ export const renderFigures = (reading: Reading, dir: string, cacheDir: string) =
     const items = new Map(figuresOf(reading).filter(isDrawn).map((f, i) => [figureKey(f), { scene: `figure-${i + 1}`, hash: hash(JSON.stringify(f)) }]));
     jobs.set("drawn", { board: drawn, items });
   }
-  mkdirSync(cacheDir, { recursive: true });
-  for (const { board, items } of jobs.values()) {
+  const lists = [...jobs.values()].map(({ board, items }) => {
     const list = [...items].map(([key, i]) => ({ key, ...i, frame: shotsFor(board, i.scene).at(-1)!.frame, file: join(cacheDir, `${i.scene}-${i.hash}.png`) }));
-    const missing = list.filter((i) => !existsSync(i.file));
+    return { board, list, missing: list.filter((i) => !existsSync(i.file)) };
+  });
+  const uncached = lists.flatMap(({ missing }) => missing.map((i) => i.file));
+  if (cachedOnly && uncached.length) throw new Error(`Figures not rendered yet: run node scripts/reading.ts on ${join(dir, "reading.json")} first. Missing:\n${uncached.map((f) => `  ${f}`).join("\n")}`);
+  mkdirSync(cacheDir, { recursive: true });
+  for (const { board, list, missing } of lists) {
     if (missing.length) {
       const tmp = mkdtempSync(join(tmpdir(), "vla-figures-"));
       try {

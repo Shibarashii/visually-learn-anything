@@ -1,6 +1,6 @@
-import { THEME_SCRIPT } from "../scripts/page.ts";
+import { PROGRESS_SCRIPT, THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -8,8 +8,8 @@ import { Course } from "../renderer/src/course.ts";
 import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalStart, indexHtml, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
-import { siteHeader, withHeader } from "../scripts/page.ts";
+import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, finalFolder, finalFrame, finalKey, finalStart, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
+import { page, siteHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 
@@ -65,15 +65,15 @@ const lengths = [{ minutes: 2.5, text: "2.5 min" }, { text: "4 questions" }, { m
 test("the module page: lessons as cards of item rows, then the module quiz, with links, kinds and lengths, escaped", () => {
   const c = course();
   const html = indexHtml(c, c.modules[0], lengths);
-  const links = [...html.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]).filter((h) => /^\d/.test(h));
+  const links = [...html.slice(html.indexOf("<main")).matchAll(/<a href="([^"]+)"[^>]*>/g)].map((m) => m[1]).filter((h) => /^\d/.test(h));
   assert.deepEqual(links, ["01-trip/01-overview/video.html", "01-trip/02-check/quiz.html", "02-finding/01-dns/video.html", "02-finding/02-dns-reading/reading.html", "03-quiz/quiz.html"]);
   assert.match(html, /<h2>Lesson 2: Finding the server<\/h2>/);
   assert.match(html, /A DNS lookup &lt;step by step&gt;/);
   assert.match(html, /Video, the overview · 2.5 min/);
   assert.match(html, /Quiz · 4 questions/);
   assert.match(html, /6 min of videos.*4 min of reading.*2 quizzes/s);
-  assert.match(html, /aria-current="page"/, "the sidebar marks this module");
-  assert.doesNotMatch(html.replace(`<script>${THEME_SCRIPT}</script>`, ""), /<script/, "no script but the theme toggle");
+  assert.match(html, /<p class="side-top"><a href="index.html" aria-current="page">/, "the sidebar marks the module page");
+  assert.doesNotMatch(html.replace(`<script>${THEME_SCRIPT}</script>`, "").replace(`<script>${PROGRESS_SCRIPT}</script>`, ""), /<script/, "no script but the theme and progress scripts");
   assert.match(html, /<button id="theme"[^>]* aria-pressed="false" hidden>/, "the toggle shows only once its script runs");
   assert.match(html, /script-src 'sha256-[^']+'/, "the CSP allows the toggle's script by hash");
   assert.match(html, /:root\[data-theme=dark\]\{/);
@@ -91,7 +91,7 @@ test("a video page: the player with inline captions, previous and next, transcri
   assert.match(html, /href="..\/..\/02-finding\/02-dns-reading\/reading.html">Next: /);
   assert.match(html, /<summary>Transcript<\/summary>/);
   assert.match(html, new RegExp(sb.lesson.sources[0].url.replace(/[.?/]/g, "\\$&")));
-  assert.match(html, /aria-current="page"><svg[^]*?A DNS lookup &lt;step by step&gt;/);
+  assert.match(html, /aria-current="page"[^>]*><svg[^]*?A DNS lookup &lt;step by step&gt;/);
 });
 
 // A course of three modules, each a copy of the one above with its own ids.
@@ -114,9 +114,9 @@ test("every page has the same bar: lockup, breadcrumb trail ending at this page,
   assert.deepEqual(crumbs(indexHtml(c, two, lengths)), [["../index.html", "How the internet works", false], ["index.html", "Module 2: One request, end to end", true]]);
   const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
   assert.deepEqual(crumbs(videoHtml(c, two, lengths, 2, sb)).map(([h]) => h), ["../../../index.html", "../../index.html", "video.html"]);
-  // A quiz page built on its own gets the bar from module.ts index.
+  // A quiz page rebuilt by module.ts index gets the trail through its frame.
   const t = trail(c, two, 1, { href: "quiz.html", title: "Check <yourself>" });
-  const html = withHeader(`<body>\n${siteHeader()}\n<main></main>`, t);
+  const html = page({ title: "Check", css: "", body: "", frame: { trail: t } });
   assert.deepEqual(crumbs(html).at(-1), ["quiz.html", "Check &lt;yourself&gt;", true]);
   assert.match(html, /<a class="logo" href="..\/..\/index.html">/, "the lockup leads to the course page");
   assert.match(html, /<button id="theme"/);
@@ -176,6 +176,20 @@ test("the course page links built modules and marks the rest", () => {
   assert.match(html, /Final check<\/h3>\n<p class="meta">Quiz on every module · after the last module/);
 });
 
+test("the course page: a course bar over every built item and the final quiz, and a count on each built module's card", () => {
+  const c = threeModules();
+  const one = c.modules[0] as PlannedModule;
+  const ones = moduleItems(one).map((p) => doneKey(c, one, p.item));
+  const counts = (html: string) => [...html.matchAll(/<p class="count" hidden data-count="([^"]+)"><progress aria-label="([^"]+)">/g)].map((m) => [m[2], JSON.parse(m[1].replaceAll("&quot;", '"'))]);
+  const html = courseHtml(c, [{ minutes: 95, counts: ["2 quizzes"] }, undefined, undefined], true);
+  assert.deepEqual(counts(html), [["Course progress", [...ones, finalKey(c)]], ["Module 1 progress", ones]], "unbuilt modules have no count");
+  assert.match(html, /<\/p>\n<p class="count" hidden[^]*<h2>What you'll learn/, "the course bar sits in the header, before the outcomes");
+  assert.deepEqual(counts(courseHtml(c, [{ minutes: 95, counts: [] }, undefined, undefined], false))[0][1], ones, "no final quiz until it's built");
+  assert.equal(finalFrame(c, { title: "Final" }).item, finalKey(c));
+  assert.match(html, new RegExp(`<h3><a href="${finalFolder(c)}/quiz.html" data-done="${finalKey(c)}">Final check<span class="tick" hidden>[^]*?Completed</span></span></a></h3>`), "the final card shows a check once passed");
+  assert.doesNotMatch(courseHtml(c, [{ minutes: 95, counts: [] }, undefined, undefined], false), /data-done="[^"]*:final"/);
+});
+
 test("outline.md shows each module's lessons, items, placement, time and narration cost", () => {
   const c = threeModules();
   c.modules[1].placement = "review";
@@ -209,6 +223,79 @@ test("check runs each item's own validator, prefixed with its folder, and report
   }
 });
 
+test("before a rebuild, videos need only their schema: a newer content rule can't block a built course", () => {
+  const c = course();
+  const root = mkdtempSync(join(tmpdir(), "vla-module-"));
+  try {
+    // A storyboard that parses but breaks a content rule (a beat cites a source the lesson doesn't list).
+    const sb = JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8"));
+    sb.video.scenes[0].beats[0].sources = ["not-listed"];
+    for (const { path } of starts(c, c.modules[0]).filter((s) => s.path.endsWith("storyboard.json"))) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), JSON.stringify(sb));
+    }
+    const video = (errors: string[]) => errors.filter((e) => e.includes("storyboard.json"));
+    assert.ok(video(checkModule(root, c, c.modules[0]).errors).length, "module.ts check runs the full storyboard check");
+    assert.deepEqual(video(checkModule(root, c, c.modules[0], { pagesOnly: true }).errors), [], "index checks only the schema");
+    writeFileSync(join(root, "01-one-request/01-trip/01-overview/storyboard.json"), "{}");
+    assert.ok(video(checkModule(root, c, c.modules[0], { pagesOnly: true }).errors).some((e) => e.startsWith("01-trip/01-overview/storyboard.json: ")), "a storyboard that doesn't parse still fails");
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test("index refuses a module that isn't built or whose sources fail their checks, and writes nothing", () => {
+  const c = course();
+  const m = c.modules[0];
+  const root = mkdtempSync(join(tmpdir(), "vla-module-"));
+  try {
+    assert.ok(!isBuilt(root, c, m));
+    assert.match(indexModule(root, c, m).join("\n"), /^Not built yet:\n.*video\.mp4/);
+    // Every item "built" (an old page beside each), but its source is a fresh start that fails its checks.
+    const built = { video: "video.mp4", reading: "reading.html", practice: "practice.html", quiz: "quiz.html" };
+    for (const { path, file } of starts(c, m)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), JSON.stringify(file));
+    }
+    const pages = moduleItems(m).map((p) => join(root, "01-one-request", p.dir, built[p.item.kind]));
+    for (const f of pages) writeFileSync(f, "old");
+    assert.ok(isBuilt(root, c, m));
+    const errors = indexModule(root, c, m);
+    assert.ok(errors.some((e) => e.startsWith("03-quiz/quiz.json: ")), errors.join("\n"));
+    for (const f of pages) assert.equal(readFileSync(f, "utf8"), "old", `${f} left as it was`);
+    assert.ok(!existsSync(join(root, "01-one-request/index.html")), "no module page either");
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test("index all: skips unbuilt modules, reports a failing one and the final quiz, leaves them as they were, writes the course page", () => {
+  const c = threeModules() as Course & { modules: PlannedModule[] };
+  const [, two] = c.modules;
+  const root = mkdtempSync(join(tmpdir(), "vla-module-"));
+  try {
+    // Module two "built" from fresh starts that fail their checks; modules one and three not built at all.
+    const built = { video: "video.mp4", reading: "reading.html", practice: "practice.html", quiz: "quiz.html" };
+    for (const { path, file } of starts(c, two)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), JSON.stringify(file));
+    }
+    const pages = moduleItems(two).map((p) => join(root, moduleFolder(c, two), p.dir, built[p.item.kind]));
+    for (const f of pages) writeFileSync(f, "old");
+    // The final quiz's page exists but its quiz.json doesn't.
+    mkdirSync(join(root, finalFolder(c)));
+    writeFileSync(join(root, finalFolder(c), "quiz.html"), "old");
+    const errors = indexAll(root, c);
+    assert.ok(errors.some((e) => e.startsWith(`${moduleFolder(c, two)}: 03-quiz/quiz.json: `)), errors.join("\n"));
+    assert.ok(errors.some((e) => e.startsWith(`${finalFolder(c)}: `) && e.includes("quiz.json")), "the final quiz's missing source is an error, not a crash");
+    assert.ok(!errors.some((e) => e.startsWith(moduleFolder(c, c.modules[0]))), "an unbuilt module is skipped, not an error");
+    for (const f of [...pages, join(root, finalFolder(c), "quiz.html")]) assert.equal(readFileSync(f, "utf8"), "old");
+    assert.match(readFileSync(join(root, "index.html"), "utf8"), /<h1>How the internet works<\/h1>/, "the course page is written anyway");
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
 test("an in-depth course gives its items the use goal (ADR 0017)", () => {
   const c = course();
   c.learner.goal = "in-depth";
@@ -235,4 +322,12 @@ test("a practice item starts its file pointing back at the video that shows the 
   assert.equal(practice.file.fits.href, "../02-dns-reading/reading.html", "the last item before it that teaches its objective");
   assert.deepEqual(practice.file.objectives, [{ id: "dns", text: "Explain how DNS finds a server" }]);
   assert.match(outlineMd(c), /\| Practice \| Follow a lookup with dig \|/);
+});
+
+test("the final quiz's frame: the course and the quiz in the trail, no sidebar, and its own progress key", () => {
+  const c = threeModules();
+  const f = finalFrame(c, { title: "Final check" });
+  assert.deepEqual(f.trail, [{ href: "../index.html", label: c.title }, { href: "quiz.html", label: "Final check" }]);
+  assert.equal(f.side, undefined);
+  assert.equal(f.item, `vla-done:${c.title}:final`);
 });

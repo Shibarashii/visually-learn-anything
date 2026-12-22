@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, join } from "node:path";
 import type { Quiz } from "../renderer/src/quiz.ts";
-import { escapeHtml, page, readJson } from "./page.ts";
+import { escapeHtml, page, readJson, type Frame } from "./page.ts";
 import { check } from "./validate-quiz.ts";
 
 const CSS = `
@@ -31,9 +31,9 @@ input:disabled,input:disabled+*{cursor:default}
 .typed+.why{margin:.75rem 0 0}
 .verdict{display:inline-block;font-weight:600;font-size:.9rem;border:1.5px solid currentColor;border-radius:999px;padding:.1rem .75rem;margin:0 0 .75rem;clear:both}
 .right{color:var(--right)} .wrong{color:var(--wrong)}
-button{font:inherit;font-weight:600;color:var(--background);background:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:.6rem 1.5rem;min-height:2.75rem;cursor:pointer;margin:.25rem .5rem 0 0}
-button:hover{filter:brightness(1.08)}
-button:disabled{opacity:.5;cursor:default;filter:none}
+main button{font:inherit;font-weight:600;color:var(--background);background:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:.6rem 1.5rem;min-height:2.75rem;cursor:pointer;margin:.25rem .5rem 0 0}
+main button:hover{filter:brightness(1.08)}
+main button:disabled{opacity:.5;cursor:default;filter:none}
 #copy{background:transparent;color:var(--accent)}
 #result{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:14px;padding:1.25rem 1.25rem 1.4rem;margin:0 0 1.5rem}
 #result h2{font-size:1.6rem;margin:0 0 .75rem}
@@ -54,7 +54,8 @@ const pageScript = () => ["quiz-mark.ts", "quiz-page.ts"]
   .map((code) => code.replace(/^\s*import\s[^;]*;\s*$/gm, ""))
   .join("\n");
 
-export const quizHtml = (quiz: Quiz) => {
+// `frame` places the quiz in its course (specs/pages.md); built on its own, it has the bar alone.
+export const quizHtml = (quiz: Quiz, frame?: Frame) => {
   const script = pageScript();
   // JSON inside <script type="application/json"> isn't run; escaping "<" keeps "</script>" in quiz text from ending it.
   const data = JSON.stringify(quiz).replace(/</g, "\\u003c");
@@ -62,14 +63,13 @@ export const quizHtml = (quiz: Quiz) => {
     title: `${quiz.title} · Quiz`,
     css: CSS,
     script,
-    body: `<main>
-<h1>${escapeHtml(quiz.title)}</h1>
+    frame,
+    body: `<h1>${escapeHtml(quiz.title)}</h1>
 <p class="intro">${quiz.questions.length} questions. Answer them all, then press Submit to see how you did and why.</p>
 <section id="result" aria-labelledby="result-heading" hidden></section>
 <form id="questions" novalidate></form>
 <p id="status" role="status" aria-live="polite"></p>
 <noscript><p>This quiz needs JavaScript to mark your answers.</p></noscript>
-</main>
 <script type="application/json" id="quiz-data">${data}</script>`,
   });
 };
