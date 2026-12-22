@@ -109,12 +109,12 @@ Conventions: CLAUDE.md (kebab-case ids, `.ts` imports, `import type`, no `enum`)
 
 ## Success criteria
 
-- [ ] T47: on a rebuilt `ai-engineering-depth`, every page inside a module has the same bar and module sidebar; the course page and final quiz have the bar alone.
-- [ ] T47: the theme toggle measures 44×44px with a 50% radius on every page kind (checked in the browser).
-- [ ] T47: `node scripts/module.ts index <course.json> all` rebuilds the whole course and renders no figure.
-- [ ] T48: after finishing a video, marking a reading complete and passing a check, the module bar reads "3 of N" on every page of that module, the course page's bar and card count agree, and the three items show check marks. A reload keeps them.
-- [ ] T48: with JavaScript off, no bar, check or button shows, and nothing else changes.
-- [ ] Both: `node --test` and `npx tsc --noEmit` pass.
+- [x] T47: on a rebuilt `ai-engineering-depth`, every page inside a module has the same bar and module sidebar; the course page and final quiz have the bar alone.
+- [x] T47: the theme toggle measures 44×44px with a 50% radius on every page kind (checked in the browser).
+- [x] T47: `node scripts/module.ts index <course.json> all` rebuilds the whole course and renders no figure.
+- [x] T48: after finishing a video, marking a reading complete and passing a check, the module bar reads "3 of N" on every page of that module, the course page's bar and card count agree, and the three items show check marks. A reload keeps them.
+- [x] T48: with JavaScript off, no bar, check or button shows, and nothing else changes.
+- [x] Both: `node --test` and `npx tsc --noEmit` pass.
 
 ## Assumptions (correct any of these before T47 starts)
 
@@ -125,3 +125,4 @@ Conventions: CLAUDE.md (kebab-case ids, `.ts` imports, `import type`, no `enum`)
 ## Open questions
 
 1. Does `localStorage` hold across pages opened from `file://` in every browser? Chrome shares one store for all `file://` pages. Other browsers need checking by hand in T48; if one keeps a store per file, progress there works only when the course is served (as in the preview server).
+   Still open after T48-5: the browser pane opens local files under an opaque origin, one page at a time, so it can't test this. Try a built course opened from disk in Chrome, Firefox and Safari: mark an item done on one page, open another, and check the module bar counts it.
