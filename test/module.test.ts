@@ -8,7 +8,8 @@ import { Course } from "../renderer/src/course.ts";
 import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalStart, indexHtml, moduleItems, starts, videoHtml } from "../scripts/module.ts";
+import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalStart, indexHtml, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
+import { siteHeader, withHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 
@@ -105,6 +106,23 @@ const threeModules = () => {
   }));
   return c;
 };
+test("every page has the same bar: lockup, breadcrumb trail ending at this page, theme toggle", () => {
+  const c = threeModules();
+  const two = c.modules[1];
+  const crumbs = (html: string) => [...html.match(/<nav class="crumbs"[^]*?<\/nav>/)![0].matchAll(/<a href="([^"]+)"( aria-current="page")?>([^<]+)</g)].map((m) => [m[1], m[3], !!m[2]]);
+  assert.deepEqual(crumbs(courseHtml(c, [undefined, undefined, undefined], false)), [["index.html", "How the internet works", true]]);
+  assert.deepEqual(crumbs(indexHtml(c, two, lengths)), [["../index.html", "How the internet works", false], ["index.html", "Module 2: One request, end to end", true]]);
+  const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
+  assert.deepEqual(crumbs(videoHtml(c, two, lengths, 2, sb)).map(([h]) => h), ["../../../index.html", "../../index.html", "video.html"]);
+  // A quiz page built on its own gets the bar from module.ts index.
+  const t = trail(c, two, 1, { href: "quiz.html", title: "Check <yourself>" });
+  const html = withHeader(`<body>\n${siteHeader()}\n<main></main>`, t);
+  assert.deepEqual(crumbs(html).at(-1), ["quiz.html", "Check &lt;yourself&gt;", true]);
+  assert.match(html, /<a class="logo" href="..\/..\/index.html">/, "the lockup leads to the course page");
+  assert.match(html, /<button id="theme"/);
+  assert.doesNotMatch(siteHeader(), /crumbs/, "a page outside a course has no trail");
+});
+
 const q = (id: string, objective: string, review = false) => ({ id, objective, ...(review ? { review } : {}), type: "exact" as const, prompt: "?", accept: ["x"], why: "x" });
 const quizOf = (questions: ReturnType<typeof q>[]) => Quiz.parse({ title: "Check", objectives: [{ id: "any", text: "Any" }], sources: [], questions });
 
@@ -152,7 +170,7 @@ test("the course page links built modules and marks the rest", () => {
   const c = threeModules();
   c.modules[1].placement = "review";
   const html = courseHtml(c, [{ minutes: 95, counts: ["2 quizzes"] }, undefined, undefined], false);
-  assert.deepEqual([...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), ["01-one/index.html"]);
+  assert.deepEqual([...html.replace(/<header[^]*?<\/header>/, "").matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), ["01-one/index.html"]);
   assert.match(html, /1.6 h · 2 quizzes/);
   assert.match(html, /Module 2 · Review<\/p>\n<h3>One request, end to end<\/h3>\n<p class="meta">Not built yet/);
   assert.match(html, /Final check<\/h3>\n<p class="meta">Quiz on every module · after the last module/);

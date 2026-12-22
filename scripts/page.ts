@@ -20,12 +20,24 @@ export const colours = {
 const FONT = readFileSync(new URL(import.meta.resolve("@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2"))).toString("base64");
 
 // The brand lockup (docs/brand/owl.svg): owl, then "Visually" in brand blue and "Learn Anything" in ink.
-const HEADER = `<header class="brand"><svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+const LOCKUP = `<svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
 <path class="owl-head" d="M80 22C96 14 120 12 136 22C150 34 154 56 152 80C150 118 120 148 80 148C40 148 10 118 8 80C6 56 10 34 24 22C40 12 64 14 80 22Z"/>
 <path class="owl-face" d="M80 59A30 30 0 1 0 80 89A30 30 0 1 0 80 59Z"/>
 <path class="owl-ink" fill-rule="evenodd" d="M43 76A13 13 0 1 0 69 76A13 13 0 1 0 43 76ZM91 76A13 13 0 1 0 117 76A13 13 0 1 0 91 76ZM56 71A4 4 0 1 0 64 71A4 4 0 1 0 56 71ZM104 71A4 4 0 1 0 112 71A4 4 0 1 0 104 71Z"/>
 <path class="owl-ink" d="M74 54H86L80 84Z"/>
-</svg><span><b>Visually</b> Learn Anything</span><button id="theme" class="theme" type="button" aria-label="Dark mode" aria-pressed="false" hidden><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons["circle-half"].body}</svg></button></header>`;
+</svg><span><b>Visually</b> Learn Anything</span>`;
+const TOGGLE = `<button id="theme" class="theme" type="button" aria-label="Dark mode" aria-pressed="false" hidden><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons["circle-half"].body}</svg></button>`;
+
+// The bar at the top of every page (curriculum "Pages"): the lockup, a breadcrumb trail when the page sits in a
+// course (course › module › item, the last one this page), and the theme toggle. `module.ts index` also writes it
+// into quiz, reading and practice pages, which are built before the course around them exists.
+export type Crumb = { href: string; label: string };
+export const siteHeader = (trail: Crumb[] = []) => `<header class="site"><div class="bar">
+${trail.length ? `<a class="logo" href="${escapeHtml(trail[0].href)}">${LOCKUP}</a>` : `<span class="logo">${LOCKUP}</span>`}
+${trail.length ? `<nav class="crumbs" aria-label="Breadcrumbs"><ol>${trail.map((c, i) => `<li><a href="${escapeHtml(c.href)}"${i === trail.length - 1 ? ' aria-current="page"' : ""}>${escapeHtml(c.label)}</a></li>`).join("")}</ol></nav>\n` : ""}${TOGGLE}
+</div></header>`;
+// Swaps a built page's bar for a new one; the bar holds no style, so the page's CSP hashes still hold.
+export const withHeader = (html: string, trail: Crumb[]) => html.replace(/<header class="site">[^]*?<\/header>/, siteHeader(trail));
 
 // The light/dark toggle: the learner's pick, kept in localStorage for every page, wins over the system setting.
 // The button stays hidden without JavaScript, where the page follows prefers-color-scheme as before.
@@ -46,12 +58,23 @@ const BASE_CSS = `
 :root[data-theme=dark]{${vars(colours.dark)};color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--background);color:var(--text);font:18px/1.6 "Google Sans Flex",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main,.brand{max-width:38rem;margin:0 auto;padding:0 1rem}
+main{max-width:38rem;margin:0 auto;padding:0 1rem}
 main{padding-top:1.5rem;padding-bottom:4rem}
-.brand{display:flex;align-items:center;gap:.5rem;padding-top:1.25rem;font-size:.95rem;font-weight:500}
-.brand svg{width:28px;height:28px;flex:none}
-.brand b{font-weight:500;color:var(--accent)}
-.theme{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--text);cursor:pointer}
+.site{border-bottom:1px solid var(--rule)}
+.bar{max-width:76rem;margin:0 auto;padding:.5rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.25rem;font-size:.95rem}
+.logo{display:flex;align-items:center;gap:.5rem;font-weight:500;color:var(--text);text-decoration:none;flex:none}
+.logo svg{width:28px;height:28px;flex:none}
+.logo b{font-weight:500;color:var(--accent)}
+.crumbs{flex:1 1 0;min-width:0}
+.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .4rem}
+.crumbs li{display:flex;align-items:center;gap:.4rem;min-width:0}
+.crumbs li+li::before{content:"›" / "";color:var(--textDim)}
+.crumbs a{color:var(--textDim);text-decoration:underline;text-underline-offset:.15em;display:inline-block;max-inline-size:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.crumbs a[aria-current]{color:var(--text);font-weight:600;text-decoration:none;max-inline-size:none;white-space:normal}
+@media (max-width:48rem){.crumbs{order:1;flex-basis:100%}.crumbs a{max-inline-size:9rem}}
+@media (forced-colors:active){.crumbs a[aria-current]{text-decoration:underline}}
+@media print{.crumbs,.theme{display:none}}
+.theme{margin-inline-start:auto;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--text);cursor:pointer}
 .theme[hidden]{display:none}
 .theme svg{width:22px;height:22px}
 .owl-head{fill:var(--accent)} .owl-face{fill:var(--face)} .owl-ink{fill:#202124}
@@ -68,7 +91,7 @@ const hash = (s: string) => `'sha256-${createHash("sha256").update(s).digest("ba
 // A whole page. `body` is trusted markup built by the caller with escapeHtml; `script` (optional) runs as a module.
 // `dataImages` allows `data:` images (reading figures) and nothing else; `media` allows the page's own video and inline
 // `data:` captions (the video page).
-export const page = ({ title, css, body, script, dataImages = false, media = false }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean }) => {
+export const page = ({ title, css, body, script, dataImages = false, media = false, trail }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean; trail?: Crumb[] }) => {
   const style = BASE_CSS + css;
   const csp = [
     "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
@@ -86,7 +109,7 @@ export const page = ({ title, css, body, script, dataImages = false, media = fal
 <script>${THEME_SCRIPT}</script>
 </head>
 <body>
-${HEADER}
+${siteHeader(trail)}
 ${body}
 ${script ? `<script type="module">${script}</script>\n` : ""}</body>
 </html>

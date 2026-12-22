@@ -50,7 +50,7 @@ sup a{text-decoration:none;font-weight:600;font-size:.85em}
 .sources li{margin:.4rem 0;overflow-wrap:anywhere}
 @media print{
 body{background:#fff;color:#000;font-size:12pt}
-main,.brand{max-width:none;padding:0}
+main,.bar{max-width:none;padding:0}
 a,summary,.meta,figcaption,.fits,.check>p:first-child strong{color:#000}
 .example,.check,.goals{border-color:#000;break-inside:avoid}
 figure{break-inside:avoid}
