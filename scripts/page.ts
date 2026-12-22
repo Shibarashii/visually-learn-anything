@@ -137,7 +137,7 @@ const CHROME_CSS = `
 .side .ic{display:block;width:18px;height:18px;flex:none;margin:.1rem 0 0;color:var(--textDim)}
 .side .tick{flex:none;margin:0 0 0 auto}.side .tick .ic{color:var(--right)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.count{display:grid;gap:.3rem;margin:.4rem 0 0;padding:0 .6rem;font-size:.85rem;color:var(--textDim)}
+.count{display:grid;gap:.3rem;margin:.4rem 0 0;padding:0;font-size:.85rem;color:var(--textDim)}.side .count{padding:0 .6rem}
 .count progress{display:block;width:100%;margin:0;accent-color:var(--accent)}
 .mark{margin:2.5rem 0 0;padding:0}
 #mark{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;min-height:44px;margin:0;padding:.6rem 1.2rem;border:2px solid var(--accent);border-radius:999px;background:none;color:var(--accent);font:600 1rem/1.2 ${FONT_STACK};cursor:pointer}

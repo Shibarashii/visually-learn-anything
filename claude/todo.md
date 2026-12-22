@@ -811,5 +811,5 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
     - [x] T48-1: `data-done` keys, progress script, module bar, video done at 90%.
     - [x] T48-2: "Mark as complete" on readings and practices.
     - [x] T48-3: quiz pass (`passed()` at `MASTERY`).
-    - [ ] T48-4: course bar and card counts.
+    - [x] T48-4: course bar and card counts.
     - [ ] T48-5: try it (checkpoint B).

@@ -8,7 +8,7 @@ import { Course } from "../renderer/src/course.ts";
 import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalFolder, finalFrame, finalStart, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
+import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, finalFolder, finalFrame, finalKey, finalStart, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
 import { page, siteHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
@@ -174,6 +174,18 @@ test("the course page links built modules and marks the rest", () => {
   assert.match(html, /1.6 h · 2 quizzes/);
   assert.match(html, /Module 2 · Review<\/p>\n<h3>One request, end to end<\/h3>\n<p class="meta">Not built yet/);
   assert.match(html, /Final check<\/h3>\n<p class="meta">Quiz on every module · after the last module/);
+});
+
+test("the course page: a course bar over every built item and the final quiz, and a count on each built module's card", () => {
+  const c = threeModules();
+  const one = c.modules[0] as PlannedModule;
+  const ones = moduleItems(one).map((p) => doneKey(c, one, p.item));
+  const counts = (html: string) => [...html.matchAll(/<p class="count" hidden data-count="([^"]+)"><progress aria-label="([^"]+)">/g)].map((m) => [m[2], JSON.parse(m[1].replaceAll("&quot;", '"'))]);
+  const html = courseHtml(c, [{ minutes: 95, counts: ["2 quizzes"] }, undefined, undefined], true);
+  assert.deepEqual(counts(html), [["Course progress", [...ones, finalKey(c)]], ["Module 1 progress", ones]], "unbuilt modules have no count");
+  assert.match(html, /<\/p>\n<p class="count" hidden[^]*<h2>What you'll learn/, "the course bar sits in the header, before the outcomes");
+  assert.deepEqual(counts(courseHtml(c, [{ minutes: 95, counts: [] }, undefined, undefined], false))[0][1], ones, "no final quiz until it's built");
+  assert.equal(finalFrame(c, { title: "Final" }).item, finalKey(c));
 });
 
 test("outline.md shows each module's lessons, items, placement, time and narration cost", () => {

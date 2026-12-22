@@ -19,7 +19,7 @@ import { captionCues } from "./captions.ts";
 import { practiceHtml } from "./practice.ts";
 import { quizHtml } from "./quiz.ts";
 import { readingHtml, renderFigures } from "./reading.ts";
-import { doneAttr, escapeHtml as esc, icon, page, readJson, TICK, type Frame } from "./page.ts";
+import { countBar, doneAttr, escapeHtml as esc, icon, page, readJson, TICK, type Frame } from "./page.ts";
 import type { Crumb } from "./page.ts";
 import { check } from "./validate-course.ts";
 import { check as checkPractice } from "./validate-practice.ts";
@@ -205,6 +205,7 @@ const depthOf = (dir: string) => dir.split("/").length;
 
 // An item's progress key in localStorage (specs/pages.md, "progress"): kept per course title, module and item.
 export const doneKey = (course: Course, m: Module, item: { id: string }) => `vla-done:${course.title}:${m.id}/${item.id}`;
+export const finalKey = (course: Course) => `vla-done:${course.title}:final`;
 
 // The frame of every page inside a module (specs/pages.md): the trail, and the sidebar of this module only: its
 // title (the module page), each lesson's items, then the module quiz. `from` is the page's folder relative to the
@@ -254,6 +255,9 @@ export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: bool
   const known = built.filter(Boolean) as { minutes: number }[];
   const hours = built.every(Boolean) ? known.reduce((n, b) => n + b.minutes, 0) / 60 : course.modules.reduce((n, m, i) => n + (built[i] ? built[i]!.minutes / 60 : m.hours ?? 0), 0);
   const videos = course.modules.reduce((n, m) => n + (isPlanned(m) ? moduleItems(m).filter((p) => p.item.kind === "video").length : 0), 0);
+  // Progress (specs/pages.md): the course bar counts every built module's items and the final quiz once built.
+  const keys = course.modules.map((m, i) => (built[i] && isPlanned(m) ? moduleItems(m).map((p) => doneKey(course, m, p.item)) : []));
+  const all = [...keys.flat(), ...(finalBuilt ? [finalKey(course)] : [])];
   return page({
     title: course.title,
     frame: { trail: [{ href: "index.html", label: course.title }] },
@@ -262,14 +266,14 @@ export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: bool
     body: `<p class="kicker">Course</p>
 <h1>${esc(course.title)}</h1>
 <p class="stats"><span>${course.modules.length} modules</span>${hours ? `<span>About ${Math.round(hours * 2) / 2} hours</span>` : ""}${videos ? `<span>${videos} videos</span>` : ""}</p>
-<h2>What you'll learn</h2>
+${all.length ? `${countBar(all, "Course progress")}\n` : ""}<h2>What you'll learn</h2>
 ${goals(course.outcomes.map((o) => o.text))}
 <h2>There are ${course.modules.length} modules in this course</h2>
 ${course.modules.map((m, i) => `<section class="card mod">
 <p class="kicker">Module ${i + 1}${m.placement === "review" ? " · Review" : ""}</p>
 <h3>${built[i] ? `<a href="${esc(`${moduleFolder(course, m)}/index.html`)}">${esc(m.title)}</a>` : esc(m.title)}</h3>
 <p class="meta">${built[i] ? [minutesText(built[i]!.minutes), ...built[i]!.counts].map(esc).join(" · ") : `Not built yet${m.hours ? ` · about ${m.hours} h` : ""}`}</p>
-</section>`).join("\n")}
+${keys[i].length ? `${countBar(keys[i], `Module ${i + 1} progress`)}\n` : ""}</section>`).join("\n")}
 <section class="card mod">
 <p class="kicker">Final</p>
 <h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}">Final check</a>` : "Final check"}</h3>
@@ -406,7 +410,7 @@ export const indexModule = (root: string, course: Course, m: PlannedModule): str
 // The final quiz's frame: the bar alone (it belongs to no module), and its own progress key.
 export const finalFrame = (course: Course, quiz: { title: string }): Frame => ({
   trail: [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }],
-  item: `vla-done:${course.title}:final`,
+  item: finalKey(course),
 });
 
 // Rebuilds the final quiz's page from its quiz.json, with the bar alone (it belongs to no module).
