@@ -7,7 +7,9 @@ import { Course } from "../renderer/src/course.ts";
 import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalStart, indexHtml, moduleItems, starts } from "../scripts/module.ts";
+import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalStart, indexHtml, moduleItems, starts, videoHtml } from "../scripts/module.ts";
+import { readFileSync } from "node:fs";
+import { Storyboard } from "../renderer/src/storyboard.ts";
 
 // Planned modules throughout (curriculum rule 17); an unplanned one is tested on its own.
 const course = () => Course.parse({
@@ -39,11 +41,11 @@ test("init starts each item's file from the outline, in numbered lesson folders"
   assert.deepEqual(overview.file.lesson, { topic: "One web request", learner: { prior: "none", goal: "gist" }, objectives: ["Describe the steps of loading a page"], sources: c.sources });
   assert.equal(dns.file.lesson.objectives[0], "Explain how DNS finds a server");
   assert.equal(reading.path, "01-one-request/02-finding/02-dns-reading/reading.json");
-  assert.equal(reading.file.fits.href, "../../01-trip/01-overview/video.mp4", "a reading points back to the overview, across lessons");
+  assert.equal(reading.file.fits.href, "../../01-trip/01-overview/video.html", "a reading points back to the overview, across lessons");
   assert.equal(check.path, "01-one-request/01-trip/02-check/quiz.json");
-  assert.deepEqual(check.file.objectives.map((o: any) => [o.id, o.revisit.map((r: any) => r.href)]), [["steps", ["../01-overview/video.mp4"]]]);
+  assert.deepEqual(check.file.objectives.map((o: any) => [o.id, o.revisit.map((r: any) => r.href)]), [["steps", ["../01-overview/video.html"]]]);
   assert.equal(quiz.path, "01-one-request/03-quiz/quiz.json", "the module quiz is numbered after the lessons");
-  assert.deepEqual(quiz.file.objectives.map((o: any) => o.revisit.map((r: any) => r.href)), [["../01-trip/01-overview/video.mp4"], ["../02-finding/01-dns/video.mp4", "../02-finding/02-dns-reading/reading.html"]]);
+  assert.deepEqual(quiz.file.objectives.map((o: any) => o.revisit.map((r: any) => r.href)), [["../01-trip/01-overview/video.html"], ["../02-finding/01-dns/video.html", "../02-finding/02-dns-reading/reading.html"]]);
 });
 
 test("a review module's items are written for an expert", () => {
@@ -56,17 +58,35 @@ test("a review module's items are written for an expert", () => {
   assert.equal(reading.file.fits, undefined, "no overview to point back to");
 });
 
-test("the index lists each lesson's items in order, then the module quiz, with links and lengths, escaped", () => {
+const lengths = [{ minutes: 2.5, text: "2.5 min" }, { text: "4 questions" }, { minutes: 3, text: "3 min" }, { minutes: 4, text: "4 min" }, { text: "6 questions" }];
+
+test("the module page: lessons as cards of item rows, then the module quiz, with links, kinds and lengths, escaped", () => {
   const c = course();
-  const html = indexHtml(c, c.modules[0], ["2.5 min video", "4 questions", "3 min video", "4 min reading", "6 questions"]);
-  const links = [...html.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]);
-  assert.deepEqual(links, ["01-trip/01-overview/video.mp4", "01-trip/02-check/quiz.html", "02-finding/01-dns/video.mp4", "02-finding/02-dns-reading/reading.html", "03-quiz/quiz.html"]);
+  const html = indexHtml(c, c.modules[0], lengths);
+  const links = [...html.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]).filter((h) => /^\d/.test(h));
+  assert.deepEqual(links, ["01-trip/01-overview/video.html", "01-trip/02-check/quiz.html", "02-finding/01-dns/video.html", "02-finding/02-dns-reading/reading.html", "03-quiz/quiz.html"]);
   assert.match(html, /<h2>Lesson 2: Finding the server<\/h2>/);
   assert.match(html, /A DNS lookup &lt;step by step&gt;/);
-  assert.match(html, /Video, the overview · 2.5 min video/);
-  assert.match(html, /Check · 4 questions/);
-  assert.match(html, /Check yourself<\/a> <span class="kind">6 questions/);
+  assert.match(html, /Video, the overview · 2.5 min/);
+  assert.match(html, /Quiz · 4 questions/);
+  assert.match(html, /6 min of videos.*4 min of reading.*2 quizzes/s);
+  assert.match(html, /aria-current="page"/, "the sidebar marks this module");
   assert.doesNotMatch(html, /<script/);
+});
+
+test("a video page: the player with inline captions, previous and next, transcript and sources", () => {
+  const c = course();
+  const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
+  const html = videoHtml(c, c.modules[0], lengths, 2, sb);
+  assert.match(html, /<video controls preload="metadata" src="video.mp4"><track kind="captions"[^>]* src="data:text\/vtt;base64,/);
+  const vtt = Buffer.from(html.match(/data:text\/vtt;base64,([^"]+)"/)![1], "base64").toString();
+  assert.match(vtt, /^WEBVTT\n\n00:00:\d\d\.\d{3} --> /);
+  assert.match(html, /media-src 'self' data:/, "the CSP lets the page play its own video");
+  assert.match(html, /href="..\/..\/01-trip\/02-check\/quiz.html">Previous: /);
+  assert.match(html, /href="..\/..\/02-finding\/02-dns-reading\/reading.html">Next: /);
+  assert.match(html, /<summary>Transcript<\/summary>/);
+  assert.match(html, new RegExp(sb.lesson.sources[0].url.replace(/[.?/]/g, "\\$&")));
+  assert.match(html, /aria-current="page"><svg[^]*?A DNS lookup &lt;step by step&gt;/);
 });
 
 // A course of three modules, each a copy of the one above with its own ids.
@@ -88,7 +108,7 @@ test("from module 2 on, the quiz starts with every earlier objective, linked int
   const c = threeModules();
   const quiz = starts(c, c.modules[1]).at(-1)!.file as any;
   assert.deepEqual(quiz.objectives.map((o: any) => o.id), ["two-steps", "two-dns", "one-steps", "one-dns"]);
-  assert.deepEqual(quiz.objectives[3].revisit.map((r: any) => r.href), ["../../01-one/02-finding/01-dns/video.mp4", "../../01-one/02-finding/02-dns-reading/reading.html"]);
+  assert.deepEqual(quiz.objectives[3].revisit.map((r: any) => r.href), ["../../01-one/02-finding/01-dns/video.html", "../../01-one/02-finding/02-dns-reading/reading.html"]);
   assert.equal((starts(c, c.modules[0]).at(-1)!.file as any).objectives.length, 2, "module 1 has nothing to look back at");
   assert.deepEqual((starts(c, c.modules[1])[1].file as any).objectives.map((o: any) => o.id), ["two-steps"], "a lesson's check doesn't look back");
 });
@@ -121,16 +141,17 @@ test("the final quiz covers every module, 10–15 questions", () => {
   assert.match(checkFinal(c, quizOf(all.slice(0, 8))).join("\n"), /8 questions/);
   assert.match(checkFinal(c, quizOf(all.filter((x) => !x.id.startsWith("three")).concat(all.slice(0, 4)))).join("\n"), /no question on module "three"/);
   assert.equal(finalStart(c).path, "04-final/quiz.json");
-  assert.deepEqual(finalStart(c).file.objectives[1].revisit.map((r) => r.href), ["../01-one/02-finding/01-dns/video.mp4", "../01-one/02-finding/02-dns-reading/reading.html"]);
+  assert.deepEqual(finalStart(c).file.objectives[1].revisit.map((r) => r.href), ["../01-one/02-finding/01-dns/video.html", "../01-one/02-finding/02-dns-reading/reading.html"]);
 });
 
 test("the course page links built modules and marks the rest", () => {
   const c = threeModules();
   c.modules[1].placement = "review";
-  const html = courseHtml(c, [true, false, false], false);
+  const html = courseHtml(c, [{ minutes: 95, counts: ["2 quizzes"] }, undefined, undefined], false);
   assert.deepEqual([...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), ["01-one/index.html"]);
-  assert.match(html, /Review · not built yet/);
-  assert.match(html, /Final check <span class="kind">Quiz on every module · after the last module/);
+  assert.match(html, /1.6 h · 2 quizzes/);
+  assert.match(html, /Module 2 · Review<\/p>\n<h3>One request, end to end<\/h3>\n<p class="meta">Not built yet/);
+  assert.match(html, /Final check<\/h3>\n<p class="meta">Quiz on every module · after the last module/);
 });
 
 test("outline.md shows each module's lessons, items, placement, time and narration cost", () => {

@@ -13,7 +13,7 @@ course.json           the approved outline          outline.md     the same, for
 prequiz.json          the pre-quiz                  learner.json   its answers and the placement
 index.html            the course page: modules in order
 01-<module-id>/
-  index.html          the module's start page
+  index.html          the module's start page (each video also gets a video.html: player, captions, transcript, sources)
   01-<lesson-id>/
     01-<item-id>/     one folder per item: a video, a reading, a practice or the lesson's check
   NN-<quiz-id>/       the module quiz, after the lessons
