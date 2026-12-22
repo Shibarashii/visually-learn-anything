@@ -1,4 +1,4 @@
-import { PROGRESS_SCRIPT, THEME_SCRIPT } from "../scripts/page.ts";
+import { PROGRESS_SCRIPT, SIDE_SCRIPT, THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -73,7 +73,7 @@ test("the module page: lessons as cards of item rows, then the module quiz, with
   assert.match(html, /Quiz · 4 questions/);
   assert.match(html, /6 min of videos.*4 min of reading.*2 quizzes/s);
   assert.match(html, /<p class="side-top"><a href="index.html" aria-current="page">/, "the sidebar marks the module page");
-  assert.doesNotMatch(html.replace(`<script>${THEME_SCRIPT}</script>`, "").replace(`<script>${PROGRESS_SCRIPT}</script>`, ""), /<script/, "no script but the theme and progress scripts");
+  assert.doesNotMatch(html.replace(`<script>${THEME_SCRIPT}</script>`, "").replace(`<script>${PROGRESS_SCRIPT}</script>`, "").replace(`<script>${SIDE_SCRIPT}</script>`, ""), /<script/, "no script but the theme, progress and sidebar scripts");
   assert.match(html, /<button id="theme"[^>]* aria-pressed="false" hidden>/, "the toggle shows only once its script runs");
   assert.match(html, /script-src 'sha256-[^']+'/, "the CSP allows the toggle's script by hash");
   assert.match(html, /:root\[data-theme=dark\]\{/);

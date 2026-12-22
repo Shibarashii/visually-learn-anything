@@ -57,7 +57,7 @@ const sideLink = (l: SideLink) => `<a href="${escapeHtml(l.href)}"${l.current ? 
 const keysOf = (side: Side) => side.groups.flatMap((g) => g.links.flatMap((l) => (l.done ? [l.done] : [])));
 export const sidebar = (side: Side) => `<nav class="side" aria-label="${escapeHtml(side.label)}">
 <p class="side-top">${sideLink(side.top)}</p>
-${keysOf(side).length ? `${countBar(keysOf(side), `${side.label} progress`)}\n` : ""}${side.groups.map((g) => `<h2>${escapeHtml(g.title)}</h2>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol>`).join("\n")}
+${keysOf(side).length ? `${countBar(keysOf(side), `${side.label} progress`)}\n` : ""}${side.groups.map((g) => `<details open><summary>${icon("caret-down")}<span>${escapeHtml(g.title)}</span></summary>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol></details>`).join("\n")}
 </nav>`;
 
 // The light/dark toggle: the learner's pick, kept in localStorage for every page, wins over the system setting.
@@ -67,6 +67,17 @@ try{const t=localStorage.getItem(k);if(t)r.dataset.theme=t}catch{}
 const dark=()=>r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
 addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("theme");b.hidden=false;const sync=()=>b.setAttribute("aria-pressed",String(dark()));sync();
 b.onclick=()=>{r.dataset.theme=dark()?"light":"dark";try{localStorage.setItem(k,r.dataset.theme)}catch{}sync()}});`;
+
+// The sidebar keeps its place between pages of a module (specs/pages.md, T49): runs right after the sidebar, before the
+// first paint. It restores the scroll and the lessons the learner collapsed (this tab only, keyed by the module page's
+// address), opens the current item's lesson, scrolls the current item into view if it's out of it, and saves on leaving.
+export const SIDE_SCRIPT = `{const n=document.currentScript.previousElementSibling,k="vla-side:"+n.querySelector(".side-top a").href,d=[...n.querySelectorAll("details")];
+let v=null;try{v=JSON.parse(sessionStorage.getItem(k))}catch{}
+if(v)for(const i of v.closed)if(d[i])d[i].open=false;
+const c=n.querySelector("[aria-current=page]"),l=c&&c.closest("details");if(l)l.open=true;
+if(v)n.scrollTop=v.top;
+if(c){const a=c.getBoundingClientRect(),b=n.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)n.scrollTop+=a.top-b.top-b.height/3}
+addEventListener("pagehide",()=>{try{sessionStorage.setItem(k,JSON.stringify({top:n.scrollTop,closed:d.flatMap((e,i)=>e.open?[]:[i])}))}catch{}})}`;
 
 // Progress (specs/pages.md, "progress"): one localStorage key per done item, named by the `data-done` attributes the
 // frame writes. It shows each done item's check, fills each `data-count` bar and wires "Mark as complete";
@@ -127,7 +138,13 @@ const CHROME_CSS = `
 .frame{box-sizing:border-box;max-width:76rem;margin:0 auto;padding:0 1rem}
 .with-side{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;align-items:start}
 .side{box-sizing:border-box;position:sticky;top:0;max-height:100vh;max-height:100dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:1.5rem 0 2rem;border:0;background:none;color:var(--text);font:400 .92rem/1.45 ${FONT_STACK}}
-.side h2{margin:1.2rem 0 .4rem;padding:0 .6rem;border:0;font-size:.8rem;line-height:1.45;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--textDim)}
+.side details{margin:0;padding:0;border:0}
+.side summary{display:flex;gap:.4rem;align-items:flex-start;margin:1.2rem 0 .4rem;padding:.2rem .6rem;border:0;border-radius:8px;list-style:none;font-size:.8rem;line-height:1.45;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--textDim);cursor:pointer}
+.side summary::-webkit-details-marker{display:none}
+.side summary:hover{background:var(--surface)}
+.side summary .ic{width:14px;height:14px;margin:.15rem 0 0;rotate:0deg}
+.side details:not([open])>summary .ic{rotate:-90deg}
+@media (prefers-reduced-motion:no-preference){.side summary .ic{transition:rotate .2s}}
 .side ol{list-style:none;margin:0;padding:0}
 .side li,.side-top{margin:0;padding:0}
 .side a{display:flex;gap:.5rem;align-items:flex-start;margin:0;padding:.45rem .6rem;border:0;border-radius:8px;background:none;color:var(--text);font-weight:400;text-decoration:none}
@@ -161,7 +178,7 @@ const hash = (s: string) => `'sha256-${createHash("sha256").update(s).digest("ba
 export const page = ({ title, css, body, script, dataImages = false, media = false, frame = {} }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean; frame?: Frame }) => {
   const style = `${TOKENS_CSS}${BASE_CSS}${CHROME_CSS}@layer page{${css}}\n`;
   const csp = [
-    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)} ${hash(PROGRESS_SCRIPT)}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
+    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)} ${hash(PROGRESS_SCRIPT)}${frame.side ? ` ${hash(SIDE_SCRIPT)}` : ""}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
     "base-uri 'none'", "form-action 'none'",
   ].filter(Boolean).join("; ");
   return `<!doctype html>
@@ -179,7 +196,7 @@ export const page = ({ title, css, body, script, dataImages = false, media = fal
 <body>
 ${frame.side ? `<a class="skip" href="#content">Skip to content</a>\n` : ""}${siteHeader(frame.trail)}
 <div class="frame${frame.side ? " with-side" : ""}">
-${frame.side ? `${sidebar(frame.side)}\n` : ""}<main id="content"${frame.side ? ' tabindex="-1"' : ""}${frame.item ? ` data-item="${escapeHtml(frame.item)}"` : ""}>
+${frame.side ? `${sidebar(frame.side)}\n<script>${SIDE_SCRIPT}</script>\n` : ""}<main id="content"${frame.side ? ' tabindex="-1"' : ""}${frame.item ? ` data-item="${escapeHtml(frame.item)}"` : ""}>
 ${body}
 ${frame.mark ? `${MARK}\n` : ""}</main>
 </div>
