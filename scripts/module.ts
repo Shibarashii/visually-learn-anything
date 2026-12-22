@@ -262,7 +262,7 @@ export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: bool
     title: course.title,
     frame: { trail: [{ href: "index.html", label: course.title }] },
     css: `${LAYOUT_CSS}main{max-width:52rem}
-.mod{padding:1rem 1.2rem} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
+.mod{padding:1rem 1.2rem} .mod .tick .ic{width:20px;height:20px;margin-left:.4rem;vertical-align:-.2em;color:var(--right)} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
     body: `<p class="kicker">Course</p>
 <h1>${esc(course.title)}</h1>
 <p class="stats"><span>${course.modules.length} modules</span>${hours ? `<span>About ${Math.round(hours * 2) / 2} hours</span>` : ""}${videos ? `<span>${videos} videos</span>` : ""}</p>
@@ -276,7 +276,7 @@ ${course.modules.map((m, i) => `<section class="card mod">
 ${keys[i].length ? `${countBar(keys[i], `Module ${i + 1} progress`)}\n` : ""}</section>`).join("\n")}
 <section class="card mod">
 <p class="kicker">Final</p>
-<h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}">Final check</a>` : "Final check"}</h3>
+<h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}"${doneAttr(finalKey(course))}>Final check${TICK}</a>` : "Final check"}</h3>
 <p class="meta">Quiz on every module${finalBuilt ? "" : " · after the last module"}</p>
 </section>`,
   });
@@ -324,6 +324,8 @@ ${sb.video.scenes.map((s) => `<p>${esc(s.beats.map((b) => b.narration).join(" ")
   });
 };
 
+// A module counts as built once its index.html exists: `index` writes it only when every item is built, and `init`
+// never does. The course page's links and its progress bar both rely on that.
 const moduleInfo = (root: string, course: Course, m: Module): ModuleInfo => {
   const dir = join(root, moduleFolder(course, m));
   if (!isPlanned(m) || !existsSync(join(dir, "index.html"))) return undefined;

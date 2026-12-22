@@ -186,6 +186,8 @@ test("the course page: a course bar over every built item and the final quiz, an
   assert.match(html, /<\/p>\n<p class="count" hidden[^]*<h2>What you'll learn/, "the course bar sits in the header, before the outcomes");
   assert.deepEqual(counts(courseHtml(c, [{ minutes: 95, counts: [] }, undefined, undefined], false))[0][1], ones, "no final quiz until it's built");
   assert.equal(finalFrame(c, { title: "Final" }).item, finalKey(c));
+  assert.match(html, new RegExp(`<h3><a href="${finalFolder(c)}/quiz.html" data-done="${finalKey(c)}">Final check<span class="tick" hidden>[^]*?Completed</span></span></a></h3>`), "the final card shows a check once passed");
+  assert.doesNotMatch(courseHtml(c, [{ minutes: 95, counts: [] }, undefined, undefined], false), /data-done="[^"]*:final"/);
 });
 
 test("outline.md shows each module's lessons, items, placement, time and narration cost", () => {
