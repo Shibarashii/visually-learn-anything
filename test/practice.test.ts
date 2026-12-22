@@ -1,3 +1,4 @@
+import { THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -70,7 +71,7 @@ const html = (p: any = example()) => practiceHtml(Practice.parse(p));
 
 test("the page has no script and loads nothing from outside", () => {
   const page = html();
-  assert.doesNotMatch(page, /<script/i);
+  assert.doesNotMatch(page.replace(`<script>${THEME_SCRIPT}</script>`, ""), /<script/i, "no script but the theme toggle");
   assert.doesNotMatch(page, /\ssrc=/);
   assert.match(page, /content="default-src 'none'; style-src 'sha256-[^']+'; font-src data:;/);
   for (const [, url] of page.matchAll(/\shref="([^"]*)"/g)) assert.ok(url.startsWith("#") || url.startsWith("https://"), url);
