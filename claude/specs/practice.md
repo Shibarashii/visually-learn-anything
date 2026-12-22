@@ -6,7 +6,7 @@
 
 A practice item is where the learner stops watching and does the task: "follow a DNS lookup yourself with `dig`", "work out the subnet for this address", "write the tool call for this function". It is Merrill's **application** phase, which until now a course only reached through quiz questions about single steps.
 
-It's written as `practice.json` and turned into one offline `practice.html`, with the reading's page shell (look, CSP, no JavaScript). The learner works in their own tools (a terminal, an editor, paper) with the page beside them. Code doesn't mark the work: the learner checks it against what they should see, then compares with the worked solution. The lesson's check, which follows, is what gets marked.
+It's written as `practice.json` and turned into one offline `practice.html`, with the reading's page shell (look, CSP, no JavaScript but the shared theme toggle). The learner works in their own tools (a terminal, an editor, paper) with the page beside them. Code doesn't mark the work: the learner checks it against what they should see, then compares with the worked solution. The lesson's check, which follows, is what gets marked.
 
 | Part | What it does | Why |
 |---|---|---|
@@ -178,7 +178,7 @@ Written by `scripts/practice.ts <practice.json> [out.html]` (default: `practice.
 
 - **Validator (`node --test`):** one failing fixture per check above, plus a valid fixture; a test that a committed example validates (the internet course's DNS practice above, once its commands are run and checked).
 - **Course validator:** a practice naming an untaught objective fails; a lesson whose only teaching item is a practice fails.
-- **Page:** no `<script>`; no outside requests; `<` escaped; only `<strong>`/`<code>` from inline marks; hint 2 nested inside hint 1; every checkbox has a label.
+- **Page:** no `<script>` but the shared theme toggle's; no outside requests; `<` escaped; only `<strong>`/`<code>` from inline marks; hint 2 nested inside hint 1; every checkbox has a label.
 - **By hand (acceptance):** open the example from `file://`, offline. Do the task in a terminal with the page beside it, keyboard only; check the print preview and light and dark themes.
 
 ## Open questions

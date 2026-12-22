@@ -374,6 +374,7 @@ The course page, the module pages and the video pages share the layout learners 
 - **Video `video.html`**, beside each `video.mp4`: a sidebar of this module's lessons and items, this one marked; the main column has the breadcrumb (course › module › lesson), the title, the player with closed captions (the same cues as `video.srt`, as WebVTT inlined in the page, so they work from a local file), previous and next links, the transcript (each scene's narration) and the sources the video cites.
 - **Links:** every item links to its page (`video.html`, `reading.html`, `practice.html`, `quiz.html`), and so do quizzes' `revisit` links. Readings, practices and quizzes keep their own layout: they're built before the module page, without the course around them.
 - Kind icons are Phosphor's (`@iconify-json/ph`, already a dependency). Narrow screens drop the sidebar below the main column.
+- **Light and dark (T45, the user's request 2026-12-22):** every page from the shared shell (course, module, video, quiz, reading, practice) has a toggle in the brand header. The learner's pick is kept in `localStorage` and wins over `prefers-color-scheme` on every page; with no pick, the page follows the system. It's a small inline script allowed by hash under the CSP; without JavaScript the button stays hidden and the page follows the system as before.
 
 ## Specialization
 
