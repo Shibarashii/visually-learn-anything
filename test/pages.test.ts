@@ -1,7 +1,8 @@
 // The shared page frame (claude/specs/pages.md, T47): one bar and one module sidebar on every page inside a module,
 // and page CSS layered below the shared chrome so it can't restyle it.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { posix } from "node:path";
 import { test } from "node:test";
 import { Course } from "../renderer/src/course.ts";
@@ -14,7 +15,7 @@ import { courseHtml, indexHtml, moduleFrame, moduleItems, videoHtml } from "../s
 import { page } from "../scripts/page.ts";
 import { practiceHtml } from "../scripts/practice.ts";
 import { quizHtml } from "../scripts/quiz.ts";
-import { figureKey, readingHtml } from "../scripts/reading.ts";
+import { figureKey, readingHtml, renderFigures } from "../scripts/reading.ts";
 
 const course = () => Course.parse({
   title: "How the internet works",
@@ -146,4 +147,39 @@ test("a practice inside a module has the module's bar and sidebar, itself marked
   assert.equal(side(practice, at.dir), side(indexHtml(c, m, [...lengths.slice(0, 4), { minutes: 20, text: "20 min" }, lengths[4]]), "."));
   assert.equal(current(practice), "practice.html");
   assert.match(practice, /<nav class="crumbs"[^]*Look up a name yourself<\/a>/);
+});
+
+test("a reading inside a module has the module's bar and sidebar, itself marked", () => {
+  const c = course();
+  const m = c.modules[0];
+  const at = moduleItems(m).find((p) => p.item.kind === "reading")!;
+  const reading = JSON.parse(readFileSync("examples/rag/reading.json", "utf8")) as Reading;
+  const figures = new Map(figuresOf(reading).map((f) => [figureKey(f), "data:image/png;base64,AAAA"]));
+  const html = readingHtml(reading, figures, moduleFrame(c, m, at.dir, at));
+  assert.equal(side(html, at.dir), side(indexHtml(c, m, lengths), "."));
+  assert.equal(current(html), "reading.html");
+});
+
+test("rebuilding a reading uses only its cached figures: a missing one is an error, never a render", () => {
+  const reading = JSON.parse(readFileSync("examples/rag/reading.json", "utf8")) as Reading;
+  const cache = mkdtempSync(`${tmpdir()}/vla-figures-test-`);
+  try {
+    const fresh = `${cache}/figures`;
+    assert.throws(() => renderFigures(reading, "examples/rag", fresh, { cachedOnly: true }));
+    assert.ok(!existsSync(fresh), "a failed rebuild leaves no empty figures folder");
+    let missing: string[] = [];
+    assert.throws(() => renderFigures(reading, "examples/rag", cache, { cachedOnly: true }), (e: Error) => {
+      assert.match(e.message, /reading\.ts/, "names the script that renders them");
+      missing = [...e.message.matchAll(/^\s+(\S+\.png)$/gm)].map((m) => m[1]);
+      return true;
+    });
+    const keys = new Set(figuresOf(reading).map(figureKey));
+    assert.equal(missing.length, keys.size, "lists every missing figure");
+    for (const f of missing) writeFileSync(f, "png");
+    const figures = renderFigures(reading, "examples/rag", cache, { cachedOnly: true });
+    assert.equal(figures.size, keys.size);
+    for (const uri of figures.values()) assert.equal(uri, `data:image/png;base64,${Buffer.from("png").toString("base64")}`);
+  } finally {
+    rmSync(cache, { recursive: true, force: true });
+  }
 });

@@ -1,6 +1,6 @@
 import { THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -8,8 +8,8 @@ import { Course } from "../renderer/src/course.ts";
 import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalStart, indexHtml, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
-import { siteHeader, withHeader } from "../scripts/page.ts";
+import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, finalFolder, finalStart, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
+import { page, siteHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 
@@ -114,9 +114,9 @@ test("every page has the same bar: lockup, breadcrumb trail ending at this page,
   assert.deepEqual(crumbs(indexHtml(c, two, lengths)), [["../index.html", "How the internet works", false], ["index.html", "Module 2: One request, end to end", true]]);
   const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
   assert.deepEqual(crumbs(videoHtml(c, two, lengths, 2, sb)).map(([h]) => h), ["../../../index.html", "../../index.html", "video.html"]);
-  // A quiz page built on its own gets the bar from module.ts index.
+  // A quiz page rebuilt by module.ts index gets the trail through its frame.
   const t = trail(c, two, 1, { href: "quiz.html", title: "Check <yourself>" });
-  const html = withHeader(`<body>\n${siteHeader()}\n<main></main>`, t);
+  const html = page({ title: "Check", css: "", body: "", frame: { trail: t } });
   assert.deepEqual(crumbs(html).at(-1), ["quiz.html", "Check &lt;yourself&gt;", true]);
   assert.match(html, /<a class="logo" href="..\/..\/index.html">/, "the lockup leads to the course page");
   assert.match(html, /<button id="theme"/);
@@ -204,6 +204,79 @@ test("check runs each item's own validator, prefixed with its folder, and report
     assert.ok(errors.some((e) => e.startsWith("01-trip/02-check/quiz.json: [")), "the check's own validator ran");
     assert.ok(errors.some((e) => e.startsWith("03-quiz/quiz.json: [")), "the quiz's own validator ran");
     assert.equal(moduleItems(c.modules[0]).length, 5);
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test("before a rebuild, videos need only their schema: a newer content rule can't block a built course", () => {
+  const c = course();
+  const root = mkdtempSync(join(tmpdir(), "vla-module-"));
+  try {
+    // A storyboard that parses but breaks a content rule (a beat cites a source the lesson doesn't list).
+    const sb = JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8"));
+    sb.video.scenes[0].beats[0].sources = ["not-listed"];
+    for (const { path } of starts(c, c.modules[0]).filter((s) => s.path.endsWith("storyboard.json"))) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), JSON.stringify(sb));
+    }
+    const video = (errors: string[]) => errors.filter((e) => e.includes("storyboard.json"));
+    assert.ok(video(checkModule(root, c, c.modules[0]).errors).length, "module.ts check runs the full storyboard check");
+    assert.deepEqual(video(checkModule(root, c, c.modules[0], { pagesOnly: true }).errors), [], "index checks only the schema");
+    writeFileSync(join(root, "01-one-request/01-trip/01-overview/storyboard.json"), "{}");
+    assert.ok(video(checkModule(root, c, c.modules[0], { pagesOnly: true }).errors).some((e) => e.startsWith("01-trip/01-overview/storyboard.json: ")), "a storyboard that doesn't parse still fails");
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test("index refuses a module that isn't built or whose sources fail their checks, and writes nothing", () => {
+  const c = course();
+  const m = c.modules[0];
+  const root = mkdtempSync(join(tmpdir(), "vla-module-"));
+  try {
+    assert.ok(!isBuilt(root, c, m));
+    assert.match(indexModule(root, c, m).join("\n"), /^Not built yet:\n.*video\.mp4/);
+    // Every item "built" (an old page beside each), but its source is a fresh start that fails its checks.
+    const built = { video: "video.mp4", reading: "reading.html", practice: "practice.html", quiz: "quiz.html" };
+    for (const { path, file } of starts(c, m)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), JSON.stringify(file));
+    }
+    const pages = moduleItems(m).map((p) => join(root, "01-one-request", p.dir, built[p.item.kind]));
+    for (const f of pages) writeFileSync(f, "old");
+    assert.ok(isBuilt(root, c, m));
+    const errors = indexModule(root, c, m);
+    assert.ok(errors.some((e) => e.startsWith("03-quiz/quiz.json: ")), errors.join("\n"));
+    for (const f of pages) assert.equal(readFileSync(f, "utf8"), "old", `${f} left as it was`);
+    assert.ok(!existsSync(join(root, "01-one-request/index.html")), "no module page either");
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test("index all: skips unbuilt modules, reports a failing one and the final quiz, leaves them as they were, writes the course page", () => {
+  const c = threeModules() as Course & { modules: PlannedModule[] };
+  const [, two] = c.modules;
+  const root = mkdtempSync(join(tmpdir(), "vla-module-"));
+  try {
+    // Module two "built" from fresh starts that fail their checks; modules one and three not built at all.
+    const built = { video: "video.mp4", reading: "reading.html", practice: "practice.html", quiz: "quiz.html" };
+    for (const { path, file } of starts(c, two)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), JSON.stringify(file));
+    }
+    const pages = moduleItems(two).map((p) => join(root, moduleFolder(c, two), p.dir, built[p.item.kind]));
+    for (const f of pages) writeFileSync(f, "old");
+    // The final quiz's page exists but its quiz.json doesn't.
+    mkdirSync(join(root, finalFolder(c)));
+    writeFileSync(join(root, finalFolder(c), "quiz.html"), "old");
+    const errors = indexAll(root, c);
+    assert.ok(errors.some((e) => e.startsWith(`${moduleFolder(c, two)}: 03-quiz/quiz.json: `)), errors.join("\n"));
+    assert.ok(errors.some((e) => e.startsWith(`${finalFolder(c)}: `) && e.includes("quiz.json")), "the final quiz's missing source is an error, not a crash");
+    assert.ok(!errors.some((e) => e.startsWith(moduleFolder(c, c.modules[0]))), "an unbuilt module is skipped, not an error");
+    for (const f of [...pages, join(root, finalFolder(c), "quiz.html")]) assert.equal(readFileSync(f, "utf8"), "old");
+    assert.match(readFileSync(join(root, "index.html"), "utf8"), /<h1>How the internet works<\/h1>/, "the course page is written anyway");
   } finally {
     rmSync(root, { recursive: true });
   }

@@ -40,6 +40,7 @@ node scripts/validate-practice.ts <practice.json> # practice checks (claude/spec
 node scripts/practice.ts <practice.json> [out.html]  # writes an offline practice.html
 node scripts/validate-course.ts <course.json>  # course outline checks (claude/specs/curriculum.md)
 node scripts/module.ts init|index <course.json> <module-id|final>  # start a module's (or the final quiz's) files; write its index.html and the course page
+node scripts/module.ts index <course.json> all  # rebuild every page of a course (after a change to the page code)
 node scripts/module.ts check <course.json> <module-id>   # every validator on one module's files, then look-back
 node scripts/placement.ts <course.json>         # mark prequiz.json from learner.json; set module placements
 node scripts/outline.ts <course.json>           # writes outline.md for approval (minutes, videos, narration cost)

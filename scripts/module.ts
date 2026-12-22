@@ -1,8 +1,10 @@
 // A module run's bookkeeping (claude/specs/curriculum.md, "Module" and "Course").
 //   node scripts/module.ts init <course.json> <module-id>    → item folders, each with its file started from the outline
-//   node scripts/module.ts index <course.json> <module-id>   → the module's index.html once every item is built, and the course page
+//   node scripts/module.ts index <course.json> <module-id>   → once every item is built, rebuilds all its pages in the
+//                                                             course frame (specs/pages.md), then the course page
+//   node scripts/module.ts index <course.json> all           → every page of the course: each built module, the final quiz, the course page
 //   node scripts/module.ts check <course.json> <module-id>   → every validator on the module's files, in item order
-//   node scripts/module.ts init|index <course.json> final    → the course's cumulative final quiz, NN-final/quiz.json
+//   node scripts/module.ts init|index <course.json> final    → the course's cumulative final quiz: start NN-final/quiz.json; its page
 // Paths are relative to the folder holding course.json: <NN-module>/<NN-lesson>/<NN-item>/, and the module quiz at
 // <NN-module>/<NN-quiz>/, numbered after the lessons (ADR 0016).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,7 +18,8 @@ import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import { captionCues } from "./captions.ts";
 import { practiceHtml } from "./practice.ts";
 import { quizHtml } from "./quiz.ts";
-import { escapeHtml as esc, icon, page, readJson, withHeader, type Frame } from "./page.ts";
+import { readingHtml, renderFigures } from "./reading.ts";
+import { escapeHtml as esc, icon, page, readJson, type Frame } from "./page.ts";
 import type { Crumb } from "./page.ts";
 import { check } from "./validate-course.ts";
 import { check as checkPractice } from "./validate-practice.ts";
@@ -324,7 +327,9 @@ const writeCoursePage = (root: string, course: Course) => {
 
 // One module's code checks in one pass (the teaching review then judges what code can't): each item's own validator,
 // prefixed with its folder, then the quiz's look-back rules. Notes are the storyboard validator's warnings.
-export const checkModule = (root: string, course: Course, m: PlannedModule) => {
+// With `pagesOnly` (module.ts index, before it rebuilds the pages): a video needs only its schema, since its page uses
+// the storyboard's scenes and sources and the video is already rendered; a newer storyboard rule must not block a rebuild.
+export const checkModule = (root: string, course: Course, m: PlannedModule, { pagesOnly = false } = {}) => {
   const errors: string[] = [];
   const notes: string[] = [];
   const dir = join(root, moduleFolder(course, m));
@@ -334,7 +339,8 @@ export const checkModule = (root: string, course: Course, m: PlannedModule) => {
     if (!existsSync(file)) { errors.push(`${at}: not started (module.ts init)`); continue; }
     let data: unknown;
     try { data = JSON.parse(readFileSync(file, "utf8")); } catch (e) { errors.push(`${at}: ${(e as Error).message}`); continue; }
-    const found = item.kind === "video" ? checkStoryboard(data, dirname(file))
+    const schemaOnly = (r: ReturnType<typeof Storyboard.safeParse>) => ({ errors: r.success ? [] : r.error.issues.map((i) => `[schema] ${i.path.join(".")}: ${i.message}`), notes: [] });
+    const found = item.kind === "video" ? (pagesOnly ? schemaOnly(Storyboard.safeParse(data)) : checkStoryboard(data, dirname(file)))
       : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : item.kind === "practice" ? checkPractice(data) : checkQuiz(data), notes: [] };
     errors.push(...found.errors.map((e) => `${at}: ${e}`));
     notes.push(...found.notes.map((n) => `${at}: ${n}`));
@@ -346,6 +352,79 @@ export const checkModule = (root: string, course: Course, m: PlannedModule) => {
   return { errors, notes };
 };
 
+// Every item of a planned module has its built output (a video's MP4; a reading's, practice's or quiz's page).
+export const isBuilt = (root: string, course: Course, m: Module) => isPlanned(m)
+  && moduleItems(m).every(({ item, dir }) => existsSync(join(root, moduleFolder(course, m), dir, BUILT[item.kind])));
+
+// Rebuilds every page of one built module from its sources, inside the module's frame (specs/pages.md): each item's
+// page, then the module page. It checks first (quizzes, readings and practices in full, videos their schema), then
+// builds every page in memory and writes them only once all are built, so a failure leaves the module as it was.
+// Readings reuse the figures cached beside them and never render. Returns the errors, empty on success.
+export const indexModule = (root: string, course: Course, m: PlannedModule): string[] => {
+  const dir = join(root, moduleFolder(course, m));
+  const placed = moduleItems(m);
+  const missing = placed.map(({ item, dir: sub }) => join(dir, sub, BUILT[item.kind])).filter((f) => !existsSync(f));
+  if (missing.length) return [`Not built yet:\n${missing.join("\n")}`];
+  // Notes (warnings) are for module.ts check, not here.
+  const { errors } = checkModule(root, course, m, { pagesOnly: true });
+  if (errors.length) return errors;
+  const json = (p: Placed) => JSON.parse(readFileSync(join(dir, p.dir, FILE[p.item.kind]), "utf8"));
+  const figures = new Map<Placed, Map<string, string>>();
+  for (const p of placed.filter((p) => p.item.kind === "reading")) {
+    try {
+      figures.set(p, renderFigures(Reading.parse(json(p)), join(dir, p.dir), join(dir, p.dir, "figures"), { cachedOnly: true }));
+    } catch (e) {
+      return [(e as Error).message];
+    }
+  }
+  const lengths = placed.map(({ item, dir: sub }) => length(join(dir, sub), item.kind));
+  const pageFor = (p: Placed, i: number) => {
+    switch (p.item.kind) {
+      case "video": return videoHtml(course, m, lengths, i, Storyboard.parse(json(p)));
+      case "quiz": return quizHtml(Quiz.parse(json(p)), moduleFrame(course, m, p.dir, p));
+      case "practice": return practiceHtml(Practice.parse(json(p)), moduleFrame(course, m, p.dir, p));
+      case "reading": return readingHtml(Reading.parse(json(p)), figures.get(p)!, moduleFrame(course, m, p.dir, p));
+    }
+  };
+  const pages: [string, string][] = placed.map((p, i) => [join(dir, p.dir, PAGE[p.item.kind]), pageFor(p, i)]);
+  pages.push([join(dir, "index.html"), indexHtml(course, m, lengths)]);
+  for (const [file, html] of pages) writeFileSync(file, html);
+  console.log(`Wrote ${pages.length} pages in ${dir}`);
+  return [];
+};
+
+// Rebuilds the final quiz's page from its quiz.json, with the bar alone (it belongs to no module).
+export const indexFinal = (root: string, course: Course): string[] => {
+  const file = join(root, finalFolder(course), "quiz.html");
+  if (!existsSync(file)) return [`Not built yet:\n${file}`];
+  const rel = finalStart(course).path;
+  let data: unknown;
+  try { data = JSON.parse(readFileSync(join(root, rel), "utf8")); } catch (e) { return [`${rel}: ${(e as Error).message}`]; }
+  const errors = checkQuiz(data);
+  if (errors.length) return errors;
+  const quiz = Quiz.parse(data);
+  const final = checkFinal(course, quiz);
+  if (final.length) return final;
+  writeFileSync(file, quizHtml(quiz, { trail: [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }] }));
+  console.log(`Wrote ${file}`);
+  return [];
+};
+
+// Every page of the course (`index <course.json> all`): each built module (one that isn't is named and skipped), the
+// final quiz if built, then the course page. A module that fails is reported and left as it was; the others are still
+// rebuilt. Returns the errors, each prefixed with its folder.
+export const indexAll = (root: string, course: Course): string[] => {
+  const errors: string[] = [];
+  for (const m of course.modules) {
+    if (!isBuilt(root, course, m)) { console.log(`skipped ${moduleFolder(course, m)}: not built yet`); continue; }
+    errors.push(...indexModule(root, course, m as PlannedModule).map((e) => `${moduleFolder(course, m)}: ${e}`));
+  }
+  if (existsSync(join(root, finalFolder(course), "quiz.html"))) errors.push(...indexFinal(root, course).map((e) => `${finalFolder(course)}: ${e}`));
+  else console.log(`skipped ${finalFolder(course)}: not built yet`);
+  writeCoursePage(root, course);
+  return errors;
+};
+
 const fail = (errors: string[]) => {
   if (!errors.length) return;
   console.error(errors.join("\n"));
@@ -354,7 +433,7 @@ const fail = (errors: string[]) => {
 
 if (import.meta.main) {
   const [command, path, moduleId] = process.argv.slice(2);
-  const usage = "Usage: node scripts/module.ts init|index|check <path/to/course.json> <module-id|final>";
+  const usage = "Usage: node scripts/module.ts init|index|check <path/to/course.json> <module-id|final>, or index <path/to/course.json> all";
   const input = readJson(["init", "index", "check"].includes(command) ? path : undefined, usage);
   fail(check(input));
   const course = input as Course;
@@ -367,15 +446,13 @@ if (import.meta.main) {
     console.log(`started ${rel}`);
   };
 
-  if (moduleId === "final") {
-    const { path: rel, file } = finalStart(course);
-    if (command === "init") write(rel, file);
-    else {
-      if (!existsSync(join(root, finalFolder(course), "quiz.html"))) fail([`Not built yet:\n${join(root, finalFolder(course), "quiz.html")}`]);
-      const quiz = Quiz.parse(JSON.parse(readFileSync(join(root, rel), "utf8")));
-      fail(checkFinal(course, quiz));
-      const file = join(root, finalFolder(course), "quiz.html");
-      writeFileSync(file, quizHtml(quiz, { trail: [{ href: "../index.html", label: course.title }, { href: "quiz.html", label: quiz.title }] }));
+  if (command === "index" && moduleId === "all") fail(indexAll(root, course));
+  else if (moduleId === "final") {
+    if (command === "init") {
+      const { path: rel, file } = finalStart(course);
+      write(rel, file);
+    } else {
+      fail(indexFinal(root, course));
       writeCoursePage(root, course);
     }
   } else {
@@ -385,35 +462,13 @@ if (import.meta.main) {
     if (!isPlanned(found!)) fail([`Module "${moduleId}" isn't planned yet: plan its lessons and quiz in course.json first (curriculum rule 17)`]);
     const m = found as PlannedModule;
     if (command === "check") {
-      const { errors, notes } = checkModule(root, course, m!);
+      const { errors, notes } = checkModule(root, course, m);
       if (notes.length) console.error(notes.join("\n"));
       fail(errors);
-      console.log(`OK: module "${m!.id}", ${m!.lessons.length} lessons, ${moduleItems(m!).length} items. Next: the teaching review (teaching-critic.md).`);
-    } else if (command === "init") for (const { path: rel, file } of starts(course, m!)) write(rel, file);
+      console.log(`OK: module "${m.id}", ${m.lessons.length} lessons, ${moduleItems(m).length} items. Next: the teaching review (teaching-critic.md).`);
+    } else if (command === "init") for (const { path: rel, file } of starts(course, m)) write(rel, file);
     else {
-      const dir = join(root, moduleFolder(course, m!));
-      const placed = moduleItems(m!);
-      const missing = placed.map(({ item, dir: sub }) => join(dir, sub, BUILT[item.kind])).filter((f) => !existsSync(f));
-      if (missing.length) fail([`Not built yet:\n${missing.join("\n")}`]);
-      fail(checkLookBack(course, m!, Quiz.parse(JSON.parse(readFileSync(join(dir, placed.at(-1)!.dir, "quiz.json"), "utf8")))));
-      const lengths = placed.map(({ item, dir: sub }) => length(join(dir, sub), item.kind));
-      placed.forEach(({ item, dir: sub }, i) => {
-        if (item.kind !== "video") return;
-        const sb = Storyboard.parse(JSON.parse(readFileSync(join(dir, sub, FILE.video), "utf8")));
-        writeFileSync(join(dir, sub, PAGE.video), videoHtml(course, m!, lengths, i, sb));
-      });
-      console.log(`Wrote ${placed.filter((p) => p.item.kind === "video").length} video pages`);
-      // Quizzes and practices are rebuilt from their JSON inside the module's frame (specs/pages.md).
-      for (const p of placed.filter((p) => p.item.kind !== "video")) {
-        const file = join(dir, p.dir, PAGE[p.item.kind]);
-        const json = () => JSON.parse(readFileSync(join(dir, p.dir, FILE[p.item.kind]), "utf8"));
-        const frame = moduleFrame(course, m!, p.dir, p);
-        if (p.item.kind === "quiz") writeFileSync(file, quizHtml(Quiz.parse(json()), frame));
-        else if (p.item.kind === "practice") writeFileSync(file, practiceHtml(Practice.parse(json()), frame));
-        else writeFileSync(file, withHeader(readFileSync(file, "utf8"), trail(course, m!, depthOf(p.dir), { href: PAGE[p.item.kind], title: p.item.title }))); // until T47-4
-      }
-      writeFileSync(join(dir, "index.html"), indexHtml(course, m!, lengths));
-      console.log(`Wrote ${join(dir, "index.html")}`);
+      fail(indexModule(root, course, m));
       writeCoursePage(root, course);
     }
   }
