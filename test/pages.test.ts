@@ -1,0 +1,120 @@
+// The shared page frame (claude/specs/pages.md, T47): one bar and one module sidebar on every page inside a module,
+// and page CSS layered below the shared chrome so it can't restyle it.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { posix } from "node:path";
+import { test } from "node:test";
+import { Course } from "../renderer/src/course.ts";
+import type { PlannedModule } from "../renderer/src/course.ts";
+import { Storyboard } from "../renderer/src/storyboard.ts";
+import { Practice } from "../renderer/src/practice.ts";
+import { Quiz } from "../renderer/src/quiz.ts";
+import { figuresOf, type Reading } from "../renderer/src/reading.ts";
+import { courseHtml, indexHtml, videoHtml } from "../scripts/module.ts";
+import { page } from "../scripts/page.ts";
+import { practiceHtml } from "../scripts/practice.ts";
+import { quizHtml } from "../scripts/quiz.ts";
+import { figureKey, readingHtml } from "../scripts/reading.ts";
+
+const course = () => Course.parse({
+  title: "How the internet works",
+  learner: { prior: "none", goal: "gist" },
+  outcomes: [{ id: "o1", text: "Explain how a request travels" }],
+  sources: [{ id: "rfc-1034", title: "RFC 1034", url: "https://www.rfc-editor.org/rfc/rfc1034" }],
+  modules: [{
+    id: "one-request", title: "One request, end to end",
+    objectives: [{ id: "steps", text: "Describe the steps of loading a page", outcome: "o1" }, { id: "dns", text: "Explain how DNS finds a server", outcome: "o1" }],
+    lessons: [
+      { id: "trip", title: "The whole trip", items: [
+        { id: "overview", kind: "video", role: "epitome", title: "One web request", objectives: ["steps"] },
+        { id: "check", kind: "quiz", title: "Check: the trip", objectives: ["steps"] },
+      ] },
+      { id: "finding", title: "Finding the server", items: [
+        { id: "dns", kind: "video", title: "How DNS finds a server", objectives: ["dns"] },
+        { id: "dns-reading", kind: "reading", title: "A DNS lookup <step by step>", objectives: ["dns"] },
+      ] },
+    ],
+    quiz: { id: "quiz", title: "Check yourself", objectives: ["steps", "dns"] },
+  }],
+}) as Course & { modules: PlannedModule[] };
+const lengths = [{ minutes: 2.5, text: "2.5 min" }, { text: "4 questions" }, { minutes: 3, text: "3 min" }, { minutes: 4, text: "4 min" }, { text: "6 questions" }];
+const sb = () => Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
+
+// A page's sidebar with its links resolved against the page's folder (relative to the module folder), and
+// `aria-current` taken out: what must be the same on every page of a module.
+const side = (html: string, pageDir: string) => {
+  const nav = html.match(/<nav class="side"[^]*?<\/nav>/)?.[0];
+  assert.ok(nav, "the page has a sidebar");
+  return nav.replace(/ aria-current="page"/g, "").replace(/href="([^"]+)"/g, (_, h) => `href="${posix.normalize(posix.join(pageDir, h))}"`);
+};
+const current = (html: string) => html.match(/<nav class="side"[^]*?<\/nav>/)![0].match(/href="([^"]+)" aria-current="page"/)?.[1];
+
+// The style element's text, split into what's inside each `@layer name{…}` block and what's outside any.
+const layers = (html: string) => {
+  const css = html.match(/<style>([^]*?)<\/style>/)![1];
+  const inside: Record<string, string> = {};
+  let outside = "";
+  let i = 0;
+  for (const m of css.matchAll(/@layer ([\w-]+)\{/g)) {
+    outside += css.slice(i, m.index);
+    let depth = 1, j = m.index! + m[0].length;
+    for (; depth; j++) depth += css[j] === "{" ? 1 : css[j] === "}" ? -1 : 0;
+    inside[m[1]] = (inside[m[1]] ?? "") + css.slice(m.index! + m[0].length, j - 1);
+    i = j;
+  }
+  return { inside, outside: outside + css.slice(i), order: css.match(/@layer [\w-]+(, ?[\w-]+)+;/)?.[0] };
+};
+
+test("the module page and a video page share one sidebar: the module, its lessons and items", () => {
+  const c = course();
+  const m = c.modules[0];
+  const module = indexHtml(c, m, lengths);
+  const video = videoHtml(c, m, lengths, 2, sb());
+  assert.equal(side(video, "02-finding/01-dns"), side(module, "."));
+  assert.match(module, /<nav class="side" aria-label="Module">/);
+  assert.equal(current(module), "index.html", "the module page marks the module's own link");
+  assert.equal(current(video), "video.html", "a video page marks itself");
+  assert.match(side(module, "."), /Lesson 2: Finding the server[^]*A DNS lookup &lt;step by step&gt;[^]*Module quiz/);
+  assert.doesNotMatch(module, /<h2>Modules<\/h2>/, "only the current module, not the course's module list");
+});
+
+test("pages with a sidebar get a skip link to <main>; pages without one get neither", () => {
+  const c = course();
+  const module = indexHtml(c, c.modules[0], lengths);
+  assert.match(module, /<a class="skip" href="#content">Skip to content<\/a>/);
+  assert.match(module, /<main id="content" tabindex="-1">/, "focusable, so the skip link moves focus there");
+  assert.equal((module.match(/<main/g) ?? []).length, 1, "the shell draws the one <main>");
+  const coursePage = courseHtml(c, [undefined], false);
+  assert.doesNotMatch(coursePage, /class="side"|class="skip"/, "the course page has the bar alone");
+  const alone = page({ title: "A quiz", css: "", body: "<h1>A quiz</h1>" });
+  assert.doesNotMatch(alone, /class="side"|class="skip"/);
+  assert.match(alone, /<main id="content">\n<h1>A quiz<\/h1>/, "not focusable when there's no skip link to it");
+});
+
+test("every page kind has exactly one <main>, the shell's", () => {
+  const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+  const reading = json("examples/rag/reading.json") as Reading;
+  const figures = new Map(figuresOf(reading).map((f) => [figureKey(f), "data:image/png;base64,AAAA"]));
+  const c = course();
+  const pages = {
+    quiz: quizHtml(Quiz.parse(json("examples/rag/quiz.json"))),
+    reading: readingHtml(reading, figures),
+    practice: practiceHtml(Practice.parse(json("examples/dns/practice.json"))),
+    module: indexHtml(c, c.modules[0], lengths),
+    video: videoHtml(c, c.modules[0], lengths, 2, sb()),
+    course: courseHtml(c, [undefined], false),
+  };
+  for (const [kind, html] of Object.entries(pages)) assert.equal((html.match(/<main\b/g) ?? []).length, 1, kind);
+});
+
+test("page CSS sits in @layer page, below the unlayered chrome, which owns the toggle's box", () => {
+  const html = page({ title: "t", css: "button{padding:.6rem 1.5rem;border-radius:999px;margin:.25rem}", body: "" });
+  const { inside, outside, order } = layers(html);
+  assert.equal(order, "@layer base, page;", "base first, so page CSS beats the shell's defaults");
+  assert.match(inside.page, /button\{padding:\.6rem 1\.5rem/);
+  assert.doesNotMatch(outside, /button\{padding:\.6rem/);
+  for (const name of Object.keys(inside)) assert.doesNotMatch(inside[name], /\.theme|\.side|\.bar/, `no chrome in @layer ${name}`);
+  const theme = outside.match(/\.theme\{([^}]*)\}/)?.[1];
+  assert.ok(theme, "the toggle's rule is unlayered");
+  for (const prop of ["box-sizing", "width:44px", "height:44px", "margin", "padding", "border:", "border-radius:50%", "background", "font", "min-height", "filter"]) assert.ok(theme.includes(prop), `.theme sets ${prop}`);
+});

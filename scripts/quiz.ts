@@ -62,14 +62,12 @@ export const quizHtml = (quiz: Quiz) => {
     title: `${quiz.title} · Quiz`,
     css: CSS,
     script,
-    body: `<main>
-<h1>${escapeHtml(quiz.title)}</h1>
+    body: `<h1>${escapeHtml(quiz.title)}</h1>
 <p class="intro">${quiz.questions.length} questions. Answer them all, then press Submit to see how you did and why.</p>
 <section id="result" aria-labelledby="result-heading" hidden></section>
 <form id="questions" novalidate></form>
 <p id="status" role="status" aria-live="polite"></p>
 <noscript><p>This quiz needs JavaScript to mark your answers.</p></noscript>
-</main>
 <script type="application/json" id="quiz-data">${data}</script>`,
   });
 };

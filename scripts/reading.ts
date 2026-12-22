@@ -50,7 +50,7 @@ sup a{text-decoration:none;font-weight:600;font-size:.85em}
 .sources li{margin:.4rem 0;overflow-wrap:anywhere}
 @media print{
 body{background:#fff;color:#000;font-size:12pt}
-main,.bar{max-width:none;padding:0}
+main{max-width:none;padding:0}
 a,summary,.meta,figcaption,.fits,.check>p:first-child strong{color:#000}
 .example,.check,.goals{border-color:#000;break-inside:avoid}
 figure{break-inside:avoid}
@@ -115,7 +115,7 @@ ${answer("Show answer", `${inline(b.answer)}${cite(b.sources)}`)}</section>`;
   const byNumber = [...reading.sources].sort((a, b) => numbers.get(a.id)! - numbers.get(b.id)!);
   parts.push(`<h2>Sources</h2><ol class="sources">${byNumber.map((s) => `<li id="source-${numbers.get(s.id)}"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join("")}</ol>`);
 
-  return page({ title: reading.title, css: CSS, body: `<main>\n${parts.join("\n")}\n</main>`, dataImages: true });
+  return page({ title: reading.title, css: CSS, body: parts.join("\n"), dataImages: true });
 };
 
 // Renders each figure once (its scene's last frame, half size, 960×540) and caches the PNG in `cacheDir`, keyed by

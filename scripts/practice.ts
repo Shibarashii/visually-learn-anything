@@ -48,7 +48,7 @@ sup a{text-decoration:none;font-weight:600;font-size:.85em}
 .sources li{margin:.4rem 0;overflow-wrap:anywhere}
 @media print{
 body{background:#fff;color:#000;font-size:12pt}
-main,.bar{max-width:none;padding:0}
+main{max-width:none;padding:0}
 a,summary,.meta,.fits,.tag,.worked .tag{color:#000}
 .step,.goals,.task,fieldset{border-color:#000;break-inside:avoid}
 details::details-content{content-visibility:visible;display:block}
@@ -103,7 +103,7 @@ export const practiceHtml = (p: Practice) => {
   const byNumber = [...p.sources].sort((a, b) => numbers.get(a.id)! - numbers.get(b.id)!);
   parts.push(`<h2>Sources</h2><ol class="sources">${byNumber.map((s) => `<li id="source-${numbers.get(s.id)}"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join("")}</ol>`);
 
-  return page({ title: p.title, css: CSS, body: `<main>\n${parts.join("\n")}\n</main>` });
+  return page({ title: p.title, css: CSS, body: parts.join("\n") });
 };
 
 if (import.meta.main) {

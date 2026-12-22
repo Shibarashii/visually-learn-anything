@@ -13,9 +13,8 @@ import type { Course, Item, Lesson, Module, PlannedModule } from "../renderer/sr
 import { Quiz } from "../renderer/src/quiz.ts";
 import { Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
-import { icons as ph } from "@iconify-json/ph";
 import { captionCues } from "./captions.ts";
-import { escapeHtml as esc, page, readJson, withHeader } from "./page.ts";
+import { escapeHtml as esc, icon, page, readJson, withHeader, type Frame } from "./page.ts";
 import type { Crumb } from "./page.ts";
 import { check } from "./validate-course.ts";
 import { check as checkPractice } from "./validate-practice.ts";
@@ -150,21 +149,11 @@ const length = (dir: string, kind: Item["kind"]): Length => {
   return { text: `${n} question${n === 1 ? "" : "s"}` };
 };
 
-// The MOOC layout (curriculum "Pages"): a sidebar beside a main column, lessons as cards of item rows.
+// The MOOC layout (specs/pages.md): lessons as cards of item rows; the sidebar and frame come from page.ts.
 const ICON = { video: "play-circle", reading: "book-open-text", practice: "code", quiz: "list-checks" } as const;
-const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${ph.icons[name].body}</svg>`;
 const kindLabel = (item: Item) => (item.kind === "quiz" ? "Quiz" : KIND[item.kind]);
 const LAYOUT_CSS = `
-.layout{max-width:76rem;margin:0 auto;padding:0 1rem;display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;align-items:start}
-.layout main{max-width:48rem;margin:0;padding-left:0;padding-right:0}
-.side{position:sticky;top:0;max-height:100vh;overflow:auto;padding:1.5rem 0 2rem;font-size:.92rem;line-height:1.45}
-.side h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--textDim);margin:1.2rem 0 .4rem}
-.side ol{list-style:none;margin:0;padding:0}
-.side li a,.side li span.off{display:flex;gap:.5rem;align-items:flex-start;padding:.45rem .6rem;border-radius:8px;color:var(--text);text-decoration:none}
-.side li a:hover{background:var(--surface)}
-.side li [aria-current]{background:var(--selected);font-weight:600}
-.side li span.off{color:var(--textDim)}
-.side .ic{width:18px;height:18px;flex:none;margin-top:.1rem;color:var(--textDim)}
+main{max-width:48rem}
 .kicker{font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:0 0 .3rem}
 .meta{color:var(--textDim)}
 .stats{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;color:var(--textDim);font-size:.95rem;margin:.6rem 0 1.6rem}
@@ -180,7 +169,6 @@ const LAYOUT_CSS = `
 .goals{list-style:none;padding:0;margin:0 0 1.6rem;display:grid;gap:.5rem}
 .goals li{display:grid;grid-template-columns:1.4rem 1fr;gap:.6rem}
 .goals .ic{width:20px;height:20px;color:var(--right);margin-top:.2rem}
-@media (max-width:56rem){.layout{grid-template-columns:1fr;gap:0}.side{position:static;max-height:none;order:2;border-top:1px solid var(--rule)}}
 `;
 const goals = (texts: string[]) => `<ul class="goals">${texts.map((t) => `<li>${icon("check-circle")}<span>${esc(t)}</span></li>`).join("")}</ul>`;
 const row = (href: string | undefined, kind: Item["kind"], title: string, detail: string) => {
@@ -210,8 +198,24 @@ export const trail = (course: Course, m: Module, depth: number, item?: { href: s
 };
 const depthOf = (dir: string) => dir.split("/").length;
 
-// The module page: the course's modules in the sidebar, the lessons as cards of item rows.
-export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[], built: boolean[] = course.modules.map((x) => x === m)) => {
+// The frame of every page inside a module (specs/pages.md): the trail, and the sidebar of this module only: its
+// title (the module page), each lesson's items, then the module quiz. `from` is the page's folder relative to the
+// module's ("." for the module page); `here` is the page's item, if it's one.
+export const moduleFrame = (course: Course, m: PlannedModule, from: string, here?: Placed): Frame => {
+  const placed = moduleItems(m);
+  const link = (p: Placed) => ({ label: p.item.title, href: posix.relative(from, `${p.dir}/${PAGE[p.item.kind]}`), icon: ICON[p.item.kind], current: p.dir === here?.dir });
+  return {
+    trail: trail(course, m, from === "." ? 0 : depthOf(from), here ? { href: PAGE[here.item.kind], title: here.item.title } : undefined),
+    side: {
+      label: "Module",
+      top: { label: `Module ${course.modules.indexOf(m) + 1}: ${m.title}`, href: posix.relative(from, "index.html"), current: !here },
+      groups: [...m.lessons.map((l, k) => ({ title: `Lesson ${k + 1}: ${l.title}`, links: placed.filter((p) => p.lesson === l).map(link) })), { title: "Module quiz", links: [link(placed.at(-1)!)] }],
+    },
+  };
+};
+
+// The module page: the lessons as cards of item rows, beside the module sidebar.
+export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) => {
   const placed = moduleItems(m);
   const at = course.modules.indexOf(m);
   const detail = (p: Placed) => `${kindLabel(p.item)}${teaches(p.item) && p.item.role === "epitome" ? ", the overview" : ""} · ${lengths[placed.indexOf(p)].text}`;
@@ -220,14 +224,8 @@ export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[], b
   return page({
     title: `${m.title} · ${course.title}`,
     css: LAYOUT_CSS,
-    trail: trail(course, m, 0),
-    body: `<div class="layout">
-<nav class="side" aria-label="Course">
-<h2>Modules</h2>
-<ol>${course.modules.map((x, i) => `<li>${x === m ? `<a href="index.html" aria-current="page">` : built[i] ? `<a href="${esc(`../${moduleFolder(course, x)}/index.html`)}">` : `<span class="off">`}${i + 1}. ${esc(x.title)}${x === m || built[i] ? "</a>" : "</span>"}</li>`).join("\n")}</ol>
-</nav>
-<main>
-<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
+    frame: moduleFrame(course, m, "."),
+    body: `<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
 <p class="stats">${timeByKind(placed, lengths).map(esc).join('<span aria-hidden="true">·</span>')}</p>
 <h2>What you'll learn</h2>
@@ -236,9 +234,7 @@ ${goals(m.objectives.map((o) => o.text))}
 ${m.lessons.map((l, k) => `<section class="card"><h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
 ${rows(placed.filter((p) => p.lesson === l))}</section>`).join("\n")}
 <section class="card"><h2>Module quiz</h2>
-${rows([quiz])}</section>
-</main>
-</div>`,
+${rows([quiz])}</section>`,
   });
 };
 
@@ -250,11 +246,10 @@ export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: bool
   const videos = course.modules.reduce((n, m) => n + (isPlanned(m) ? moduleItems(m).filter((p) => p.item.kind === "video").length : 0), 0);
   return page({
     title: course.title,
-    trail: [{ href: "index.html", label: course.title }],
-    css: `${LAYOUT_CSS}.layout{grid-template-columns:minmax(0,1fr)} .layout main{max-width:52rem;margin:0 auto}
+    frame: { trail: [{ href: "index.html", label: course.title }] },
+    css: `${LAYOUT_CSS}main{max-width:52rem}
 .mod{padding:1rem 1.2rem} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
-    body: `<div class="layout"><main>
-<p class="kicker">Course</p>
+    body: `<p class="kicker">Course</p>
 <h1>${esc(course.title)}</h1>
 <p class="stats"><span>${course.modules.length} modules</span>${hours ? `<span>About ${Math.round(hours * 2) / 2} hours</span>` : ""}${videos ? `<span>${videos} videos</span>` : ""}</p>
 <h2>What you'll learn</h2>
@@ -269,8 +264,7 @@ ${course.modules.map((m, i) => `<section class="card mod">
 <p class="kicker">Final</p>
 <h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}">Final check</a>` : "Final check"}</h3>
 <p class="meta">Quiz on every module${finalBuilt ? "" : " · after the last module"}</p>
-</section>
-</main></div>`,
+</section>`,
   });
 };
 
@@ -287,13 +281,11 @@ export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], a
   const href = (p: Placed) => `${up}/${p.dir}/${PAGE[p.item.kind]}`;
   const k = m.lessons.indexOf(here.lesson!);
   const nav = (p: Placed | undefined, word: string) => (p ? `<a class="step" href="${esc(href(p))}">${word}: ${esc(p.item.title)}</a>` : "<span></span>");
-  const side = [...m.lessons.map((l, i) => ({ title: `Lesson ${i + 1}: ${l.title}`, ps: placed.filter((p) => p.lesson === l) })), { title: "Module quiz", ps: [placed.at(-1)!] }]
-    .map((g) => `<h2>${esc(g.title)}</h2>\n<ol>${g.ps.map((p) => `<li><a href="${esc(href(p))}"${p === here ? ' aria-current="page"' : ""}>${icon(ICON[p.item.kind])}<span>${esc(p.item.title)}</span></a></li>`).join("")}</ol>`).join("\n");
   const captions = Buffer.from(vtt(sb)).toString("base64");
   return page({
     title: `${here.item.title} · ${m.title}`,
     media: true,
-    trail: trail(course, m, depthOf(here.dir), { href: "video.html", title: here.item.title }),
+    frame: moduleFrame(course, m, here.dir, here),
     css: `${LAYOUT_CSS}
 video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block;margin:0 0 1rem}
 .steps{display:flex;justify-content:space-between;gap:1rem;margin:0 0 2rem;font-size:.95rem}
@@ -301,12 +293,7 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:bl
 details{border:1px solid var(--rule);border-radius:12px;padding:.8rem 1.2rem;margin:0 0 1.2rem;background:var(--surface)}
 summary{cursor:pointer;font-weight:600}
 .sources li{margin:.3rem 0}`,
-    body: `<div class="layout">
-<nav class="side" aria-label="Module">
-${side}
-</nav>
-<main>
-<h1>${esc(here.item.title)}</h1>
+    body: `<h1>${esc(here.item.title)}</h1>
 <p class="stats"><span>Lesson ${k + 1}</span><span>Video · ${esc(lengths[at].text)}</span>${teaches(here.item) && here.item.role === "epitome" ? "<span>The overview</span>" : ""}</p>
 <video controls preload="metadata" src="video.mp4"><track kind="captions" srclang="en" label="English" default src="data:text/vtt;base64,${captions}"></video>
 <p class="steps">${nav(placed[at - 1], "Previous")}${nav(placed[at + 1], "Next")}</p>
@@ -314,9 +301,7 @@ ${side}
 ${sb.video.scenes.map((s) => `<p>${esc(s.beats.map((b) => b.narration).join(" "))}</p>`).join("\n")}
 </details>
 <h2>Sources</h2>
-<ul class="sources">${sb.lesson.sources.map((x) => `<li><a href="${esc(x.url)}" rel="noreferrer">${esc(x.title)}</a></li>`).join("")}</ul>
-</main>
-</div>`,
+<ul class="sources">${sb.lesson.sources.map((x) => `<li><a href="${esc(x.url)}" rel="noreferrer">${esc(x.title)}</a></li>`).join("")}</ul>`,
   });
 };
 
@@ -420,8 +405,7 @@ if (import.meta.main) {
         const file = join(dir, sub, PAGE[item.kind]);
         writeFileSync(file, withHeader(readFileSync(file, "utf8"), trail(course, m!, depthOf(sub), { href: PAGE[item.kind], title: item.title })));
       }
-      const built = course.modules.map((x) => x === m || existsSync(join(root, moduleFolder(course, x), "index.html")));
-      writeFileSync(join(dir, "index.html"), indexHtml(course, m!, lengths, built));
+      writeFileSync(join(dir, "index.html"), indexHtml(course, m!, lengths));
       console.log(`Wrote ${join(dir, "index.html")}`);
       writeCoursePage(root, course);
     }
