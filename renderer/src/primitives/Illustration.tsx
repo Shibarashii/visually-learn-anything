@@ -1,6 +1,6 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { LABEL_FONT, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox } from "../layout.ts";
+import { LABEL_FONT, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox, holds, type Box } from "../layout.ts";
 import { HOME, runAt, dimBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
@@ -196,6 +196,7 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
 ) => {
   const beats = useMemo(() => expandSteps(written), [written]);
   const frame = useCurrentFrame();
+  const clip = useId().replace(/[^\w-]/g, "");
   const dims = useMemo(() => dimBeats(parts, beats, hidden), [parts, beats, hidden]);
   const { focus, readable, since } = useHighlight(beats, (i) => dims[i]);
   const { index } = beatAt(beats, frame);
@@ -224,6 +225,54 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   // Where each part grows from when scaled (its pivot, or its box's centre).
   const centres = Object.fromEntries(parts.map((p) => [p.id, partCentre(p)]));
   const transformOf = (part: Part) => partTransform(poseOf(part.id), part.pivot, centres[part.id]);
+  // Where a part's box is now, moved and scaled.
+  const boxNow = (id: string): Box | undefined => {
+    const box = tileBox(parts.find((p) => p.id === id)?.shapes ?? [], thingBox);
+    if (!box) return undefined;
+    const pose = poseOf(id);
+    const s = pose.scale ?? 1;
+    const [cx, cy] = placed(pose, centres[id], [box.x + box.width / 2, box.y + box.height / 2]);
+    return { x: cx - (box.width / 2) * s, y: cy - (box.height / 2) * s, width: box.width * s, height: box.height * s };
+  };
+  const haloOf = (part: Part, measured = true) => {
+    const lit = focus(part.id);
+    // A code panel lights up like the code primitive's line (a blue band and outline), not with a halo:
+    // the halo marks a thing in the picture, the band marks text being read (SPEC: Brand, Highlight).
+    if (lit <= 0 || isCode(part)) return null;
+    const halo = (p: Paint) => (p === "none" ? p : theme.halo);
+    // One filled path (a plume, a cell) glows along its outline: a box around a curve looks crude (SPEC, T23c).
+    const [only] = part.shapes;
+    const outline = part.shapes.length === 1 && only.shape === "path" && (only.fill ?? "none") !== "none";
+    const tile = outline ? undefined : tileBox(part.shapes, thingBox);
+    const pad = HALO * lit;
+    return (
+      <g key={`halo-${part.id}`} transform={transformOf(part)} opacity={opacity(part.id) * lit}>
+        {tile ? (
+          <rect {...(measured && { "data-geo": "halo", "data-geo-id": part.id })} x={tile.x - pad} y={tile.y - pad} width={tile.width + 2 * pad} height={tile.height + 2 * pad}
+            rx={TILE_RADIUS} fill={theme.halo} />
+        ) : part.shapes.map((shape, i) => (
+          <g key={i} {...(measured && geo(shape, part.id, outline ? 2 * pad : pad))}><ShapeEl shape={shape} ink={halo} paint={halo} grow={outline ? 2 * pad : pad} /></g>
+        ))}
+      </g>
+    );
+  };
+  // A filled box hides the halos of the parts drawn inside it, so it gets them again on top of its fill, cut off at its
+  // edge (T58). ponytail: rect containers only; add other shapes if a storyboard puts parts inside one.
+  const glowInside = (box: Part, z: number) => {
+    const rects = box.shapes.flatMap((s) => (s.shape === "rect" && (s.fill ?? "none") !== "none" ? [s] : []));
+    const around = rects.length ? boxNow(box.id) : undefined;
+    const inside = !around ? [] : parts.slice(z + 1).filter((p) => { const b = focus(p.id) > 0 && boxNow(p.id); return b && holds(around, b); });
+    if (!inside.length) return null;
+    return (
+      <g opacity={opacity(box.id)}>
+        <clipPath id={`${clip}-${z}`}>
+          {rects.map((r, i) => <rect key={i} x={r.x + 3} y={r.y + 3} width={r.width - 6} height={r.height - 6} rx={r.rx} transform={transformOf(box)} />)}
+        </clipPath>
+        <g clipPath={`url(#${clip}-${z})`}>{inside.map((p) => haloOf(p, false))}</g>
+      </g>
+    );
+  };
+
   // Labels placed by the renderer (ADR 0010): each beat's slot, in the part's coordinates, so it rides with the part.
   // A label that changes slot fades out at the old one and in at the new one; sliding would drag it across parts.
   const plan = useMemo(() => labelPlan(parts, beats, base, hidden, arrows, Boolean(timeline)).at, [parts, written, base, hidden, arrows, timeline]);
@@ -242,39 +291,10 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         viewBox={`0 0 ${SAFE_AREA.width} ${SAFE_AREA.height}`}
       >
         {/* Halos first, in their own layer under every part, so a highlighted part's halo never covers a neighbour. */}
-        {parts.map((part) => {
-          const lit = focus(part.id);
-          // A code panel lights up like the code primitive's line (a blue band and outline), not with a halo:
-          // the halo marks a thing in the picture, the band marks text being read (SPEC: Brand, Highlight).
-          if (lit <= 0 || isCode(part)) return null;
-          const halo = (p: Paint) => (p === "none" ? p : theme.halo);
-          // One filled path (a plume, a cell) glows along its outline: a box around a curve looks crude (SPEC, T23c).
-          const [only] = part.shapes;
-          const outline = part.shapes.length === 1 && only.shape === "path" && (only.fill ?? "none") !== "none";
-          const tile = outline ? undefined : tileBox(part.shapes, thingBox);
-          const pad = HALO * lit;
-          return (
-            <g key={`halo-${part.id}`} transform={transformOf(part)} opacity={opacity(part.id) * lit}>
-              {tile ? (
-                <rect data-geo="halo" data-geo-id={part.id} x={tile.x - pad} y={tile.y - pad} width={tile.width + 2 * pad} height={tile.height + 2 * pad}
-                  rx={TILE_RADIUS} fill={theme.halo} />
-              ) : part.shapes.map((shape, i) => (
-                <g key={i} {...geo(shape, part.id, outline ? 2 * pad : pad)}><ShapeEl shape={shape} ink={halo} paint={halo} grow={outline ? 2 * pad : pad} /></g>
-              ))}
-            </g>
-          );
-        })}
+        {parts.map((part) => haloOf(part))}
         {/* An arrangement's arrows (ADR 0007): straight from box edge to box edge, shown while both ends are, under the parts. */}
         {arrows.map(([from, to]) => {
-          const ends = [from, to].map((id) => {
-            const part = parts.find((p) => p.id === id);
-            const box = part && tileBox(part.shapes, thingBox);
-            const pose = poseOf(id);
-            if (!box) return undefined;
-            const [cx, cy] = placed(pose, centres[id], [box.x + box.width / 2, box.y + box.height / 2]);
-            const s = pose.scale ?? 1;
-            return { x: cx - (box.width / 2) * s, y: cy - (box.height / 2) * s, width: box.width * s, height: box.height * s };
-          });
+          const ends = [from, to].map(boxNow);
           const [a, b] = ends;
           const span = a && b && arrowSpan(a, b);
           if (!span) return null;
@@ -311,12 +331,15 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
             </g>
           );
         })()}
-        {parts.map((part) => {
+        {parts.map((part, z) => {
           const paint = paintFor(part.color);
           return (
-            <g key={part.id} transform={transformOf(part)} opacity={opacity(part.id) * (theme.fade + (1 - theme.fade) * readable(part.id))}>
+            <Fragment key={part.id}>
+            <g transform={transformOf(part)} opacity={opacity(part.id) * (theme.fade + (1 - theme.fade) * readable(part.id))}>
               {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}><ShapeEl shape={shape} ink={paint} paint={paint} lit={isCode(part) ? focus(part.id) : 0} /></g>)}
             </g>
+            {glowInside(part, z)}
+            </Fragment>
           );
         })}
         {parts.map((part) => {

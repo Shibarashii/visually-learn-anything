@@ -7,9 +7,9 @@ import { dirname, join } from "node:path";
 import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
-import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
+import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox, holds } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, artShapes, beatSeconds, litIds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, runAt, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, runAt, dimBeats, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -456,6 +456,17 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       const shown = shownAfter(beats, d.hidden);
       const most = Math.max(...beats.map((_, i) => d.parts.filter((p) => p.label && shown(p.id, i)).length));
       if (most > MAX_LABELS) notes.push(`[label] scene "${scene.id}" has ${most} labels on screen at once; aim for ${MAX_LABELS} at most: hide what's finished, or split the scene`);
+      // T58: a part that arrives faded while the narration names it is often half of what's being described (ADR 0019).
+      // Never its container: lighting the box around a lit part adds nothing.
+      const dims = dimBeats(d.parts, beats, d.hidden);
+      const pieces = scene.beats.flatMap((beat, i) => expandSteps([beat]).map((_, k) => `beat ${i + 1}${k ? ` step ${k}` : ""}`));
+      const tile = (id: string) => { const p = d.parts.find((q) => q.id === id); return p && tileBox(p.shapes, thingBox); };
+      for (const [i, beat] of beats.entries()) {
+        const lit = litIds(beat.highlight);
+        const around = (id: string) => { const b = tile(id); return !!b && lit.some((l) => { const t = tile(l); return !!t && holds(b, t); }); };
+        const faded = !dims[i] ? [] : (beat.show ?? []).filter((id) => !lit.includes(id) && !around(id) && d.parts.some((p) => p.id === id && namedIn(p, beat.narration)));
+        if (faded.length) notes.push(`[highlight] scene "${scene.id}" ${pieces[i]}: ${faded.map((id) => `"${id}"`).join(" and ")} faded on arrival, with only ${lit.map((id) => `"${id}"`).join(" and ")} lit; if they act as one, light them together (up to 3); leave background and contrast faded`);
+      }
       const reported = new Set<string>();
       for (const { beat, id } of labelPlan(d.parts, beats, d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
         if (reported.has(id)) continue;

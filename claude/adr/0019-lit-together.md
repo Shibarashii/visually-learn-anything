@@ -23,4 +23,5 @@
 ## Consequences
 
 - Existing storyboards work unchanged.
-- Whether two parts act as one is a judgement, so the validator can't check it. The skill and rubric ask for it.
+- Whether two parts act as one is a judgement, so the validator can't decide it. It notes the likely misses (T58): a part that arrives faded while the narration names it. On module 1 that was 34 notes before the pairing, the user's example among them, and 9 after, all background or sequence.
+- A filled box used to hide the halo of a lit part inside it. The renderer now draws that halo again on top of the box's fill, cut off at its edge (T58).

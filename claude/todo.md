@@ -861,9 +861,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: old storyboards still validate; tests for the validator, dimming and halo lint; before and after frame of the user's example shown.
   - Size: M · Depends on: T56
 
-### Coding practice (added 2026-12-23; sub-spec claude/specs/coding-practice.md)
+- [x] **T58: Catch faded halves, quieten lint, glow inside boxes** (user's go-ahead, 2026-12-23)
+  - Description: what module 1 of the containers course needed by hand, or hid in noise. The validator notes a part that arrives faded while it's named; lint drops arrows leaving their own container and glows that only brush a part; a filled box no longer hides the halo of a part inside it.
+  - Acceptance: tests for each check; module 1's old storyboards trigger the note on the user's example; lint on module 1 goes from 106 flags to 19 without losing a kind; frames of the glow looked at.
+  - Size: S · Depends on: T57
 
-T58 is on the `fix/checks-and-glow` branch.
+### Coding practice (added 2026-12-23; sub-spec claude/specs/coding-practice.md)
 
 - [x] **T59: Coding practice format, checks and proof** (user's approval, 2026-12-23; `practice.json` change approved)
   - Description: optional `project`, `stage` and `test` in `practice.json`; the validator's project rules; `check-exercise.ts`, which runs the starter and the solution on temporary copies; `examples/rate-limiter/`.
