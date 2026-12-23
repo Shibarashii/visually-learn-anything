@@ -895,6 +895,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T64
   - Done 2026-12-23. Tried with the planner's brief on seven made-up lessons: a coding practice for the control loop, a rate limiter and a race condition; an ordinary one for `compose.yaml` and a subnet formula; none for a gist learner or one not known to program. The first try called the control loop `write-code`, so the planner now also gets the course's title. The changed plan review wasn't tried.
 
+- [x] **T66: Quizzes don't repeat the videos** (the user's request, 2026-12-23)
+  - Description: step 6d starts by listing the questions the videos already ask, and says what counts as a repeat. The review already checked this (rule 14); now the writer sees it too. Found while building module 2 of the containers course, where 28 of the review's 49 notes were about quiz questions, most of them repeats.
+  - Acceptance: the command lists every pause-and-predict and quiz question of a real module.
+  - Size: S · Depends on: none
+  - Done 2026-12-23. The command was run on modules 1 and 2 of the containers course. A quiz hasn't been written with the new step yet; module 3 is the first.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)
