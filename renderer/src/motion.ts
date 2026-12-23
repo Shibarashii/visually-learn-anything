@@ -1,7 +1,7 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
 import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem, type LabelSide } from "./layout.ts";
-import { FPS, beatAt, beatFrames, beatSeconds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
+import { FPS, beatAt, beatFrames, beatSeconds, litIds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -15,25 +15,25 @@ export const enter = (frame: number, delay = 0) => {
   return { opacity: t, transform: `translateY(${(1 - t) * 24}px)` };
 };
 
-// Signaling: each beat lights up the one thing its `highlight` names. Returns, per id,
+// Signaling: each beat lights up what its `highlight` names (one thing, or parts acting as one). Returns, per id,
 // focus (1 = lit) and readable (0 = faded because something else is lit), crossfading from the previous beat's state.
 // `dims(i)` says whether beat i's highlight fades the rest (T40): only on a busy screen, never for a caption.
 export const useHighlight = (beats: Beat[], dims: (index: number) => boolean = () => true) => {
   const frame = useCurrentFrame();
   const { index, startFrame } = beatAt(beats, frame);
-  const current = beats[index].highlight;
-  const previous = index > 0 ? beats[index - 1].highlight : current;
+  const now = litIds(beats[index].highlight);
+  const before = index > 0 ? litIds(beats[index - 1].highlight) : now;
   // +1 so the boundary frame itself already moves toward the new highlight.
   const since = frame - startFrame + 1;
   const t = settle(since);
-  const blend = (before: number, after: number) => before + (after - before) * t;
+  const blend = (from: number, to: number) => from + (to - from) * t;
   return {
-    previous,
-    current,
+    previous: before[0], // for a diagram's token, where a highlight is always one id
+    current: now[0],
     since, // frames into this beat, counting the boundary frame as 1
-    focus: (id: string) => blend(previous === id ? 1 : 0, current === id ? 1 : 0),
+    focus: (id: string) => blend(before.includes(id) ? 1 : 0, now.includes(id) ? 1 : 0),
     readable: (id: string) =>
-      blend(previous === undefined || previous === id || (index > 0 && !dims(index - 1)) ? 1 : 0, current === undefined || current === id || !dims(index) ? 1 : 0),
+      blend(!before.length || before.includes(id) || (index > 0 && !dims(index - 1)) ? 1 : 0, !now.length || now.includes(id) || !dims(index) ? 1 : 0),
   };
 };
 
@@ -243,7 +243,7 @@ export const labelPlan = (
       const box = tile ? moveBox(p.id, tile) : ends.length
         ? { x: Math.min(...ends.map((e) => e.x)), y: Math.min(...ends.map((e) => e.y)), width: Math.max(...ends.map((e) => e.x)) - Math.min(...ends.map((e) => e.x)), height: Math.max(...ends.map((e) => e.y)) - Math.min(...ends.map((e) => e.y)) }
         : undefined;
-      const halo = beat.highlight === p.id && box && tile ? { x: box.x - HALO_REACH, y: box.y - HALO_REACH, width: box.width + 2 * HALO_REACH, height: box.height + 2 * HALO_REACH } : undefined;
+      const halo = litIds(beat.highlight).includes(p.id) && box && tile ? { x: box.x - HALO_REACH, y: box.y - HALO_REACH, width: box.width + 2 * HALO_REACH, height: box.height + 2 * HALO_REACH } : undefined;
       return {
         id: p.id, text: p.label, box, segments, halo, scale: labelScale(poseOf(p.id).scale),
         boxes: p.shapes.filter((s) => !PICTURE.has(s.shape)).flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }), // open shapes have no box
@@ -329,7 +329,7 @@ export const dimBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> 
   const thing = (name: string) => kit.get(name)?.box;
   const solid = parts.filter((p) => p.label && tileBox(p.shapes, thing));
   return beats.map((beat, i) => {
-    const lit = parts.find((p) => p.id === beat.highlight);
-    return !!lit?.shapes.length && solid.filter((p) => shown(p.id, i)).length > CROWD;
+    const lit = parts.some((p) => p.shapes.length > 0 && litIds(beat.highlight).includes(p.id));
+    return lit && solid.filter((p) => shown(p.id, i)).length > CROWD;
   });
 };

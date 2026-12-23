@@ -8,7 +8,7 @@ import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { FPS, Storyboard, artShapes, beatSeconds, litIds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, runAt, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
@@ -394,6 +394,7 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
     }
 
     const targets = highlightTargets(scenes, scene);
+    const drawn = scene.primitive === "illustration" || ("drawing" in scene && !!scene.drawing);
     // Whether a part is on screen once beat i's own changes (not its steps) have landed.
     const { hidden } = drawingOf(scenes, scene);
     // Judged on the whole scene, so a part first shown later counts as hidden until then. `step` 0 is the beat's own changes.
@@ -411,16 +412,16 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       for (const id of beat.sources ?? []) {
         if (!sourceIds.has(id)) fail("sources", `"${id}" cited in ${at} is not in lesson.sources`);
       }
-      if (beat.highlight !== undefined && !targets.includes(beat.highlight)) {
-        fail("references", `highlight "${beat.highlight}" in ${at} is not shown in that scene`);
-      } else if (beat.highlight !== undefined && !shownAt(i)(beat.highlight)) {
-        fail("references", `highlight "${beat.highlight}" in ${at} is hidden by then`);
-      }
-      // A step's highlight (T27a) names a part shown once that step has landed.
-      for (const [j, step] of (beat.steps ?? []).entries()) {
-        if (step.highlight === undefined) continue;
-        if (!targets.includes(step.highlight)) fail("references", `highlight "${step.highlight}" in ${at} step ${j + 1} is not shown in that scene`);
-        else if (!shownAt(i, j + 1)(step.highlight)) fail("references", `highlight "${step.highlight}" in ${at} step ${j + 1} is hidden by then`);
+      // A step's highlight (T27a) names parts shown once that step has landed. Only parts can be lit together (T57).
+      for (const [j, { highlight }] of [beat, ...(beat.steps ?? [])].entries()) {
+        const when = j ? `${at} step ${j}` : at;
+        const lit = litIds(highlight);
+        if (lit.length > 1 && !drawn) fail("references", `${when} highlights ${lit.length} things; only a drawing's parts can be lit together`);
+        if (new Set(lit).size < lit.length) fail("references", `${when} names the same part twice in its highlight`);
+        for (const id of lit) {
+          if (!targets.includes(id)) fail("references", `highlight "${id}" in ${when} is not shown in that scene`);
+          else if (!shownAt(i, j)(id)) fail("references", `highlight "${id}" in ${when} is hidden by then`);
+        }
       }
     }
   }

@@ -775,6 +775,23 @@ test("steps: a step's highlight must name a part shown by then (T27a)", () => {
   assert.match(errorsFor(board, "references").join("\n"), /"nope".*step 1 is not shown/);
 });
 
+test("highlight: up to 3 of a drawing's parts can be lit together (T57)", () => {
+  const board = withPump();
+  const beat = scene(board, "mechanism").beats[1];
+  beat.highlight = ["piston", "valve"];
+  assert.deepEqual(validate(board), []);
+  beat.highlight = ["piston", "piston"];
+  assert.match(errorsFor(board, "references").join("\n"), /names the same part twice/);
+  beat.highlight = ["piston", "nope"];
+  assert.match(errorsFor(board, "references").join("\n"), /"nope".*is not shown/);
+  beat.highlight = ["a", "b", "c", "d"];
+  assert.notDeepEqual(validate(board), [], "4 is too many");
+  // A flow diagram's token travels to one node, so its highlight stays single.
+  const flow = validStoryboard();
+  scene(flow, "mechanism").beats[1].highlight = ["q", "db"];
+  assert.match(errorsFor(flow, "references").join("\n"), /only a drawing's parts can be lit together/);
+});
+
 test("move: opacity fades a part partway, between 0.1 and 1 (T27b)", () => {
   const board = withPump();
   scene(board, "mechanism").beats[0].move = { piston: { opacity: 0.4 } };

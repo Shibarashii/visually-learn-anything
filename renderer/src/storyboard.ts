@@ -17,10 +17,15 @@ const Move = z.record(id, z.object({
 // `[4, 7]` bands lines 4 to 7 instead, for a block the narration names, with the pointer on its first line.
 const line = z.number().int().positive();
 const Run = z.record(id, z.union([line, z.tuple([line, line]).refine(([a, b]) => a <= b, "a line range runs from its first line to its last")]).nullable());
+// What a beat lights up: one id, or 2-3 illustration parts that act as one ("the server runs docker pull": the server and
+// its command), lit together (T57, ADR 0019).
+export const MAX_LIT = 3;
+const Highlight = z.union([id, z.array(id).min(2).max(MAX_LIT)]);
+export const litIds = (highlight: z.infer<typeof Highlight> | undefined): string[] => (highlight === undefined ? [] : [highlight].flat());
 export const Beat = z.object({
   narration: text,
-  // One thing lit up at a time (signaling): a diagram node id, a compare panel id, or a code line number.
-  highlight: id.optional(),
+  // One focus at a time (signaling): a diagram node id, a compare panel id, a code line number, or a part or parts acting as one.
+  highlight: Highlight.optional(),
   sources: z.array(id).optional(),
   audio: text.optional(),
   durationInSeconds: z.number().positive().optional(),
@@ -36,7 +41,7 @@ export const Beat = z.object({
   // Illustration parts only: more changes spread evenly across the narration, one after another, for a mechanism
   // that runs many times (a window striding across a grid). The beat's own move, show and hide land first.
   // A step's `highlight` lights from that step and holds for later steps (T27a), so it lands when its thing happens.
-  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional(), hide: z.array(id).optional(), run: Run.optional(), highlight: id.optional() })).min(1).optional(),
+  steps: z.array(z.object({ move: Move.optional(), show: z.array(id).optional(), hide: z.array(id).optional(), run: Run.optional(), highlight: Highlight.optional() })).min(1).optional(),
   // Illustration parts only: the running line of a code panel; it holds until changed (T26c).
   run: Run.optional(),
   // Illustration scenes with a `timeline` only: the mark the timeline's marker moves to on this beat; it holds (ADR 0009).

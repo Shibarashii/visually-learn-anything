@@ -838,6 +838,7 @@ test("dimBeats (T40): a highlight fades the rest only on a busy screen, and a ca
   const beats = [{ narration: "a", highlight: "a" }, { narration: "the response", highlight: "cap" }, { narration: "x" }] as any;
   assert.deepEqual(dimBeats([...five, caption] as any, beats), [true, false, false], "5 labelled parts: busy; a caption or no highlight dims nothing");
   assert.deepEqual(dimBeats([...five.slice(0, 4), caption] as any, beats), [false, false, false], "4 labelled parts: the halo is enough");
+  assert.deepEqual(dimBeats([...five, caption] as any, [{ narration: "a", highlight: ["cap", "a"] }] as any), [true], "a caption lit with a drawn part (T57) still dims the rest");
   // A part not yet shown doesn't count toward busy.
   assert.deepEqual(dimBeats([...five, caption] as any, [{ narration: "a", highlight: "a" }, { narration: "e", show: ["e"], highlight: "e" }] as any), [false, true]);
 });

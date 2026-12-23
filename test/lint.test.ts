@@ -45,6 +45,12 @@ test("a halo that reaches into a neighbouring part or label is flagged", () => {
   assert.deepEqual(flags.map((f) => f.ids), [["a", "b"], ["a", "c"]]);
 });
 
+test("halos of parts lit together may touch (T57)", () => {
+  assert.deepEqual(lintFrames([frame("s-2-end",
+    box("halo", "server", 280, 280, 240, 240), box("part", "server", 300, 300, 200, 200),
+    box("halo", "command", 280, 490, 240, 100), box("part", "command", 300, 510, 200, 60))]), []);
+});
+
 test("a halo inside its container, or a fading one, is not flagged", () => {
   const flags = lintFrames([frame("s-2-end",
     box("part", "box", 300, 300, 800, 400), box("halo", "token", 380, 380, 240, 140), box("part", "token", 400, 400, 200, 100),

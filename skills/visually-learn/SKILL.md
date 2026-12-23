@@ -91,7 +91,7 @@ Write `vla-out/<slug>/storyboard.json`.
 
 **Every factual beat cites:** add `sources` ids to each beat in key-terms, demonstration and recap scenes, and to every beat of a chart. Cite hook and activation beats too when they state facts.
 
-**One highlight per beat:** `highlight` names the one thing the narration is talking about. When a step makes the thing happen (a card lands in a box), put the `highlight` on that step, not on the beat, so it doesn't light before the thing arrives; it holds for the later steps. A code trace also marks its running line with `run` (see the code-trace pattern); that is not a highlight.
+**One focus per beat:** `highlight` names what the narration is talking about. In a drawing, list 2 or 3 parts when they act as one or the narration names them together: the server and the command it runs (`["production-server", "pull-command"]`), a thing and its label card, two copies started at once. Check every beat that `show`s more than it lights: a part that arrives faded while the narration describes it belongs in the list. Leave out background, contrast ("not the host's files") and the container around a lit part, and never list parts just because they're on screen. When a step makes the thing happen (a card lands in a box), put the `highlight` on that step, not on the beat, so it doesn't light before the thing arrives; it holds for the later steps. A code trace also marks its running line with `run` (see the code-trace pattern); that is not a highlight.
 
 **Choosing the graphic for each scene.** A graphic must show the content; it never decorates.
 

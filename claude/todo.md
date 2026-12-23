@@ -856,3 +856,7 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: label tests; before and after frames of the overview shown; once the user agrees, the other module 1 videos make room where sides still mix, and are rendered again.
   - Size: M · Depends on: T51
 
+- [x] **T57: Light what acts as one together** (user's request, 2026-12-23; schema change approved)
+  - Description: `highlight` takes 2–3 of a drawing's parts as well as one id (ADR 0019), so a server and the command it runs light together. Module 1 of the containers course is paired up beat by beat and rendered again.
+  - Acceptance: old storyboards still validate; tests for the validator, dimming and halo lint; before and after frame of the user's example shown.
+  - Size: M · Depends on: T56
