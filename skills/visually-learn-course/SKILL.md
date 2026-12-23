@@ -128,7 +128,7 @@ Once they approve, start the module's files:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course.json <module-id>
 ```
 
-This writes each item's file, in `NN-<lesson>/NN-<item>/` folders, with what the outline decides: a storyboard's `lesson`, a reading's header and its `fits` link to the overview, a practice's header and its `fits` link to the item that shows the task, and a quiz's objectives with `revisit` links (a check: its own objectives; the module quiz from module 2 on: earlier modules' objectives too). It never overwrites a file that exists. **Don't edit those parts.** Fill in the rest. Each file starts with every course source and a quiz with every objective it might ask about: remove the ones the item doesn't use.
+This writes each item's file, in `NN-<lesson>/NN-<item>/` folders, with what the outline decides: a storyboard's `lesson`, a reading's header and its `fits` link to the overview, a practice's header and its `fits` link to the item that shows the task (the outline's `shownIn`), and a quiz's objectives with `revisit` links (a check: its own objectives; the module quiz from module 2 on: earlier modules' objectives too). It never overwrites a file that exists. **Don't edit those parts.** Fill in the rest. Each file starts with every course source and a quiz with every objective it might ask about: remove the ones the item doesn't use.
 
 ### 6b. The videos, overview first
 

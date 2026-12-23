@@ -878,11 +878,16 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: page and README tests; a practice without a project gives the same page as before; checked in the browser.
   - Size: S · Depends on: T59
 
-- [ ] **T61: The course skill writes coding practices**
+- [x] **T61: The course skill writes coding practices**
   - Description: step 6c', the lesson planner's rule, the teaching critic's checks, `CLAUDE.md` and `CONTRIBUTING.md`.
   - Acceptance: the instructions match the spec; one coding practice is made through the skill in a real course.
   - Size: S · Depends on: T60
-  - Instructions written 2026-12-23. Still open: making one coding practice through the skill in a real course, and trying the review prompt.
+  - Done 2026-12-23. Tried on module 1 of the containers course: a small controller in Python, proven, its pages built. The review prompt, pasted into a separate Claude Code, gave one hint for a failing test and useful comments on messy code that passed, and changed no files. The skill's separate review agents weren't run. The trial's two findings are T64.
+
+- [x] **T64: A practice links to the right item and has something to do**
+  - Description: `course.json`'s practice item gets an optional `shownIn`, the item that shows its task, so `init` no longer links to whichever item came just before. The module planner writes an objective for the task, and the course validator fails a practice whose objectives only explain.
+  - Acceptance: a failing test per check; the containers course's practice has its own objective, taught by the videos that show it and asked about in the module quiz; the AI engineering course still validates.
+  - Size: S · Depends on: T61
 
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 

@@ -150,8 +150,12 @@ test("a plan longer than the learner's hours marks a core path that fits", () =>
 });
 
 test("practice: never the epitome, only after a video or reading teaches its objective", () => {
-  const practice = { id: "dig-it", kind: "practice", title: "Follow a lookup with dig", objectives: ["m1-b"] };
-  assert.deepEqual(broken((c) => { lesson(c, 1).push(practice); }), [], "after the DNS video");
+  const practice = { id: "dig-it", kind: "practice", title: "Follow a lookup with dig", objectives: ["m1-b"], shownIn: "dns" };
+  const applied = (change: (c: any) => void) => broken((c) => { m1(c).objectives[1].text = "Follow a DNS lookup with dig"; change(c); });
+  assert.deepEqual(applied((c) => { lesson(c, 1).push(practice); }), [], "after the DNS video");
+  fails(applied((c) => { lesson(c, 1).push({ ...practice, shownIn: "trip-check" }); }), "order", '`shownIn` "trip-check"');
+  fails(applied((c) => { lesson(c, 1).splice(1, 0, { ...practice, shownIn: "dns-reading" }); }), "order", '`shownIn` "dns-reading"');
+  fails(broken((c) => { lesson(c, 1).push(practice); }), "level", 'practice "dig-it": its objectives only explain');
   fails(broken((c) => { lesson(c, 1).unshift(practice); }), "order", 'practice "dig-it": objective "m1-b" isn\'t taught');
   fails(broken((c) => { lesson(c, 0)[0] = { ...practice, objectives: ["m1-a"] }; }), "order", "starts with its epitome");
   fails(broken((c) => { lesson(c, 1).splice(0, 2, practice); }), "size", "no video or reading");

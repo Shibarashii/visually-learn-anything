@@ -43,7 +43,7 @@ The curriculum spec's sources apply (4C/ID, Kalyuga et al., Barbieri et al.), as
 Each rule cites the row it comes from. Defaults without a source are marked **default**.
 
 1. **A whole, real task at the objective's level** (Merrill; 4C/ID). The task produces something the learner can see (an output, a value, a file, a drawing), and doing it uses the objective's verb at its level (Anderson & Krathwohl, SPEC). A practice item that only asks questions about one step is a quiz, and fails review. *Judged in review.*
-2. **Application comes after demonstration** (Merrill). A practice item names only objectives that a video or reading earlier in the module already teaches. The course validator checks this.
+2. **Application comes after demonstration** (Merrill). A practice item names only objectives that a video or reading earlier in the module already teaches. The course validator checks this. The plan names the item that shows the task (`shownIn`), and the page links to it: the item just before a practice is often about something else.
 3. **Steps say what, not how; the how is hidden** (Sinha & Kapur; Aleven & Koedinger). Each step the learner does states its goal ("Ask a root server for the `.com` servers"). Its hints and solution sit behind "Show hint" and "Show solution", and the page says up front to try each step before opening them.
 4. **Hints go from nudge to answer** (Aleven & Koedinger). **Default:** 1–3 hints per step. The first points at the idea, the last is nearly the answer. Each opens only from inside the one before it.
 5. **Fade backwards** (Renkl & Atkinson; Atkinson et al.; van Merriënboer). A step may be `worked`: shown done, with its solution in view, as in a completion problem. Worked steps come first and are never after a step the learner does. At least one step is the learner's. **Default** for how much to work out:
@@ -62,7 +62,7 @@ Each rule cites the row it comes from. Defaults without a source are marked **de
 
 This replaces the `practice` reading trigger in `skills/visually-learn-course/references/planners.md` (and curriculum rule 11's "Practice steps" bullet). The lesson planner adds a practice item when **all** of these hold:
 
-- **The objective asks the learner to do something:** its verb is at *apply* or above (use, calculate, write, configure, build, debug; Anderson & Krathwohl), not *remember* or *understand* (Merrill: practice consistent with the objective). "Explain how DNS finds a server" gets a check question, not a practice.
+- **The objective asks the learner to do something:** its verb is at *apply* or above (use, calculate, write, configure, build, debug; Anderson & Krathwohl), not *remember* or *understand* (Merrill: practice consistent with the objective). "Explain how DNS finds a server" gets a check question, not a practice. When a module's objectives only explain, the module planner adds one for the task ("Build a small controller that…"), so the page promises what the learner really does. The videos that show the task name it too, and the module quiz asks about it. The course validator fails a practice whose objectives all start with a *remember* or *understand* verb.
 - **The learner's goal is `use` or `in-depth`.** A `gist` learner gets none.
 - **The task can be done for real** under rule 9: with tools the learner's `purpose` already implies, or on paper.
 - **Its demonstration comes first** in the module (rule 2): the practice follows the video (or worked-example reading) that shows the same task done.
@@ -72,7 +72,7 @@ Placement: after the items that demonstrate it and before the lesson's check. **
 The planner returns it like any other item, with a `why` that goes to the learner at approval:
 
 ```json
-{ "id": "dig-a-lookup", "kind": "practice", "title": "Follow a DNS lookup yourself with dig", "objectives": ["m1-b"], "why": "Using dig is the m1-b skill the learner's purpose needs; the DNS video showed it." }
+{ "id": "dig-a-lookup", "kind": "practice", "title": "Follow a DNS lookup yourself with dig", "objectives": ["m1-b"], "shownIn": "dns", "why": "Using dig is the m1-b skill the learner's purpose needs; the DNS video showed it." }
 ```
 
 ## Format (by example)
@@ -137,7 +137,7 @@ Prose is data, as in the reading: inline text allows only `` `code` `` and `**bo
 
 - `learner` imports the storyboard's `lesson.learner` schema, as the reading does, and drives rule 5's expert case.
 - A step is either `worked: true` with a `solution` and no `hints`, or the learner's, with 1–3 `hints` and a `solution`. `solution` holds `text`, `code` or both.
-- `fits.href` is a path inside the course folder, filled in by a module run.
+- `fits.href` is a path inside the course folder, filled in by a module run from the outline's `shownIn`. Without `shownIn`, `init` writes no `fits` rather than guess.
 - The worked solution (rule 8) is the steps' `solution`s in order, so it's never written twice; `explain` and `answer` close it.
 
 **Validator** (`scripts/validate-practice.ts`) fails on:
@@ -169,7 +169,7 @@ Written by `scripts/practice.ts <practice.json> [out.html]` (default: `practice.
 ## Changes elsewhere (built in T43)
 
 - **`renderer/src/course.ts`:** `Item` gains `{ ...common, kind: "practice" }`, with no `role`: a practice is never the epitome. Approved with this spec.
-- **`scripts/validate-course.ts`:** a practice doesn't count as teaching an objective (rule 2): the "lesson teaches something" and "objective is taught" checks still need a video or reading; a practice naming an objective not taught earlier in the module fails.
+- **`scripts/validate-course.ts`:** a practice doesn't count as teaching an objective (rule 2): the "lesson teaches something" and "objective is taught" checks still need a video or reading; a practice naming an objective not taught earlier in the module fails, and so does one whose `shownIn` isn't a video or reading before it, or whose objectives only explain (T64).
 - **`scripts/module.ts`:** `practice.json` / `practice.html` / "Practice"; `init` starts the file from the outline, `check` runs the practice validator, the item time comes from `minutes`.
 - **`scripts/outline.ts`:** a practice counts as 20 minutes (**default**) until built.
 - **Skill:** a step to write `practice.json` (with the planner's `why`), and the teaching critic's module review adds: is the task whole and at the objective's level (rule 1); do hints run nudge to answer; does the solution give the expected result, source-checked (curriculum rule 15). The learner tryout includes doing the practice.
