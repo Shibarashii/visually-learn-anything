@@ -157,6 +157,8 @@ export const Storyboard = z.object({
     sources: z.array(z.object({ id, title: text, url: z.url() })),
   }),
   video: z.object({
+    // A course's welcome (curriculum rule 18): orients rather than teaches, so it has no key terms, prompt or quiz.
+    format: z.literal("welcome").optional(),
     scenes: z.array(Scene).min(1),
   }),
 });

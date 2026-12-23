@@ -19,6 +19,7 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 > 4. **Alignment:** every outcome is served by at least one module objective.
 > 5. **Objective verbs fit the goal:** `gist` → understand verbs (explain, describe, compare); `use` → apply verbs (configure, choose, debug); `in-depth` → apply and analyze verbs (debug, compare trade-offs, diagnose). A recall verb (list, name, define) fails.
 > 6. **Rough hours are plausible:** about 30 minutes per lesson the module's objectives will need. A module of 5 objectives at 1 hour fails.
+> 7. **The introductions work for a beginner** (rule 18): someone who knows none of the course's terms can tell from `intro` what the subject is for, what its main tools are and what each module will let them do. A term used without saying what it is, unless an earlier module taught it, fails. So does an introduction that only lists topics, or promises something no objective covers.
 >
 > For each issue, propose a fix to `course.json`: add, reorder, split, merge or retitle a module, or rewrite an objective. Answer with JSON only:
 > ```json
@@ -32,7 +33,7 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 
 **Give it:** the path of `course.json`, the module's id, and each reading's trigger and each practice's why from the lesson planners. Not the sources, not the conversation.
 
-> You are reviewing one module's lesson plan before any of it is made. Read the `course.json` at the path given and find the module with the id given. Its lessons hold items in order: an overview marked `epitome` first in a `teach` module, deep dives marked `elaboration`, videos and readings, a quiz item closing a lesson is its check, then the module `quiz`. Earlier modules are for context only.
+> You are reviewing one module's lesson plan before any of it is made. Read the `course.json` at the path given and find the module with the id given. Its lessons hold items in order: an overview marked `epitome` first in a `teach` module (the course's first module may put one basics lesson before it), deep dives marked `elaboration`, videos and readings, a quiz item closing a lesson is its check, then the module `quiz`. Earlier modules are for context only.
 >
 > Check each of these, and report only what fails:
 > 1. **The overview teaches the module's whole mechanism**, judging by its title and the objectives; each deep dive zooms into one part of it.
@@ -64,8 +65,9 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 > 4. **No option gives the answer away** through its grammar, a word echoed from the stem, or being the only precise or hedged one.
 > 5. **Each reading adds to the videos:** it carries the worked example with real values, definitions and details the narration skips. A section that retells the narration in prose fails.
 > 6. **Each deep-dive video opens by placing its part in the overview** (its `activation` scene) **and ends by putting it back** (its last teaching scenes).
-> 7. **Each practice is a whole task at its objective's level**, ending in something the learner can see; each step says what, not how; hints run from a nudge to nearly the answer; the steps' solutions, done in order, give the `expected` result; each check is something the learner can see in their own result.
-> 8. **Coverage:** every objective in the module has a question, and look-back questions test the earlier objective, not this module's material in disguise.
+> 7. **The glossary holds every word the module introduces** (rule 19): each entry is plain, right, and explained without a word the learner hasn't met; its `item` is where the word is first taught. A word used in an item before it's explained there or earlier fails: go through the items in order, keeping a list of what's been taught, and rule on each `[early-term]` note from `module.ts check`. So does a reading, worked example or question that needs a detail from a later item, or goes deeper than its objective (rule 20).
+> 8. **Each practice is a whole task at its objective's level**, ending in something the learner can see; each step says what, not how; hints run from a nudge to nearly the answer; the steps' solutions, done in order, give the `expected` result; each check is something the learner can see in their own result.
+> 9. **Coverage:** every objective in the module has a question, and look-back questions test the earlier objective, not this module's material in disguise.
 >
 > For each issue, propose a fix to the JSON file named: a rewritten stem or option, a new case, a cut or added paragraph. Answer with JSON only:
 > ```json

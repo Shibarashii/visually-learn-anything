@@ -21,9 +21,26 @@ export const Item = z.discriminatedUnion("kind", [
 // (curriculum rules 8 and 16, ADR 0016). Sizes and order live in scripts/validate-course.ts.
 export const Lesson = z.object({ id, title: text, items: z.array(Item).min(1) });
 
+// Written introductions (curriculum rule 18): plain words, before the learner knows any of the course's terms.
+export const ModuleIntro = z.object({
+  summary: text, // one sentence for the module's card on the course page
+  why: text, // the problem this module solves and what the learner will be able to do, for the module page
+  needs: text.optional(), // what to know first, and which module taught it
+}).strict();
+export const CourseIntro = z.object({
+  why: text, // the problem the subject solves, what its main tools are, and the example the course follows
+  needs: z.array(text).min(1), // what to know before starting
+  parts: z.array(z.object({ title: text, text, modules: z.array(id).min(1) }).strict()).min(1), // the course map
+  sources: z.array(id).min(1), // for what `why` says about the subject
+}).strict();
+
+// One word in a module's glossary (curriculum rule 19), in plain words, with the video or reading that teaches it.
+export const Term = z.object({ term: text, text, item: id, sources: z.array(id).min(1) }).strict();
+
 export const Module = z.object({
   id,
   title: text,
+  intro: ModuleIntro.optional(),
   objectives: z.array(z.object({ id, text, outcome: id })).min(1),
   // `review`: the pre-quiz showed the learner already knows it; no overview, expert-profile videos (curriculum rule 6).
   placement: z.enum(["teach", "review"]).default("teach"),
@@ -35,6 +52,8 @@ export const Module = z.object({
   lessons: z.array(Lesson).min(1).optional(),
   // The module quiz, after the last lesson.
   quiz: z.object(common).optional(),
+  // The words this module introduces, for its glossary page (rule 19); needs `lessons`, since each term names an item.
+  glossary: z.array(Term).min(1).optional(),
 });
 
 export const Course = z.object({
@@ -43,6 +62,7 @@ export const Course = z.object({
   // `in-depth` exists only at the course level: its items get `use` (`itemGoal`), plus mistakes and variations (rule 16).
   learner: Learner.extend({ goal: z.enum(["gist", "use", "in-depth"]), hours: z.number().positive().optional(), purpose: text.optional() }),
   outcomes: z.array(z.object({ id, text })).min(1),
+  intro: CourseIntro.optional(),
   sources: z.array(z.object({ id, title: text, url: z.url() })),
   modules: z.array(Module).min(1),
 });

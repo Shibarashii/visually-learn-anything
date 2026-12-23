@@ -16,6 +16,7 @@ const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sha
 const MAX_SCENE_SECONDS = 60; // segmenting
 const SCENES = { min: 4, max: 8 }; // segmenting
 const MAX_ON_SCREEN_WORDS = 12; // redundancy + modality: short labels, never sentences of narration
+const MAX_WELCOME_SECONDS = 3 * 60; // default: a welcome orients, then gets out of the way
 const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
 const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
 
@@ -423,19 +424,26 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
     }
   }
 
+  // A course's welcome (curriculum rule 18) teaches nothing yet, so it asks nothing: the rest are a lesson's rules.
+  const welcome = video.format === "welcome";
+  if (welcome && total > MAX_WELCOME_SECONDS) fail("length", `a welcome is ${minutes(total)}; keep it to ${minutes(MAX_WELCOME_SECONDS)}`);
+  if (welcome) for (const s of scenes) {
+    if (s.primitive === "prompt" || s.primitive === "quiz" || s.role === "key-terms") fail("welcome", `scene "${s.id}" is a ${s.role === "key-terms" ? "key-terms scene" : s.primitive}; a welcome has none, so leave it to the first lesson`);
+  }
+
   // Pre-training helps novices but not experts (Mayer 2023 boundary condition).
   const hasKeyTerms = scenes.some((s) => s.role === "key-terms");
   if (lesson.learner.prior === "expert" && hasKeyTerms) fail("key-terms", "expert lessons skip the key-terms scene");
-  if (lesson.learner.prior !== "expert" && !hasKeyTerms) fail("key-terms", `a "${lesson.learner.prior}" learner needs a key-terms scene before the mechanism`);
+  if (!welcome && lesson.learner.prior !== "expert" && !hasKeyTerms) fail("key-terms", `a "${lesson.learner.prior}" learner needs a key-terms scene before the mechanism`);
 
   for (const s of scenes) {
     if (s.primitive === "prompt" && s.beats.length < 2) fail("prompts", `scene "${s.id}" needs a question beat and an answer beat, so its answer is shown after the pause`);
   }
   const prompts = scenes.filter((s) => s.primitive === "prompt").length;
-  if (prompts < PROMPTS.min || prompts > PROMPTS.max) fail("prompts", `${prompts} pause-and-predict prompts; use ${PROMPTS.min}–${PROMPTS.max}`);
+  if (!welcome && (prompts < PROMPTS.min || prompts > PROMPTS.max)) fail("prompts", `${prompts} pause-and-predict prompts; use ${PROMPTS.min}–${PROMPTS.max}`);
 
   const quizItems = scenes.reduce((n, s) => n + (s.primitive === "quiz" ? s.items.length : 0), 0);
-  if (quizItems < QUIZ_ITEMS.min || quizItems > QUIZ_ITEMS.max) fail("quiz", `${quizItems} recall questions; use ${QUIZ_ITEMS.min}–${QUIZ_ITEMS.max}`);
+  if (!welcome && (quizItems < QUIZ_ITEMS.min || quizItems > QUIZ_ITEMS.max)) fail("quiz", `${quizItems} recall questions; use ${QUIZ_ITEMS.min}–${QUIZ_ITEMS.max}`);
 
   const notes: string[] = [];
   if (!errors.length) {

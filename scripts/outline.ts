@@ -44,6 +44,11 @@ export const outlineMd = (course: Course): string => {
     "",
     `For: ${prior === "none" ? "no" : prior} prior knowledge, ${goal === "gist" ? "the gist" : goal === "use" ? "using it" : "knowing it in depth"}${hours ? `, ${hours} hours` : ""}${purpose ? `, for ${purpose}` : ""}.`,
     "",
+    ...(course.intro ? [
+      course.intro.why, "",
+      "**Before you start, you need:**", "", ...course.intro.needs.map((n) => `- ${n}`), "",
+      "**The course map:**", "", ...course.intro.parts.map((p) => `- **${p.title}** (${p.modules.length === 1 ? "module" : "modules"} ${p.modules.map((id) => course.modules.findIndex((m) => m.id === id) + 1).join(", ")}): ${p.text}`), "",
+    ] : []),
     "## After this course, you can",
     "",
     ...course.outcomes.map((o) => `- ${o.text}`),
@@ -51,6 +56,7 @@ export const outlineMd = (course: Course): string => {
     ...course.modules.flatMap((m, i) => [
       `## Module ${i + 1}: ${m.title} (${m.placement === "review" ? "review: your pre-quiz showed you know it" : "teach"}${m.core ? ", core path" : ""}, about ${isPlanned(m) ? `${Math.round(minutes[i])} min` : `${m.hours} h`})`,
       "",
+      ...(m.intro ? [m.intro.why, "", ...(m.intro.needs ? [`You'll need: ${m.intro.needs}`, ""] : [])] : []),
       ...(isPlanned(m) ? [] : [
         "Lessons are planned when this module's turn comes, and you approve them then.",
         "",

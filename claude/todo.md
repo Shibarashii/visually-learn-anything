@@ -831,3 +831,23 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: `crowdBeats` is gone from the renderer and validator; module 1 of the containers course validates with no new label notes, or each new one is looked at; its videos are re-rendered.
   - Size: S · Depends on: none
 
+- [x] **T52: Introduce the course and every module in writing** (user's request, 2026-12-23)
+  - Description: the containers course started straight into its subject. The course page gets a "Start here" and a course map, and each module page an introduction. Rule: [specs/curriculum.md](specs/curriculum.md) rule 18. Written, not video (the user's choice).
+  - Acceptance: optional `intro` on a course and its modules, validated; shown on the course and module pages and in `outline.md`; older courses build unchanged; the skill and the outline review ask for it; checked in the browser.
+  - Size: M · Depends on: T47
+
+- [x] **T53: A welcome video for a course** (user's request, 2026-12-23; schema change approved)
+  - Description: one short video on the course page that follows the course's example through the course map. `video.format: "welcome"` drops the key-terms, prompt and quiz rules and forbids those scenes. Rule 18, SPEC.
+  - Acceptance: validator tests; the course page plays it with captions and transcript when `00-welcome/video.mp4` exists and is unchanged when it doesn't; the containers course has one.
+  - Size: S · Depends on: T52
+
+- [x] **T54: A basics lesson and a glossary per module** (user's request, 2026-12-23)
+  - Description: the containers course never said what Docker was. A course's first module may open with one basics lesson before its overview (rule 1), and each module gets a glossary page at the top of its sidebar (rule 19).
+  - Acceptance: validator and page tests; module 1 of the containers course has "What Docker is, and the problem it solves" as Lesson 1 and a glossary; earlier progress is kept; checked in the browser.
+  - Size: M · Depends on: T52
+
+- [x] **T55: Readings use only what's been taught** (user's request, 2026-12-23)
+  - Description: module 1's readings used terms and details that later items teach. Rule 20, an `[early-term]` note in `module.ts check`, and the review's glossary check. The containers course's four readings rewritten in plain words, with the videos' own code.
+  - Acceptance: the note fires on the old readings; every note on the new ones is looked at; readings, module and links pass; checked in the browser.
+  - Size: S · Depends on: T54
+

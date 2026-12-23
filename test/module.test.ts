@@ -8,7 +8,7 @@ import { Course } from "../renderer/src/course.ts";
 import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, finalFolder, finalFrame, finalKey, finalStart, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
+import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, earlyTerms, finalFolder, finalFrame, finalKey, finalStart, glossaryHtml, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
 import { page, siteHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
@@ -83,7 +83,7 @@ test("a video page: the player with inline captions, previous and next, transcri
   const c = course();
   const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
   const html = videoHtml(c, c.modules[0], lengths, 2, sb);
-  assert.match(html, /<video controls preload="metadata" src="video.mp4"><track kind="captions"[^>]* src="data:text\/vtt;base64,/);
+  assert.match(html, /<video controls preload="metadata" src="video.mp4"[^>]*><track kind="captions"[^>]* src="data:text\/vtt;base64,/);
   const vtt = Buffer.from(html.match(/data:text\/vtt;base64,([^"]+)"/)![1], "base64").toString();
   assert.match(vtt, /^WEBVTT\n\n00:00:\d\d\.\d{3} --> /);
   assert.match(html, /media-src 'self' data:/, "the CSP lets the page play its own video");
@@ -330,4 +330,65 @@ test("the final quiz's frame: the course and the quiz in the trail, no sidebar, 
   assert.deepEqual(f.trail, [{ href: "../index.html", label: c.title }, { href: "quiz.html", label: "Final check" }]);
   assert.equal(f.side, undefined);
   assert.equal(f.item, `vla-done:${c.title}:final`);
+});
+
+test("introductions (rule 18): the course page starts with them and groups modules by the map; a course without one is unchanged", () => {
+  const c = threeModules();
+  const plain = courseHtml(c, [{ minutes: 95, counts: [] }, undefined, undefined], false);
+  assert.match(plain, /There are 3 modules in this course/);
+  assert.doesNotMatch(plain, /Start here/);
+  const ids = c.modules.map((m) => m.id);
+  c.intro = { why: "Pages come <from> elsewhere.", needs: ["A browser"], parts: [{ title: "First part", text: "Once.", modules: [ids[0]] }, { title: "Second part", text: "Deeper.", modules: ids.slice(1) }], sources: [c.sources[0].id] };
+  for (const [i, m] of c.modules.entries()) m.intro = { summary: `Summary ${i + 1}.`, why: `Problem ${i + 1}.`, needs: i ? "Module 1." : undefined };
+  const html = courseHtml(c, [{ minutes: 95, counts: [] }, undefined, undefined], false);
+  const order = ["Start here", "Pages come &lt;from&gt; elsewhere.", c.sources[0].url, "A browser", "What you'll learn", "First part", "Summary 1.", "Second part", "Summary 2.", "Summary 3.", "Final check"].map((s) => html.indexOf(s));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), `in this order: ${order}`);
+  const one = c.modules[1] as PlannedModule;
+  const page = indexHtml(c, one, moduleItems(one).map(() => ({ text: "1 min" })));
+  assert.match(page, /<p>Problem 2\.<\/p>\n<p><strong>You'll need:<\/strong> Module 1\.<\/p>\n<h2>What you'll learn/);
+  const md = outlineMd(c);
+  for (const s of ["**First part** (module 1)", "**Second part** (modules 2, 3)", "Problem 3.", "You'll need: Module 1."]) assert.ok(md.includes(s), s);
+});
+
+test("the course page plays the welcome video with captions and a transcript, only when there is one (T53)", () => {
+  const c = threeModules();
+  const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
+  c.intro = { why: "Pages come from elsewhere.", needs: ["A browser"], parts: [{ title: "All", text: "Once.", modules: c.modules.map((m) => m.id) }], sources: [c.sources[0].id] };
+  const built = [undefined, undefined, undefined];
+  assert.doesNotMatch(courseHtml(c, built, false), /<video|media-src/);
+  const html = courseHtml(c, built, false, sb);
+  assert.match(html, /<h2>Start here<\/h2>\n<video [^>]*src="00-welcome\/video\.mp4"[^>]*><track kind="captions"[^>]*><\/video>\n<details><summary>Transcript/);
+  assert.match(html, /media-src 'self' data:/);
+});
+
+test("the glossary: terms under the lesson that teaches them, first in the sidebar, and only when there is one (rule 19)", () => {
+  const c = course();
+  assert.doesNotMatch(indexHtml(c, c.modules[0], lengths), /glossary\.html/);
+  c.modules[0].glossary = [
+    { term: "DNS <lookup>", text: "Turns a name into an address.", item: "dns", sources: ["rfc-1034"] },
+    { term: "Request", text: "What a browser sends.", item: "overview", sources: ["rfc-1034"] },
+  ];
+  const html = glossaryHtml(c, c.modules[0]);
+  const main = html.slice(html.indexOf("<main"));
+  assert.ok(main.indexOf("Request") < main.indexOf("DNS &lt;lookup&gt;"), "in lesson order, whatever the file's order");
+  assert.match(main, /<dd><a href="02-finding\/01-dns\/video\.html">Video: How DNS finds a server<\/a><\/dd>/);
+  assert.match(html, /<p class="side-glossary"><a href="glossary\.html" aria-current="page">/);
+  assert.equal(html.match(/<nav class="side"[\s\S]*?<\/nav>/)![0].match(/aria-current/g)!.length, 1, "only the glossary is current");
+  const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
+  const video = videoHtml(c, c.modules[0], lengths, 2, sb);
+  assert.ok(video.indexOf('href="../../glossary.html"') < video.indexOf("<details open>"), "above the lessons, on every page");
+  assert.match(indexHtml(c, c.modules[0], lengths), /in the <a href="glossary\.html">glossary<\/a>/);
+});
+
+test("a reading or quiz that uses a glossary word taught later gets a note, unless it explains the word (rule 20)", () => {
+  const m = course().modules[0];
+  m.glossary = [
+    { term: "Request", text: "What a browser sends.", item: "overview", sources: ["rfc-1034"] },
+    { term: "Resolver (DNS)", text: "Looks names up.", item: "dns", sources: ["rfc-1034"] },
+  ];
+  const quiz = (prompt: string) => ({ questions: [{ id: "resolver", prompt, options: [{ text: "Yes", why: "Because.", sources: ["resolver"] }] }] });
+  assert.match(earlyTerms(m, "check", quiz("Which resolvers answer a request?")).join(), /^\[early-term\] uses "Resolver \(DNS\)", taught later in "dns"/);
+  assert.deepEqual(earlyTerms(m, "check", quiz("What does a request carry?")), [], "taught earlier, and ids and sources aren't text");
+  assert.deepEqual(earlyTerms(m, "quiz", quiz("Which resolver answers?")), [], "taught by then");
+  assert.deepEqual(earlyTerms(m, "check", { terms: [{ term: "Resolver" }], sections: [{ blocks: [{ text: "The resolver answers." }] }] }), [], "explained in the reading's own terms");
 });

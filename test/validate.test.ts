@@ -769,3 +769,18 @@ test("move: opacity fades a part partway, between 0.1 and 1 (T27b)", () => {
   scene(board, "mechanism").beats[0].move = { piston: { opacity: 0 } };
   assert.ok(errorsFor(board, "schema").length > 0, "fully gone is `hide`, not opacity 0");
 });
+
+// T53: a course's welcome (curriculum rule 18).
+test("welcome: no key terms, prompt or quiz needed, none allowed, and 3:00 at most", () => {
+  const board: any = validStoryboard();
+  const lessonOnly = (s: any) => s.role === "key-terms" || s.primitive === "prompt" || s.primitive === "quiz";
+  board.video.format = "welcome";
+  assert.equal(errorsFor(board, "welcome").length, board.video.scenes.filter(lessonOnly).length);
+  board.video.scenes = board.video.scenes.filter((s: any) => !lessonOnly(s));
+  assert.deepEqual(validate(board), []);
+  delete board.video.format;
+  assert.ok(["key-terms", "prompts", "quiz"].every((rule) => errorsFor(board, rule).length === 1), "a lesson still needs all three");
+  board.video.format = "welcome";
+  for (const s of board.video.scenes) s.beats[0].pauseSeconds = 45;
+  assert.ok(errorsFor(board, "length").some((e: string) => e.includes("a welcome is")));
+});

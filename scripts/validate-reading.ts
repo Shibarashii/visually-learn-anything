@@ -8,7 +8,7 @@ import { Storyboard } from "../renderer/src/storyboard.ts";
 import { readJson } from "./page.ts";
 import { validate } from "./validate.ts";
 
-export const WORDS = { min: 600, max: 1800 }; // defaults, no source sets them (reading.md rule 10)
+export const WORDS = { min: 600, max: 1800 }; // defaults, no source sets them (reading.md rule 11)
 export const SECTION_MAX_WORDS = 350;
 const MIN_CHECKS = 2; // rule 3
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;

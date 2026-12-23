@@ -92,6 +92,7 @@ The MVP's sources (SPEC → Design foundations) still apply inside each item. Th
 Each rule cites the row above it comes from. Defaults without a source are marked **default** and can be tuned.
 
 1. **Epitome first, at every level** (Reigeluth & Stein; 4C/ID). A course's first module, and a module's first item, teach the whole mechanism at its simplest, concrete version. A first item that only lists what's coming fails review. Naming the parts first helps (Mayer et al.; Luiten et al.) on three conditions: the epitome *teaches* the mechanism rather than surveying topics, it links something familiar to the new (rule 3), and learners who already know it skip it (rule 6; Kalyuga et al.).
+    - **One exception, the basics lesson** (T54, the user's choice, 2026-12-23): a course's first module may put one lesson before its overview, on what the subject's main tool is and the problem it solves (pre-training: Mayer, SPEC). It's for `none` and `some` learners, never an `expert`, and the overview then opens lesson 2. Added after the containers course's overview used Docker without saying what it was.
 2. **Zoom in, then out** (Reigeluth & Stein; Merrill's integration, already in SPEC). Each deep-dive item opens by placing its part in the module's overview ("this is the DNS box from the overview") and ends by putting it back. This uses the existing `activation` and `integration` roles; no new scene type.
 3. **Anchor on the familiar** (Ausubel 1960). The overview uses an everyday example the intake shows the learner knows.
 4. **Design backwards** (Wiggins & McTighe; Biggs). Claude drafts the outline in this order: course outcomes → module objectives → quiz questions → items. Every question names one objective; every objective has at least one question; every item names the objectives it teaches. The course validator checks all three.
@@ -138,6 +139,22 @@ Each rule cites the row above it comes from. Defaults without a source are marke
     - **Lesson:** its items, objective by objective (rule 16).
     - **Item:** one video, reading, practice or quiz, as now.
     - `course.json` is the hand-off. A level changes only its own part.
+
+18. **Introduce the course and every module in plain words, in writing** (Ausubel 1960; Luiten et al.). Added 2026-12-23, T52, after the containers course opened straight into its subject: the learner couldn't tell what Docker was, or what each module was for. Introductions orient and items teach, so an introduction is never an item, and rule 1 still holds for items.
+    - **The course page starts with "Start here":** the problem the subject solves, what its main tools are, the example the course follows, what to know first, and how the course works. Then the modules, grouped into a map of a few named parts, each module with a one-sentence summary, built or not.
+    - **Each module page starts with its problem** and what the learner will be able to do about it, then what they need and which module taught it.
+    - **Written for someone who knows none of the course's terms:** a term is used only if the sentence says what it is, or an earlier module taught it.
+    - **Length, default:** a `summary` has at most 25 words and a `why` at most 80. The course's `why` cites sources for what it says about the subject (rule 12); a module's says what the learner will do, so it states no facts to cite.
+    - **One welcome video for the course** (T53, the user's choice): 2–3 minutes at the top of "Start here", following the course's example through each part of the map. It uses the storyboard's `welcome` format (SPEC), lives in `00-welcome/`, and isn't counted in the progress. The page works without it.
+    - Written introductions were chosen over a video per module (the user's choice): it's read in seconds, easy to come back to, and the module's overview video already opens it.
+19. **Every module has a glossary** (pre-training: Mayer, SPEC; Luiten et al.). Added 2026-12-23, T54, at the user's request. It's a page at the top of the module's sidebar, before the lessons, with each word the module introduces in plain words and a link to the video or reading that teaches it.
+    - **Grouped by lesson, in the order they're taught,** so a beginner meets a few words at a time. It's for looking back, not for memorising first.
+    - **Default:** at most 30 words a term, with no glossary word used before it's explained in the same entry or an earlier one. Each term cites a source (rule 12).
+    - It lives in `course.json` as the module's `glossary`, isn't an item, and doesn't count in the progress. Older modules without one build unchanged.
+20. **No word before it's taught, and no deeper than the module needs** (pre-training: Mayer; coherence, SPEC; elaboration theory, rule 1). Added 2026-12-23, T55, after the containers course's readings used image layers, digests and Kubernetes internals before the items that teach them.
+    - **An item uses only what earlier items taught,** or explains the word in the same sentence. That covers readings, checks, quizzes, worked examples and check-yourself questions. `module.ts check` notes a reading or quiz that uses a glossary word taught later; whether it's explained there is judged in review.
+    - **A detail that a later item or module teaches stays there.** A reading adds the full code, a comparison or a worked case at this item's level, not the next level down. In a course's first module, internals, limits and rare options are left out unless an objective names them.
+    - **Code matches the videos:** the same file, names and commands.
 
 ## How it works
 
