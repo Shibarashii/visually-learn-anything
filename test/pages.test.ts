@@ -296,6 +296,16 @@ test("the progress script shows each done item's check and fills each bar", () =
   assert.deepEqual([bar.hidden, progress.value, progress.max, text.textContent], [false, 1, 2, "1 of 2 items done"]);
 });
 
+// T50: the sidebar looks the same on every page kind.
+test("the sidebar drops page kinds' own markers and cards, indents its items and reserves the scrollbar's space", () => {
+  const c = course();
+  const CHROME = layers(indexHtml(c, c.modules[0], lengths)).outside;
+  assert.match(CHROME, /:is\(\.site,\.side\) ::before,:is\(\.site,\.side\) ::after\{content:none\}/, "a page's summary::before stays out");
+  assert.match(CHROME, /\.side details\{[^}]*border-radius:0;background:none\}/, "a page's details card stays out");
+  assert.match(CHROME, /\.side ol\{[^}]*padding:0 0 0 calc\(/, "items sit under their lesson's title");
+  assert.match(CHROME, /\.side\{[^}]*scrollbar-gutter:stable/, "opening a lesson doesn't change the width");
+});
+
 // T49: collapsible lessons, and a sidebar that keeps its place between pages.
 test("sidebar lessons are open <details> with the title as summary; the sidebar script follows the sidebar", () => {
   const c = course();

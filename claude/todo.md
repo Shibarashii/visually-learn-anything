@@ -820,3 +820,9 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: lessons are `<details open>`; moving between pages of a module keeps the sidebar's scroll and collapsed lessons, the current item's lesson opens and the current item is in view; tests in `test/pages.test.ts`; checked in the browser.
   - Size: S · Depends on: T47
   - Done 2026-12-22: sidebar lessons and the module quiz are `<details open>` with a caret before the title (no heading inside `summary`). `SIDE_SCRIPT` in `page.ts`, right after the sidebar and allowed by hash, restores the sidebar's scroll and collapsed lessons from `sessionStorage` (per tab, keyed by the module page), opens the current item's lesson, scrolls an out-of-view current item into view and saves on `pagehide`. In the browser: collapsed lesson 2, scrolled the sidebar to 900px, clicked an item; the next page kept lesson 2 closed, the scroll at 866px (the click tool scrolls its target first) and the item in view. 2 new tests (323 pass).
+
+- [x] **T50: The sidebar looks the same on every page** (user's report, 2026-12-23)
+  - Description: readings showed a second triangle beside each lesson's caret, video pages drew lessons as white cards, opening a lesson could narrow the sidebar, and items sat level with their lesson's title. Spec: [specs/pages.md](specs/pages.md) (`page-frame`, the T50 line).
+  - Acceptance: one caret and no card on every page kind; the sidebar's width doesn't change when lessons open or close; items are indented; tests in `test/pages.test.ts`; checked in the browser.
+  - Size: S · Depends on: T49
+
