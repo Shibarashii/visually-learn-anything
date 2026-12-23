@@ -42,6 +42,8 @@ practice.md's sources still apply (Merrill; Renkl & Atkinson; van Merriënboer; 
 | ◻ Messer, M., Brown, N. C. C., Kölling, M., & Shi, M. (2023). Automated grading and feedback tools for programming education: A systematic review. <https://arxiv.org/abs/2306.11722>. Abstract and parts read | 121 papers. Tools mostly use unit tests, and their feedback often stops at pass or fail; few look at readability or maintainability. So our tests must explain a failure, and readability goes to the learner's own checks and the review |
 | ◻ Silva, P., & Costa, E. (2025). Assessing large language models for automated feedback generation in learning programming problem solving. *PMLR 273*, 116–124. Abstract read | Four 2024-era models on 45 student solutions: 63% of hints were accurate and complete, 37% contained mistakes. Newer models may do better, but we don't assume it. So an LLM never decides pass or fail |
 | ◻ Heickal, H., & Lan, A. (2026). A classroom study of LLM-generated feedback intervention in introductory programming. <https://arxiv.org/abs/2606.08807>. Abstract read | 215 students, randomised: written hints were associated with higher completion and faster progress. AI-generated failing tests had mixed effects that depended on whether they were valid. So a review gives written hints, and every test we ship is proven first |
+| ◻ van Borkulo, S. P., van Joolingen, W. R., Savelsbergh, E. R., & de Jong, T. (2012). What can be learned from computer modeling? Comparing expository and modeling approaches to teaching dynamic systems behavior. *Journal of Science Education and Technology, 21*(2), 267–275. doi:10.1007/s10956-011-9314-3. Abstract read (ERIC), 2026-12-23 | Learners who built a computer model of a system did better than learners who were taught it on complex tasks: declarative knowledge, and evaluating complex models and data. There was no difference in applying knowledge or creating models. So building a mechanism in code is worth it for one with several parts acting together, not for a single rule, and it adds to the videos rather than replacing them |
+| ◻ Hutchins, N. M., Biswas, G., Zhang, N., Snyder, C., Lédeczi, Á., & Maróti, M. (2020). Domain-specific modeling languages in computer-based learning environments. *International Journal of Artificial Intelligence in Education, 30*(4), 537–580. doi:10.1007/s40593-020-00209-z. Abstract read (OpenAlex), 2026-12-23 | Novices can struggle when they learn a subject and programming at the same time. So code is a way into another subject only for a learner who can already program |
 
 **What teaching platforms do.** These show common practice, not proof that it works.
 
@@ -53,6 +55,32 @@ practice.md's sources still apply (Merrill; Renkl & Atkinson; van Merriënboer; 
 | ✅ CodeCrafters, *How challenges work* and *Planning your challenge*, <https://docs.codecrafters.io/challenges/how-challenges-work>, <https://docs.codecrafters.io/contributors/authoring-challenges/planning-your-challenge.md> | Work locally; each stage's tests fail until its code is written; the first stages are short |
 
 No study of this exact mix of stages was found, and Coursera's own authoring rules weren't found.
+
+## When to choose a coding practice (lesson planner)
+
+It works like a reading's triggers (curriculum rule 11): none by default, and the planner names the trigger that fired. The learner sees it at approval, and the module plan review rejects one that doesn't hold.
+
+First, everything in practice.md's "Choosing a practice item" holds. Then **one trigger** fires:
+
+- **`write-code`: the code is the skill.** The course is about writing software, and the objective is to write, change or debug code (Merrill: practice consistent with the objective). "Write a rate limiter", "Fix a race condition".
+- **`build-mechanism`: building it is how to understand it.** The course is about something else, whatever verb the objective uses, and the lesson teaches a mechanism whose several rules act together over time, and a short program can carry them out: a control loop, a scheduler, cache eviction, retries with backoff (van Borkulo et al.). **Default:** at most one per module, on its central mechanism.
+
+And **both** of these hold:
+
+- **The learner can already program,** or the course has taught what the task needs (Hutchins et al.). `prior` is about the subject, so look at `purpose` and the intake; if they don't say, ask at approval. When the course isn't about programming, its `intro.needs` says so.
+- **The language's own tools are enough** (rule 11 below): no packages, network, database or container. The planner names the language, one the learner's `purpose` implies where it can.
+
+What isn't a coding practice:
+
+| The task | Give instead |
+|---|---|
+| Write configuration, or run a tool's commands (a Dockerfile, `compose.yaml`, `kubectl`, `dig`) | An ordinary practice, checked by eye |
+| Read or copy code | A `verbatim` reading |
+| One rule or one formula | A check question, or a practice on paper |
+| Code that needs a package, a service or a paid account | An ordinary practice, if it can be done for real |
+| Know, explain or compare something | A check question |
+
+With no trigger, it's an ordinary practice if practice.md's conditions hold, and otherwise no practice.
 
 ## Rules
 

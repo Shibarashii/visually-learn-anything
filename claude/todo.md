@@ -889,6 +889,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: a failing test per check; the containers course's practice has its own objective, taught by the videos that show it and asked about in the module quiz; the AI engineering course still validates.
   - Size: S · Depends on: T61
 
+- [x] **T65: The course skill decides when to give a coding practice** (the user's request, 2026-12-23)
+  - Description: named triggers, as a reading has: `write-code` and `build-mechanism`, with what each needs and what to give instead. In the spec with sources, both planner briefs, the plan review and the skill's approval step. No format or code change.
+  - Acceptance: the lesson planner's brief, tried on lessons of different kinds, gives a coding practice where one fits and none where it doesn't.
+  - Size: S · Depends on: T64
+  - Done 2026-12-23. Tried with the planner's brief on seven made-up lessons: a coding practice for the control loop, a rate limiter and a race condition; an ordinary one for `compose.yaml` and a subnet formula; none for a gist learner or one not known to program. The first try called the control loop `write-code`, so the planner now also gets the course's title. The changed plan review wasn't tried.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)

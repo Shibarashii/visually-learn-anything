@@ -112,7 +112,7 @@ Plan and build the first module that isn't built yet, and only that one (one mod
 Skip this if the module already has `lessons`. Planning is done by fresh subagents, each seeing only its own part (rule 17), briefed as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/planners.md` says:
 
 1. **Module planner:** researches the module's theme and returns its lessons, each with 1–2 objectives and the ideas it teaches, and the module quiz. Add its new sources to `course.json`'s `sources`.
-2. **Lesson planner, one per lesson, in order:** returns the lesson's items. Videos by default; a reading only with its trigger named; a practice only when the learner should do an applied task themselves, with its why.
+2. **Lesson planner, one per lesson, in order:** returns the lesson's items. Videos by default; a reading only with its trigger named; a practice only when the learner should do an applied task themselves, with its why; a coding practice only with its trigger named (`write-code` or `build-mechanism`). When a course that isn't about programming gets one, add what it needs ("Enough Python to write a short function") to `intro.needs`.
 3. Write the lessons and the quiz into the module in `course.json`, then validate and run the **module plan review** (teaching-critic.md), and fix what it finds:
 
 ```bash
@@ -120,7 +120,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-course.ts" vla-out/<course-slug>/co
 node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.json
 ```
 
-4. **The learner approves the plan** (rule 13): show this module's part of `outline.md`, each reading's trigger, each practice's why, the number of videos, and any objective the module planner added. Change and validate until they approve. **Build nothing before approval.**
+4. **The learner approves the plan** (rule 13): show this module's part of `outline.md`, each reading's trigger, each practice's why and each coding practice's trigger and language (ask whether they can write it, if the intake didn't say), the number of videos, and any objective the module planner added. Change and validate until they approve. **Build nothing before approval.**
 
 Once they approve, start the module's files:
 
@@ -193,7 +193,7 @@ Fill `practice.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/practice
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-practice.ts" <item-folder>/practice.json
 ```
 
-**A coding practice.** When the objective is to write, build or debug code, and the task needs nothing but the language's own tools (Python `unittest`, Node `node:test`, `cargo test`, `go test`), give the learner a project to open in their own editor, marked by tests. If it needs a package, the network, a database or a container, or the language isn't installed here, write an ordinary practice instead. The rules are in `${CLAUDE_PLUGIN_ROOT}/claude/specs/coding-practice.md`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rate-limiter/`. Work backwards:
+**A coding practice.** When the approved plan gave the practice a trigger, `write-code` or `build-mechanism` ("When to choose a coding practice" in the rules below), give the learner a project to open in their own editor, marked by tests, using only the language's own tools (Python `unittest`, Node `node:test`, `cargo test`, `go test`). If it turns out to need a package, the network, a database or a container, or the language isn't installed here, write an ordinary practice instead. The rules are in `${CLAUDE_PLUGIN_ROOT}/claude/specs/coding-practice.md`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rate-limiter/`. Work backwards:
 
 1. **Write the finished program and its tests first**, in `exercise/`: one test file per step, and a small demo program to run. Every failure message starts with `Step N: ` and says what should happen, a missing function or class included (test that it exists; don't let the import crash). Test behaviour, and only what the step's text asks for. Name JavaScript and TypeScript tests `step-1.check.js`, never `.test.js`.
 2. **Make the starter.** Move the finished files that will change to `solution/`, at the same paths, and put a starter version in `exercise/` with code removed. It must still run. A `none` learner fills in a few lines of a given function; a `some` learner writes whole functions. No tests in `solution/`.

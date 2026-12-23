@@ -15,7 +15,7 @@ You write what they return into `course.json`; they don't edit it.
 > 3. **For each lesson, list the ideas it teaches,** one line each: for each objective, the concept, an example worked through, and for `use` and `in-depth` learners the common mistakes and variations. Each idea will likely become one short video. Leave out a concept the learner already knows (`prior` `some` or `expert`) only when the objective's level doesn't need it.
 > 4. **Lesson 1 opens with the module's overview** in a `teach` module: one idea that teaches the module's whole mechanism at its simplest, on one concrete example. A `review` module has no overview. **The course's first module** may put one basics lesson before it when `prior` is `none` or `some`: what the subject's main tool is and the problem it solves, for someone who has only heard its name, on 1 objective of its own, in 1–3 short videos and a check. The overview then opens lesson 2. Add one unless this learner already uses the tool.
 > 5. **A missing foundation:** if the module can't be taught without an idea that no module covers, add an objective for it (an `id`, the `text`, and the `outcome` it serves), and say why. The learner approves it.
-> 6. **Something to do:** for a `use` or `in-depth` learner, where a lesson shows a task they could do themselves for real, that lesson needs an objective for doing it ("Build…", "Write…", "Configure…"), beside the one that explains it. If the module's objectives only explain, add one, as in 5. Keep to 2 objectives a lesson and 6 a module.
+> 6. **Something to do:** for a `use` or `in-depth` learner, where a lesson shows a task they could do themselves for real, that lesson needs an objective for doing it ("Build…", "Write…", "Configure…"), beside the one that explains it. That includes building a small version of the module's central mechanism in code, when it has several rules acting together and the learner can already program. If the module's objectives only explain, add one, as in 5. Keep to 2 objectives a lesson and 6 a module.
 >
 > Answer with JSON only:
 > ```json
@@ -28,7 +28,7 @@ You write what they return into `course.json`; they don't edit it.
 
 ## Lesson planner
 
-**Give it:** the course's `learner`, the module's `placement`, this lesson's entry from the module planner (`id`, `title`, `objectives` with their texts, `ideas`), the titles of the module's earlier lessons and their items, and whether this is the module's last lesson.
+**Give it:** the course's `title` and `learner`, the module's `placement`, this lesson's entry from the module planner (`id`, `title`, `objectives` with their texts, `ideas`), the titles of the module's earlier lessons and their items, and whether this is the module's last lesson.
 
 > You are planning the items of one lesson, and only this one. Turn its ideas into items, in the order the learner takes them.
 >
@@ -46,7 +46,12 @@ You write what they return into `course.json`; they don't edit it.
 >   - it can be done for real with free tools the learner's `purpose` already implies, or on paper: no paid accounts, sign-ups or unofficial downloads;
 >   - a video or worked-example reading earlier in the module shows the same task done. Name it in `shownIn`: the practice's page links to it.
 >
->   It goes after the items that show the task and before the check; at most one per lesson. A later practice on the same objective varies the task. Say `why` in one line. When the objective is to write, build or debug code and the language's own tools are enough (no packages, network, database or container), say in `why` that it's a **coding practice**: a project the learner opens in their own editor, marked by tests (`claude/specs/coding-practice.md`).
+>   It goes after the items that show the task and before the check; at most one per lesson. A later practice on the same objective varies the task. Say `why` in one line.
+> - **That practice is a coding practice only when a trigger fires** (`claude/specs/coding-practice.md`), and name it. It's a project the learner opens in their own editor, marked by tests:
+>   - `write-code`: the course is about writing software, and the objective is to write, change or debug code;
+>   - `build-mechanism`: the course is about something else (running containers, networks, biology), whatever verb the objective uses, and the lesson teaches a mechanism whose several rules act together over time (a control loop, a scheduler, cache eviction), and a short program can carry them out. At most one per module, on its central mechanism.
+>
+>   Both of these must hold too: the learner can already program, or the course has taught what the task needs (`prior` is about the subject, so judge by `purpose`; if it doesn't say, write "ask the learner" in `why`); and the language's own tools are enough, with no packages, network, database or container. Name the language in `why`. Writing configuration or running a tool's commands is an ordinary practice; reading or copying code is a `verbatim` reading; a single rule or formula is a check question or a practice on paper. With no trigger, it's an ordinary practice or none.
 > - **The module's overview** (lesson 1 of a `teach` module, or lesson 2 after a basics lesson) is the first item, `"role": "epitome"`. Every other video or reading is an `elaboration`.
 > - **A check closes the lesson** (`"kind": "quiz"`, last, id `<lesson-id>-check`: ids are unique across the module), naming every objective the lesson teaches. The module's last lesson may leave it out, since the module quiz follows.
 > - **Don't repeat** what the earlier lessons already teach.
@@ -56,7 +61,7 @@ You write what they return into `course.json`; they don't edit it.
 > { "items": [
 >     { "id": "kebab-id", "kind": "video", "role": "elaboration", "title": "…", "objectives": ["…"] },
 >     { "id": "kebab-id", "kind": "reading", "role": "elaboration", "title": "…", "objectives": ["…"], "trigger": "verbatim", "why": "…" },
->     { "id": "kebab-id", "kind": "practice", "title": "…", "objectives": ["…"], "shownIn": "<item-id>", "why": "…" },
+>     { "id": "kebab-id", "kind": "practice", "title": "…", "objectives": ["…"], "shownIn": "<item-id>", "trigger": "write-code", "why": "…" },
 >     { "id": "<lesson-id>-check", "kind": "quiz", "title": "Check: …", "objectives": ["…"] } ] }
 > ```
-> `trigger` and `why` go to the learner at approval; leave them out of `course.json`. A practice has no `role`.
+> `trigger` and `why` go to the learner at approval; leave them out of `course.json`. A practice has no `role`, and an ordinary one has no `trigger`.
