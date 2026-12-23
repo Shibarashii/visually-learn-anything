@@ -15,7 +15,12 @@ const Work = z.object({ text: text.optional(), code: text.optional(), sources })
 // A step is shown worked out (backward fading, rule 5) or left to the learner, with hints from nudge to answer (rule 4).
 export const Step = z.union([
   z.object({ id, objectives: z.array(id).min(1), text, worked: z.literal(true), solution: Work }).strict(),
-  z.object({ id, objectives: z.array(id).min(1), text, hints: z.array(z.object({ text, sources }).strict()), solution: Work }).strict(),
+  z.object({
+    id, objectives: z.array(id).min(1), text, hints: z.array(z.object({ text, sources }).strict()), solution: Work,
+    // Only in a coding practice, where every step has both: its stage, and the command that tests it.
+    stage: z.enum(["change", "complete", "build"]).optional(),
+    test: text.optional(),
+  }).strict(),
 ]);
 
 export const Practice = z.object({
@@ -28,6 +33,12 @@ export const Practice = z.object({
   sources: z.array(z.object({ id, title: text, url: z.url() })),
   task: text,
   setup: z.array(Work).optional(),
+  // A coding practice (claude/specs/coding-practice.md): the learner works in `exercise/` beside this file, and
+  // `solution/` holds the finished files. Commands run from inside `exercise/`.
+  project: z.object({
+    run: z.object({ text, code: text, answer: text }).strict(), // predict what the program does, then run it
+    test: text, // runs every step's test
+  }).strict().optional(),
   steps: z.array(Step).min(1),
   expected: z.object({ text, sources }).strict(),
   // Each check says what to look at again if it fails, and may point at the step to redo (rule 7).

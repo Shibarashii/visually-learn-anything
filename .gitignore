@@ -11,3 +11,6 @@ examples/*/*.html
 examples/*/figures/
 # Local showcase renders; the README links to GitHub-hosted copies
 showcase/
+# Coding practices: the README practice.ts writes, and what running the exercise leaves behind
+examples/*/exercise/README.md
+__pycache__/

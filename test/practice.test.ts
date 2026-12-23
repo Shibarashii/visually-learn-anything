@@ -1,9 +1,11 @@
 import { PROGRESS_SCRIPT, THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { Practice } from "../renderer/src/practice.ts";
-import { practiceHtml } from "../scripts/practice.ts";
+import { practiceHtml, readme, reviewPrompt } from "../scripts/practice.ts";
 import { check } from "../scripts/validate-practice.ts";
 
 // The committed DNS practice is the valid fixture; each test breaks exactly one rule (claude/specs/practice.md).
@@ -101,4 +103,74 @@ test("every checkbox has a label, and a check links to its step", () => {
   assert.equal(boxes, example().checks.length);
   assert.equal([...page.matchAll(/<label><input type="checkbox"[^>]*> <span>[^<]/g)].length, boxes);
   assert.match(page, /<a href="#step-ask-root">Go to step 1<\/a>/);
+});
+
+// Coding practices (claude/specs/coding-practice.md): the committed rate limiter is the valid fixture.
+const LIMITER = "examples/rate-limiter";
+const coding = (): any => JSON.parse(readFileSync(`${LIMITER}/practice.json`, "utf8"));
+const brokenCoding = (change: (p: any) => void) => {
+  const p = coding();
+  change(p);
+  return check(p, LIMITER);
+};
+
+test("the committed coding practice is valid", () => {
+  assert.deepEqual(check(coding(), LIMITER), []);
+});
+
+test("coding: stages, their order and how many", () => {
+  fails(brokenCoding((p) => { delete p.steps[0].stage; }), "stage", "needs a `stage`");
+  fails(brokenCoding((p) => { delete p.steps[0].test; }), "stage", "needs a `test`");
+  fails(brokenCoding((p) => { p.steps.push(p.steps.shift()); }), "stage", '"change" comes after "build"');
+  fails(brokenCoding((p) => { p.steps.splice(1, 1); }), "stage", '1 "complete" steps');
+  fails(brokenCoding((p) => { p.steps.splice(3, 2); }), "stage", '0 "build" steps');
+  fails(brokenCoding((p) => { p.learner.prior = "expert"; }), "stage", "an expert's coding practice has 0");
+  assert.deepEqual(brokenCoding((p) => { p.learner.prior = "expert"; p.steps = p.steps.slice(2); p.steps[0].stage = "build"; }), []);
+  fails(brokenCoding((p) => { const { id, objectives, text, solution } = p.steps[0]; p.steps[0] = { id, objectives, text, solution, worked: true }; }), "stage", "no worked steps");
+  fails(broken((p) => { learnerStep(p).test = "dig -v"; }), "project", "only for a practice with a `project`");
+});
+
+test("coding: commands are plain", () => {
+  for (const c of ["a && b", "a | b", "echo $HOME", "sh -c 'x'", "a > b", "a  b"]) fails(brokenCoding((p) => { p.project.test = c; }), "command", "isn't a plain command");
+  assert.deepEqual(brokenCoding((p) => { p.project.test = "node --test step-1.check.js"; }), []);
+});
+
+test("coding: the solution's files match the page, and hold no tests", () => {
+  fails(brokenCoding((p) => { p.steps[1].solution.code = "self.times = []"; }), "solution", 'step "forget-old"');
+  fails(brokenCoding((p) => { p.steps[1].solution = { text: "Drop the old ones." }; }), "solution", "shows its code");
+  const dir = mkdtempSync(join(tmpdir(), "vla-coding-"));
+  try {
+    fails(check(coding(), dir), "files", "no exercise/");
+    cpSync(LIMITER, dir, { recursive: true });
+    writeFileSync(join(dir, "solution", "test_step_1.py"), "");
+    fails(check(coding(), dir), "files", "solution/test_step_1.py");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the coding page has its stages in order, and each step its test", () => {
+  const page = html(coding());
+  const order = ["The task", "Before you start", "Run it", "Change it", "Complete it", "Build it yourself", "Run all the tests", "What you should see", "Check your code", "Ask for a review", "Worked solution", "Sources"];
+  assert.deepEqual([...page.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]), order);
+  coding().steps.forEach((s: any, i: number) => {
+    const step = page.slice(page.indexOf(`id="step-${s.id}"`));
+    assert.match(step, new RegExp(`^[^]*?<h3[^>]*>${i + 1}\\. [^]*?<pre><code>${s.test}</code></pre><details><summary>Hint 1`));
+  });
+  assert.doesNotMatch(page.replace(`<script>${THEME_SCRIPT}</script>`, "").replace(`<script>${PROGRESS_SCRIPT}</script>`, ""), /<script/i);
+});
+
+test("the README has the steps, commands and review prompt, and gives nothing away", () => {
+  const p = coding();
+  const text = readme(Practice.parse(p));
+  p.steps.forEach((s: any, i: number) => {
+    assert.ok(text.includes(`### Step ${i + 1}\n\n${s.text}`), s.id);
+    assert.ok(text.includes(s.test));
+    assert.ok(!text.includes(s.solution.code), `${s.id}'s solution`);
+    for (const h of s.hints) assert.ok(!text.includes(h.text), `${s.id}'s hint`);
+  });
+  assert.ok(!text.includes(p.project.run.answer) && !text.includes(p.answer));
+  assert.ok(text.includes(reviewPrompt(Practice.parse(p))));
+  p.task = "a <b>tag</b> and a_b_c, but `x_y`";
+  assert.ok(readme(Practice.parse(p)).includes("a \\<b\\>tag\\</b\\> and a\\_b\\_c, but `x_y`"));
 });

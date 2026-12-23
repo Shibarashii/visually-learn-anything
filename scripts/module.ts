@@ -424,7 +424,7 @@ export const checkModule = (root: string, course: Course, m: PlannedModule, { pa
     try { data = JSON.parse(readFileSync(file, "utf8")); } catch (e) { errors.push(`${at}: ${(e as Error).message}`); continue; }
     const schemaOnly = (r: ReturnType<typeof Storyboard.safeParse>) => ({ errors: r.success ? [] : r.error.issues.map((i) => `[schema] ${i.path.join(".")}: ${i.message}`), notes: [] });
     const found = item.kind === "video" ? (pagesOnly ? schemaOnly(Storyboard.safeParse(data)) : checkStoryboard(data, dirname(file)))
-      : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : item.kind === "practice" ? checkPractice(data) : checkQuiz(data), notes: [] };
+      : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : item.kind === "practice" ? checkPractice(data, dirname(file)) : checkQuiz(data), notes: [] };
     errors.push(...found.errors.map((e) => `${at}: ${e}`));
     notes.push(...found.notes.map((n) => `${at}: ${n}`));
     if (item.kind === "reading" || item.kind === "quiz") notes.push(...earlyTerms(m, item.id, data as object).map((n) => `${at}: ${n}`));

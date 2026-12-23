@@ -1,0 +1,88 @@
+{
+  "title": "Build a rate limiter",
+  "learner": { "prior": "some", "goal": "use" },
+  "minutes": 35,
+  "objectives": [
+    { "id": "limiter", "text": "Write a class that remembers past requests and uses them to allow or refuse new ones" }
+  ],
+  "sources": [
+    { "id": "rfc6585", "title": "RFC 6585, Additional HTTP status codes: 429 Too Many Requests", "url": "https://www.rfc-editor.org/rfc/rfc6585#section-4" },
+    { "id": "python-using", "title": "Python setup and usage (Python documentation)", "url": "https://docs.python.org/3/using/index.html" },
+    { "id": "python-classes", "title": "Classes (The Python tutorial)", "url": "https://docs.python.org/3/tutorial/classes.html" },
+    { "id": "python-comprehensions", "title": "List comprehensions (The Python tutorial)", "url": "https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions" },
+    { "id": "python-dict", "title": "dict.setdefault (Python documentation)", "url": "https://docs.python.org/3/library/stdtypes.html#dict.setdefault" }
+  ],
+  "task": "A busy server protects itself by refusing anyone who sends too many requests too quickly. Build the part that decides: a **rate limiter** that lets each user make 3 requests a minute, refuses the rest, and says how long to wait.",
+  "setup": [
+    { "text": "Check that Python 3 is installed. On Windows, type `py` wherever you see `python3`.", "code": "python3 --version", "sources": ["python-using"] }
+  ],
+  "project": {
+    "run": {
+      "text": "Read `limiter.py` and `demo.py`. The demo makes six requests in the first few seconds, then one at 70 seconds. Which are allowed, and what happens to the last one?",
+      "code": "python3 demo.py",
+      "answer": "The first five are allowed and the sixth is refused. The one at 70 seconds is refused too: more than a minute has passed, but `forget_old` does nothing yet, so the old requests still count."
+    },
+    "test": "python3 -m unittest"
+  },
+  "steps": [
+    {
+      "id": "lower-the-limit", "stage": "change", "objectives": ["limiter"],
+      "text": "Lower the default limit from 5 requests to 3.",
+      "test": "python3 -m unittest test_step_1",
+      "hints": [{ "text": "Look at where a `Limiter` is created, not at `allow`." }],
+      "solution": { "text": "The default value of `limit` is used when nobody passes one.", "code": "def __init__(self, limit=3):", "sources": ["python-classes"] }
+    },
+    {
+      "id": "forget-old", "stage": "complete", "objectives": ["limiter"],
+      "text": "Forget old requests: make `forget_old(now)` drop every request made 60 seconds ago or more.",
+      "test": "python3 -m unittest test_step_2",
+      "hints": [
+        { "text": "Which times in `self.times` still matter at `now`?" },
+        { "text": "Build a new list that keeps a time `t` only while `now - t` is under 60.", "sources": ["python-comprehensions"] }
+      ],
+      "solution": { "code": "self.times = [t for t in self.times if now - t < 60]", "sources": ["python-comprehensions"] }
+    },
+    {
+      "id": "wait-time", "stage": "complete", "objectives": ["limiter"],
+      "text": "Say how long to wait: make `wait_time(now)` return the seconds until the next request would be allowed, or 0 if one would be allowed now.",
+      "test": "python3 -m unittest test_step_3",
+      "hints": [
+        { "text": "A place opens up when the oldest request is forgotten." },
+        { "text": "Forget old requests first. If there's still no room, the oldest time is `self.times[0]`, and it's forgotten 60 seconds after it was made." }
+      ],
+      "solution": { "code": "self.forget_old(now)\nif len(self.times) < self.limit:\n    return 0\nreturn self.times[0] + 60 - now" }
+    },
+    {
+      "id": "limit-per-user", "stage": "build", "objectives": ["limiter"],
+      "text": "Give each user a separate limit: a class `UserLimiter` in `limiter.py`, created with `UserLimiter()`, whose `allow(user, now)` allows 3 requests a minute for each user name.",
+      "test": "python3 -m unittest test_step_4",
+      "hints": [
+        { "text": "You already have a class that limits one stream of requests. How many of them do you need?" },
+        { "text": "Keep a dictionary from user name to `Limiter`, and create a user's limiter the first time you see that user.", "sources": ["python-dict"] }
+      ],
+      "solution": {
+        "text": "Each user gets a `Limiter`, so none of its logic is written twice.",
+        "code": "class UserLimiter:\n    \"\"\"Gives every user a limit of their own.\"\"\"\n\n    def __init__(self):\n        self.limiters = {}\n\n    def limiter_for(self, user):\n        return self.limiters.setdefault(user, Limiter())\n\n    def allow(self, user, now):\n        return self.limiter_for(user).allow(now)",
+        "sources": ["python-dict"]
+      }
+    },
+    {
+      "id": "wait-per-user", "stage": "build", "objectives": ["limiter"],
+      "text": "Tell each user how long to wait: `UserLimiter` has a `wait_time(user, now)` that returns that user's own wait in seconds, and 0 for a user it hasn't seen.",
+      "test": "python3 -m unittest test_step_5",
+      "hints": [{ "text": "The user's own `Limiter` already knows the answer." }],
+      "solution": { "code": "def wait_time(self, user, now):\n    return self.limiter_for(user).wait_time(now)" }
+    }
+  ],
+  "expected": {
+    "text": "All the tests pass, and `python3 demo.py` now allows the first three requests, refuses the next three, and allows the one at 70 seconds. A real server often answers a refused request with the status `429 Too Many Requests`, and may say how long to wait.",
+    "sources": ["rfc6585"]
+  },
+  "checks": [
+    { "text": "The rule for forgetting old requests is written in one place only.", "ifNot": "Call `forget_old` wherever you need it, so changing 60 seconds later means changing one line.", "step": "wait-time" },
+    { "text": "No counting is written twice: each piece of logic lives in one class.", "ifNot": "Keep one `Limiter` for each user and pass the question on to it.", "step": "limit-per-user" },
+    { "text": "Someone reading your names can tell what each variable holds.", "ifNot": "Rename anything you'd have to explain, such as `x` or `data`." }
+  ],
+  "explain": "Why does `wait_time` look at the oldest request, and not the newest?",
+  "answer": "A new request is allowed as soon as one place opens up, and the oldest request is the first to be forgotten. The newest one is forgotten last."
+}

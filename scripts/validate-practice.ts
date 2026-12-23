@@ -1,6 +1,10 @@
 // Checks a practice.json against claude/specs/practice.md: the schema, then the rules code can see. Rule 1 (a whole,
 // real task at the objective's level) and the hints' order from nudge to answer are judged in review.
+// A coding practice (claude/specs/coding-practice.md) is checked with its files, which it reads but never runs:
+// scripts/check-exercise.ts does that.
 // Usage: node scripts/validate-practice.ts <practice.json>   → exit 0 if valid, 1 with one line per problem
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { isWorked, Practice } from "../renderer/src/practice.ts";
 import { inlineRuns } from "../renderer/src/reading.ts";
 import { readJson } from "./page.ts";
@@ -12,7 +16,71 @@ export const HINTS = { min: 1, max: 3 };
 export const CHECKS = { min: 2, max: 5 };
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-export const check = (input: unknown): string[] => {
+// Coding practices: how many steps each stage has (coding-practice.md rule 1).
+export const STAGES = {
+  learner: { change: [1, 1], complete: [2, 4], build: [1, 3] },
+  expert: { change: [0, 0], complete: [0, 0], build: [3, 5] },
+} as const;
+const STAGE_ORDER = ["change", "complete", "build"] as const;
+// A program and its arguments: nothing a shell would treat specially, so it runs the same everywhere.
+const PLAIN = /^[\w./][\w./:=@+-]*( [\w./:=@+-]+)*$/;
+const TEST_FILE = /(^|[\\/._-])(tests?|check|spec)([\\/._-]|$)/i;
+
+const codeLines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
+
+const checkProject = (p: Practice, dir: string | undefined): string[] => {
+  const errors: string[] = [];
+  const { project } = p;
+  if (!project) {
+    for (const s of p.steps) if (!isWorked(s) && (s.stage || s.test)) errors.push(`[project] step "${s.id}": \`stage\` and \`test\` are only for a practice with a \`project\``);
+    return errors;
+  }
+  const plain = (at: string, command: string) => {
+    if (!PLAIN.test(command)) errors.push(`[command] ${at}: "${command}" isn't a plain command: a program and its arguments, with no quotes, pipes or variables`);
+  };
+  plain("project run", project.run.code);
+  plain("project test", project.test);
+
+  let furthest = 0;
+  for (const s of p.steps) {
+    const at = `step "${s.id}"`;
+    if (isWorked(s)) { errors.push(`[stage] ${at}: a coding practice has no worked steps; the starter code is the worked part (coding-practice.md rule 2)`); continue; }
+    if (!s.stage) errors.push(`[stage] ${at}: needs a \`stage\``);
+    else {
+      const k = STAGE_ORDER.indexOf(s.stage);
+      if (k < furthest) errors.push(`[stage] ${at}: "${s.stage}" comes after "${STAGE_ORDER[furthest]}"; the order is change, complete, build (coding-practice.md rule 1)`);
+      furthest = Math.max(furthest, k);
+    }
+    if (!s.test) errors.push(`[stage] ${at}: needs a \`test\` (coding-practice.md rule 5)`);
+    else plain(`${at} test`, s.test);
+    if (!s.solution.code) errors.push(`[solution] ${at}: a coding step's solution shows its code`);
+  }
+  const kind = p.learner.prior === "expert" ? "expert" : "learner";
+  for (const stage of STAGE_ORDER) {
+    const n = p.steps.filter((s) => !isWorked(s) && s.stage === stage).length;
+    const [min, max] = STAGES[kind][stage];
+    if (n < min || n > max) errors.push(`[stage] ${n} "${stage}" steps; ${kind === "expert" ? "an expert's" : "a"} coding practice has ${min === max ? min : `${min}–${max}`} (coding-practice.md rule 1)`);
+  }
+
+  if (dir === undefined) return errors;
+  for (const folder of ["exercise", "solution"]) if (!existsSync(join(dir, folder))) errors.push(`[files] no ${folder}/ beside practice.json`);
+  if (!existsSync(join(dir, "solution"))) return errors;
+  const files = readdirSync(join(dir, "solution"), { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile() && !f.parentPath.includes("__pycache__"))
+    .map((f) => join(f.parentPath, f.name));
+  for (const f of files) {
+    const name = f.slice(join(dir, "solution").length + 1);
+    if (TEST_FILE.test(name)) errors.push(`[files] solution/${name}: tests live only in exercise/, or a broken one could hide`);
+  }
+  const solved = files.map((f) => `\n${codeLines(readFileSync(f, "utf8"))}\n`);
+  for (const s of p.steps) {
+    if (s.solution.code && !solved.some((text) => text.includes(`\n${codeLines(s.solution.code!)}\n`))) errors.push(`[solution] step "${s.id}": its solution's code isn't in any file in solution/`);
+  }
+  return errors;
+};
+
+// `dir` is the folder holding practice.json; without it, a coding practice's files aren't checked.
+export const check = (input: unknown, dir?: string): string[] => {
   const parsed = Practice.safeParse(input);
   if (!parsed.success) return parsed.error.issues.map((i) => `[schema] ${i.path.join(".") || "(root)"}: ${i.message}`);
   const p = parsed.data;
@@ -46,6 +114,12 @@ export const check = (input: unknown): string[] => {
     if (!s.sources?.length) errors.push(`[source] setup ${i + 1}: a setup step cites the tool's docs (rule 9)`);
     cites(`setup ${i + 1}`, s.sources);
   });
+
+  if (p.project) {
+    inline("project run", p.project.run.text);
+    inline("project run answer", p.project.run.answer);
+  }
+  errors.push(...checkProject(p, dir));
 
   // Rules 3–5: steps, hints and backward fading.
   if (p.steps.length < STEPS.min || p.steps.length > STEPS.max) errors.push(`[size] ${p.steps.length} steps; a practice has ${STEPS.min}–${STEPS.max} (rule 11)`);
@@ -89,7 +163,7 @@ export const check = (input: unknown): string[] => {
 if (import.meta.main) {
   const path = process.argv[2];
   const input = readJson(path, "Usage: node scripts/validate-practice.ts <path/to/practice.json>");
-  const errors = check(input);
+  const errors = check(input, dirname(path!));
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exit(1);

@@ -860,3 +860,23 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Description: `highlight` takes 2–3 of a drawing's parts as well as one id (ADR 0019), so a server and the command it runs light together. Module 1 of the containers course is paired up beat by beat and rendered again.
   - Acceptance: old storyboards still validate; tests for the validator, dimming and halo lint; before and after frame of the user's example shown.
   - Size: M · Depends on: T56
+
+### Coding practice (added 2026-12-23; sub-spec claude/specs/coding-practice.md)
+
+T58 is on the `fix/checks-and-glow` branch.
+
+- [x] **T59: Coding practice format, checks and proof** (user's approval, 2026-12-23; `practice.json` change approved)
+  - Description: optional `project`, `stage` and `test` in `practice.json`; the validator's project rules; `check-exercise.ts`, which runs the starter and the solution on temporary copies; `examples/rate-limiter/`.
+  - Acceptance: a failing test per check; the example validates and is proven; existing practices still validate.
+  - Size: M · Depends on: T43
+
+- [x] **T60: The coding practice page and README**
+  - Description: the page's stages, test commands and review prompt; a generated `exercise/README.md` with no answers.
+  - Acceptance: page and README tests; a practice without a project gives the same page as before; checked in the browser.
+  - Size: S · Depends on: T59
+
+- [ ] **T61: The course skill writes coding practices**
+  - Description: step 6c', the lesson planner's rule, the teaching critic's checks, `CLAUDE.md` and `CONTRIBUTING.md`.
+  - Acceptance: the instructions match the spec; one coding practice is made through the skill in a real course.
+  - Size: S · Depends on: T60
+  - Instructions written 2026-12-23. Still open: making one coding practice through the skill in a real course, and trying the review prompt.
