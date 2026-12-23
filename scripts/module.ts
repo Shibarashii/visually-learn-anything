@@ -66,11 +66,11 @@ export const starts = (course: Course, m: PlannedModule) => {
   const placed = moduleItems(m);
   const epitome = placed.find(({ item }) => teaches(item) && item.role === "epitome");
   const earlier = course.modules.slice(0, course.modules.indexOf(m));
-  return placed.map(({ item, lesson, dir }, k) => {
+  return placed.map(({ item, lesson, dir }) => {
     const own = objectives(item.objectives);
     const at = `${moduleFolder(course, m)}/${dir}`;
-    // A practice follows the last video or reading before it that teaches its first objective (practice.md rule 2).
-    const shown = placed.slice(0, k).filter((p) => teaches(p.item) && p.item.objectives.includes(item.objectives[0])).at(-1);
+    // The plan names the item that shows a practice's task; without it, no link rather than a guess (practice.md rule 2).
+    const shown = item.kind === "practice" ? placed.find((p) => p.item.id === item.shownIn) : undefined;
     const file =
       item.kind === "video" ? { lesson: { topic: item.title, learner, objectives: own.map((o) => o.text), sources: course.sources }, video: { scenes: [] } }
       : item.kind === "reading" ? {

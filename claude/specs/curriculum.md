@@ -287,7 +287,7 @@ vla-out/<course-slug>/
 
 A module in `course.json` is checked by `scripts/validate-course.ts`. A module has `lessons`, each with its `items` in the order the learner takes them, then the module `quiz`.
 
-- **Item fields:** `id`, `kind` (`video`, `reading`, `practice` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default). A quiz inside a lesson is that lesson's **check**.
+- **Item fields:** `id`, `kind` (`video`, `reading`, `practice` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default). A practice may have `shownIn`, the id of the video or reading before it that shows its task (T64). A quiz inside a lesson is that lesson's **check**.
 - **Lesson fields:** `id`, `title`, `items`. **Module quiz:** `id`, `title`, `objectives`.
 - **Planned in two runs** (rule 17, ADR 0017): the course plan gives a module its `id`, `title`, `objectives`, `placement`, rough `hours` and, when the subject needs more time than the learner has, `core: true` on the core path. The module's own run adds `lessons` and `quiz`, together. Until then the module is *not planned*: the validator checks its objectives and hours only, and `module.ts init` refuses it.
 - **Titles:** an item's title becomes its storyboard's `lesson.topic` or its reading's title. A video title has at most 9 words, the intro card's cap (ADR 0012).
@@ -298,7 +298,7 @@ A module in `course.json` is checked by `scripts/validate-course.ts`. A module h
   - A lesson ends with its check, and has no other quiz. The last lesson may leave its check out, since the module quiz follows.
 - **Size (defaults, rules 5 and 16):** 2–6 objectives per module, and at least 2 lessons. A lesson teaches 1–2 objectives and has at least one video or reading. A `review` module, having dropped its overview, may have 1 lesson; a lesson left with nothing to teach is dropped. The validator fails a module outside these.
 - **Alignment** (rule 4):
-  - Every module objective is taught by at least one video or reading. A practice item doesn't count: it names only objectives a video or reading earlier in the module teaches ([practice.md](practice.md) rule 2).
+  - Every module objective is taught by at least one video or reading. A practice item doesn't count: it names only objectives a video or reading earlier in the module teaches ([practice.md](practice.md) rule 2), and at least one of them asks for more than explaining.
   - A check names every objective its lesson teaches, and only objectives taught so far in the module.
   - Every module objective is listed on the module quiz, and the quiz lists only the module's own objectives. Questions from earlier modules are marked `review` inside `quiz.json` (rule 9), not here.
   - Items name only their own module's objectives.
@@ -314,7 +314,7 @@ The module run makes each item's own file from the outline, so the item formats 
 |---|---|
 | Video | `storyboard.json`'s `lesson`: `topic` = item title; `learner` = the course's `prior` and `goal`, or `prior: "expert"` in a `review` module; `objectives` = the item's objective texts; `sources` = the course sources it cites. An elaboration's activation scene names its part of the overview (rule 2) |
 | Reading | `reading.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the epitome item; figures may come from any video storyboard in the same module (`../NN-item/storyboard.json` in the same lesson, `../../NN-lesson/NN-item/storyboard.json` in another) |
-| Practice | `practice.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the last video or reading before it in the module that teaches its first objective |
+| Practice | `practice.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the item its `shownIn` names; no `shownIn`, no `fits` |
 | Check | `quiz.json`'s `objectives` (the check's), each with `revisit` links to the items in this module that teach it. No earlier modules: checks don't look back |
 | Module quiz | `quiz.json`'s `objectives` (the module's), each with `revisit` links to the items that teach it, plus earlier modules' objectives for review questions (rule 9) |
 

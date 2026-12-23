@@ -13,6 +13,8 @@ const OUTCOMES = { min: 3, max: 5 }; // rule 5, a course
 const MAX_VIDEO_TITLE_WORDS = 9; // the intro card's cap (ADR 0012)
 const INTRO_WORDS = { summary: 25, why: 80 }; // rule 18, defaults: read in seconds
 const TERM_WORDS = 30; // rule 19, default: one or two plain sentences
+// Verbs at Anderson & Krathwohl's remember and understand levels: a practice needs an objective above them (practice.md).
+const EXPLAINS = /^(explain|describe|define|list|name|identify|recall|recogni[sz]e|state|summari[sz]e|understand|know)\b/i;
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const RESERVED = ["all", "final"];
@@ -87,6 +89,11 @@ export const check = (input: unknown): string[] => {
         if (teaches(i)) for (const o of i.objectives) taughtSoFar.add(o);
         if (i.kind === "practice") for (const o of i.objectives) {
           if (own.has(o) && !taughtSoFar.has(o)) errors.push(`[order] ${lat} practice "${i.id}": objective "${o}" isn't taught by a video or reading before it (practice.md rule 2)`);
+        }
+        if (i.kind === "practice") {
+          if (i.shownIn && !items.slice(0, items.indexOf(i)).some((x) => teaches(x) && x.id === i.shownIn)) errors.push(`[order] ${lat} practice "${i.id}": \`shownIn\` "${i.shownIn}" isn't a video or reading before it (practice.md rule 2)`);
+          const texts = m.objectives.filter((o) => i.objectives.includes(o.id)).map((o) => o.text);
+          if (texts.length && texts.every((t) => EXPLAINS.test(t))) errors.push(`[level] ${lat} practice "${i.id}": its objectives only explain ("${texts[0]}"); give it one the learner does, such as "Build…" (practice.md, "Choosing a practice item")`);
         }
       }
       const last = k === m.lessons.length - 1;

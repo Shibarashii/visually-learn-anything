@@ -13,8 +13,8 @@ export const Item = z.discriminatedUnion("kind", [
   z.object({ ...common, kind: z.literal("reading"), role: z.enum(["epitome", "elaboration"]).default("elaboration") }),
   z.object({ ...common, kind: z.literal("quiz") }),
   // The learner does the task, after the items that show it (claude/specs/practice.md). Strict: it has no `role`,
-  // since a practice is never the epitome.
-  z.object({ ...common, kind: z.literal("practice") }).strict(),
+  // since a practice is never the epitome. `shownIn`: the video or reading before it that shows the task.
+  z.object({ ...common, kind: z.literal("practice"), shownIn: id.optional() }).strict(),
 ]);
 
 // A lesson: about 30 minutes on 1–2 objectives, its items in order, closed by a quiz item, its check
