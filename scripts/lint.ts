@@ -13,6 +13,7 @@ export type Flag = { rule: string; at: string; ids: string[]; message: string };
 type Frame = { name: string; boxes: GeoBox[] };
 type Rect = Pick<GeoBox, "x" | "y" | "width" | "height">;
 
+const CROWDED = 0.25; // a glow covering less of a neighbouring part than this only brushes it (T58: module 1 of the containers course)
 const TOUCH = 4; // px: edges this close only touch (antialiasing, rounding), they don't overlap
 // A box fading in or out below this opacity isn't judged yet. Parts faded behind a highlight (theme.fade, 40%) are still
 // plainly visible, so they're judged too (T26b: two overlapping code panels went unseen while one was faded).
@@ -21,6 +22,8 @@ const VISIBLE = theme.fade * 0.75;
 const overlap = (a: Rect, b: Rect) =>
   Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > TOUCH &&
   Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > TOUCH;
+const covered = (by: Rect, r: Rect) => // the share of `r` under `by`, for two that overlap
+  ((Math.min(by.x + by.width, r.x + r.width) - Math.max(by.x, r.x)) * (Math.min(by.y + by.height, r.y + r.height) - Math.max(by.y, r.y))) / (r.width * r.height);
 const contains = (outer: Rect, inner: Rect) =>
   inner.x >= outer.x - TOUCH && inner.y >= outer.y - TOUCH &&
   inner.x + inner.width <= outer.x + outer.width + TOUCH && inner.y + inner.height <= outer.y + outer.height + TOUCH;
@@ -78,12 +81,13 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
     }
   }
   // Halos are drawn under every part (T15a), but one reaching into a neighbour still merges the two. A part laid
-  // on a container (one cell of a column) may glow past the container's edge.
+  // on a container (one cell of a column) may glow past the container's edge. Reaching a label always counts, a part only
+  // once a good share of it is covered: next to a glow, a brushed edge still reads as its own thing.
   for (const halo of halos) {
     for (const other of [...parts, ...labels]) {
       if (halos.some((h) => h.id === other.id)) continue; // lit together (T57): their halos may join
       const laidOn = parts.some((p) => p.id === halo.id && contains(other, p));
-      if (other.id !== halo.id && overlap(halo, other) && !contains(other, halo) && !contains(halo, other) && !laidOn) {
+      if (other.id !== halo.id && overlap(halo, other) && !contains(other, halo) && !contains(halo, other) && !laidOn && (other.kind === "label" || covered(halo, other) >= CROWDED)) {
         flag("halo-crowds", [halo.id, other.id], `the highlight glow around "${halo.id}" reaches into ${other.kind} "${other.id}"`);
       }
     }
@@ -96,12 +100,13 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
     const own = parts.find((p) => p.id === label.id && centreIn(label, p));
     if (own && !contains(own, label)) flag("text-overflow", [label.id], `label "${label.id}" is wider or taller than its part`);
   }
-  // A flow arrow drawn through a box it doesn't join reads as passing through that step.
+  // A flow arrow drawn through a box it doesn't join reads as passing through that step. A box that holds one of its
+  // ends isn't passed through: the arrow has to cross its edge to get out (T58).
   for (const arrow of of("arrow")) {
     const ends = arrow.id.split(">");
     const [y1, y2] = arrow.rising ? [arrow.y + arrow.height, arrow.y] : [arrow.y, arrow.y + arrow.height];
     for (const part of parts) {
-      if (!ends.includes(part.id) && crosses({ x: arrow.x, y: y1 }, { x: arrow.x + arrow.width, y: y2 }, part, TOUCH)) {
+      if (!ends.includes(part.id) && !parts.some((p) => ends.includes(p.id) && contains(part, p)) && crosses({ x: arrow.x, y: y1 }, { x: arrow.x + arrow.width, y: y2 }, part, TOUCH)) {
         flag("arrow-through-part", [arrow.id, part.id], `arrow "${arrow.id}" runs through part "${part.id}"`);
       }
     }

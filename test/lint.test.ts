@@ -40,9 +40,16 @@ test("a label inside another part (a container), or on its own part, is not flag
 test("a halo that reaches into a neighbouring part or label is flagged", () => {
   const flags = lintFrames([frame("s-2-end",
     box("part", "a", 400, 400, 200, 100), box("halo", "a", 380, 380, 240, 140),
-    box("part", "b", 610, 400, 200, 100), box("label", "c", 270, 510, 120, 60))]);
+    box("part", "b", 580, 400, 100, 100), box("label", "c", 270, 510, 120, 60))]);
   assert.deepEqual(rules(flags), ["halo-crowds", "halo-crowds"]);
   assert.deepEqual(flags.map((f) => f.ids), [["a", "b"], ["a", "c"]]);
+});
+
+test("a halo that only brushes a neighbouring part is not flagged; one that touches a label is (T58)", () => {
+  const near = (kind: string) => lintFrames([frame("s-2-end",
+    box("part", "a", 400, 400, 200, 100), box("halo", "a", 380, 380, 240, 140), box(kind, "b", 610, 400, 200, 100))]);
+  assert.deepEqual(near("part"), []);
+  assert.deepEqual(rules(near("label")), ["halo-crowds"]);
 });
 
 test("halos of parts lit together may touch (T57)", () => {
@@ -164,6 +171,13 @@ test("an arrow crossing a box it doesn't join is flagged; one touching its own e
   const clear = lintFrames([frame("desk-3-end", box("part", "a", 200, 500, 200, 100), box("part", "b", 1000, 100, 200, 100),
     box("part", "c", 500, 100, 200, 100), arrow("a>b", 400, 150, 600, 400, true))]);
   assert.deepEqual(clear, []);
+});
+
+test("an arrow leaving the box that holds one of its ends is not flagged (T58)", () => {
+  const boxes = [box("part", "registry", 200, 200, 400, 400), box("part", "repo", 250, 350, 300, 100), box("part", "server", 900, 350, 200, 100),
+    { ...box("arrow", "repo>server", 550, 400, 350, 0), rising: false }];
+  assert.deepEqual(lintFrames([frame("s-1-end", ...boxes)]), []);
+  assert.deepEqual(rules(lintFrames([frame("s-1-end", ...boxes, box("part", "wall", 700, 350, 100, 100))])), ["arrow-through-part"]);
 });
 
 test("text-overlap: two code panels that overlap are flagged", () => {

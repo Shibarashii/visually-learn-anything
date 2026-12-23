@@ -792,6 +792,21 @@ test("highlight: up to 3 of a drawing's parts can be lit together (T57)", () => 
   assert.match(errorsFor(flow, "references").join("\n"), /only a drawing's parts can be lit together/);
 });
 
+test("highlight notes (T58): a part that arrives faded while the narration names it is reported, not failed", () => {
+  const board = withPump();
+  const mech = scene(board, "mechanism");
+  const box = (id: string, x: number, y = 100) => ({ id, label: id, shapes: [{ shape: "rect", x, y, width: 200, height: 100, fill: "fill" }] });
+  mech.parts = [box("tank", 0), box("hose", 300), box("fan", 600), box("gauge", 900), box("server", 0, 600), box("command", 300, 600)];
+  const beat = (narration: string, highlight: string, show: string[]) => ({ ...mech.beats[0], narration, highlight, show, move: undefined, steps: undefined });
+  mech.beats = [beat("A tank and a hose.", "tank", ["tank", "hose"]), beat("A fan and a gauge.", "fan", ["fan", "gauge"]), beat("The server runs the command.", "server", ["server", "command"])];
+  const last = mech.beats[2];
+  const notes = () => check(board).notes.filter((n) => n.startsWith("[highlight]"));
+  assert.match(notes()[0], /beat 3: "command" faded on arrival, with only "server" lit/);
+  assert.equal(notes().length, 1, "up to four labelled parts, nothing fades");
+  last.highlight = ["server", "command"];
+  assert.deepEqual(notes(), [], "lit together");
+});
+
 test("move: opacity fades a part partway, between 0.1 and 1 (T27b)", () => {
   const board = withPump();
   scene(board, "mechanism").beats[0].move = { piston: { opacity: 0.4 } };

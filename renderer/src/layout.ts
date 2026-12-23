@@ -448,7 +448,7 @@ const overlaps = (a: Box, b: Box) =>
 // Gap between two boxes (0 when they touch or overlap).
 export const boxGap = (a: Box, b: Box) =>
   Math.hypot(Math.max(0, a.x - (b.x + b.width), b.x - (a.x + a.width)), Math.max(0, a.y - (b.y + b.height), b.y - (a.y + a.height)));
-const holds = (outer: Box, inner: Box) =>
+export const holds = (outer: Box, inner: Box) =>
   inner.x >= outer.x - EDGE_TOUCH && inner.y >= outer.y - EDGE_TOUCH &&
   inner.x + inner.width <= outer.x + outer.width + EDGE_TOUCH && inner.y + inner.height <= outer.y + outer.height + EDGE_TOUCH;
 // Candidate centres around a box: below, above, right, left, then the corners; `ring` 1 sits one label-height further out.
