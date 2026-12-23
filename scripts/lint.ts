@@ -52,7 +52,7 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
   // A measured line or polyline is judged by its segments, not its box, as placement does (ADR 0010).
   const onLine = (label: Rect, s: GeoBox) =>
     s.points!.slice(1).some((q, i) => crosses({ x: s.points![i][0], y: s.points![i][1] }, { x: q[0], y: q[1] }, label, -TOUCH));
-  // The air scales with the label: one shrunk on a crowded beat, or under a prompt's text band, needs less.
+  // The air scales with the label: one shrunk with its part, or under a prompt's text band, needs less.
   const clearOf = (label: Rect) => LABEL_CLEAR * Math.min(1, label.height / labelSize("x").height);
   for (const label of labels) {
     for (const part of [...parts, ...strokes]) {

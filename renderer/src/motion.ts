@@ -304,18 +304,10 @@ export const namedIn = (part: Pick<Part, "id" | "label">, narration: string) => 
   return [...tokens(part.label ?? ""), ...tokens(part.id)].some((w) => w.length >= 3 && !STOP.has(w) && said.has(w));
 };
 
-// Shrink what's left behind (ADR 0011): on a beat with more than CROWD solid labelled parts on screen, each one out of
-// focus (not highlighted, shown or moved now, not named in this beat's or the last one's narration) shrinks to SHRINK,
-// written as a `scale` in that beat's move so labels, arrows and springs follow. Lines, free labels, containers and the
-// parts a shown line ends on stay. ponytail: boxes as drawn, ignoring earlier moves; a part moved under a line end isn't seen.
-// T38: lined-up siblings (a row of tokens, a list of bars, a strip of segments) shrink together, only when every one of them
-// is out of focus, so one list never shows two sizes. Siblings: the same height sharing a top or left edge, or the same
-// width sharing a left or top edge, after the scene's arrangement (`base`). ponytail: a geometric guess, not the author's
-// intent; two same-size boxes that happen to share an edge are grouped too. Add an explicit group if that misfires.
-export const CROWD = 4;
 // T40: whether each beat's highlight fades the rest of an illustration: only when it lights a part with a shape (a caption,
 // a free label, lights just its pill) and more than CROWD solid labelled parts are on screen; on a sparse screen the
 // halo alone finds the focus.
+export const CROWD = 4;
 export const dimBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = []): boolean[] => {
   const shown = shownAfter(beats, hidden);
   const thing = (name: string) => kit.get(name)?.box;
@@ -323,52 +315,5 @@ export const dimBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> 
   return beats.map((beat, i) => {
     const lit = parts.find((p) => p.id === beat.highlight);
     return !!lit?.shapes.length && solid.filter((p) => shown(p.id, i)).length > CROWD;
-  });
-};
-export const SHRINK = 0.7;
-const END_REACH = 24; // px: a line end this close to a part's box is on it
-export const crowdBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = [], base: Record<string, Pose> = {}): Beat[] => {
-  const shown = shownAfter(beats, hidden);
-  const thing = (name: string) => kit.get(name)?.box;
-  const boxes = Object.fromEntries(parts.flatMap((p) => { const b = tileBox(p.shapes, thing); return b ? [[p.id, b]] : []; }));
-  const group: Record<string, string> = Object.fromEntries(parts.map((p) => [p.id, p.id]));
-  const root = (id: string): string => (group[id] === id ? id : (group[id] = root(group[id])));
-  const placedBox = (id: string) => ({ ...boxes[id], x: boxes[id].x + (base[id]?.x ?? 0), y: boxes[id].y + (base[id]?.y ?? 0) });
-  const near = (a: number, b: number) => Math.abs(a - b) <= 1;
-  const listed = parts.filter((p) => p.label && boxes[p.id]).map((p) => p.id);
-  for (const [i, a] of listed.entries()) for (const b of listed.slice(i + 1)) {
-    const [p, q] = [placedBox(a), placedBox(b)];
-    const sib = (near(p.height, q.height) && (near(p.y, q.y) || near(p.x, q.x))) || (near(p.width, q.width) && (near(p.x, q.x) || near(p.y, q.y)));
-    if (sib) group[root(a)] = root(b);
-  }
-  const inside = (a: Box, b: Box) => a !== b && b.x >= a.x && b.y >= a.y && b.x + b.width <= a.x + a.width && b.y + b.height <= a.y + a.height;
-  const author: Record<string, number> = {};
-  const now: Record<string, number> = {};
-  return beats.map((beat, i) => {
-    for (const [id, m] of Object.entries(beat.move ?? {})) if (m.scale !== undefined) author[id] = m.scale;
-    const on = parts.filter((p) => shown(p.id, i));
-    const solid = on.filter((p) => p.label && boxes[p.id]);
-    const crowded = solid.length > CROWD;
-    const focus = (p: Part) => beat.highlight === p.id || !!beat.show?.includes(p.id) || !!beat.move?.[p.id] ||
-      namedIn(p, beat.narration) || (i > 0 && namedIn(p, beats[i - 1].narration));
-    // A shown line's ends stay put, so the parts they end on keep their size, or the line would dangle.
-    const ends = on.filter((p) => p.shapes.length && !boxes[p.id]).flatMap((p) => p.shapes.flatMap((sh) => {
-      const segs = shapeSegments(sh);
-      return segs.length ? [segs[0][0], segs[segs.length - 1][1]] : [];
-    }));
-    const anchors = (b: Box) => ends.some((e) => e.x >= b.x - END_REACH && e.x <= b.x + b.width + END_REACH && e.y >= b.y - END_REACH && e.y <= b.y + b.height + END_REACH);
-    const move = { ...beat.move };
-    const wants = Object.fromEntries(solid.map((p) => {
-      const holds = on.some((o) => boxes[o.id] && inside(boxes[p.id], boxes[o.id]));
-      return [p.id, crowded && !holds && !anchors(boxes[p.id]) && !focus(p) ? SHRINK : 1];
-    }));
-    const kept = new Set(solid.filter((p) => wants[p.id] === 1).map((p) => root(p.id)));
-    for (const p of solid) {
-      const factor = kept.has(root(p.id)) ? 1 : wants[p.id];
-      if (factor === (now[p.id] ?? 1) && beat.move?.[p.id]?.scale === undefined) continue;
-      now[p.id] = factor;
-      move[p.id] = { ...move[p.id], scale: (author[p.id] ?? 1) * factor };
-    }
-    return Object.keys(move).length ? { ...beat, move } : beat;
   });
 };

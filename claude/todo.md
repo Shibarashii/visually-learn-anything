@@ -826,3 +826,8 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: one caret and no card on every page kind; the sidebar's width doesn't change when lessons open or close; items are indented; tests in `test/pages.test.ts`; checked in the browser.
   - Size: S · Depends on: T49
 
+- [x] **T51: Nothing resizes on its own** (user's report, 2026-12-23)
+  - Description: on crowded beats the renderer shrank parts out of focus to 70% (ADR 0011), which looked random. Remove it and keep the fade (T40). Decision: ADR 0011, amendment.
+  - Acceptance: `crowdBeats` is gone from the renderer and validator; module 1 of the containers course validates with no new label notes, or each new one is looked at; its videos are re-rendered.
+  - Size: S · Depends on: none
+

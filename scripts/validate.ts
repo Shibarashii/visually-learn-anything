@@ -9,7 +9,7 @@ import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
 import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, crowdBeats, runAt, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, runAt, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -443,7 +443,7 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       if (scene.primitive !== "illustration" && !("drawing" in scene && scene.drawing)) continue;
       const d = drawingOf(scenes, scene);
       const reported = new Set<string>();
-      for (const { beat, id } of labelPlan(d.parts, crowdBeats(d.parts, expandSteps(scene.beats), d.hidden, d.base), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
+      for (const { beat, id } of labelPlan(d.parts, expandSteps(scene.beats), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
         if (reported.has(id)) continue;
         reported.add(id);
         notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" has no clear place beside its part; make room (move or shrink a neighbour, or shorten the label)`);

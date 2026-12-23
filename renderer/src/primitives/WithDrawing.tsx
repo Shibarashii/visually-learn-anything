@@ -1,7 +1,7 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { SAFE_AREA, drawingBox, fitDrawing } from "../layout.ts";
 import { kit } from "../kit.ts";
-import { continues, crowdBeats, drawingOf, expandSteps, labelPlan, settle, shownAfter } from "../motion.ts";
+import { continues, drawingOf, expandSteps, labelPlan, settle, shownAfter } from "../motion.ts";
 import type { Scene } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 import { Canvas, SchematicNote } from "./Illustration.tsx";
@@ -23,7 +23,7 @@ const placement = (scenes: Scene[], scene: Scene) => {
   if (timeline) return fitDrawing(WHOLE, ROOM);
   // Fit what this scene ever shows: a reused part it hides from the start, or a part it never shows, takes no room.
   // Labels count where Canvas actually places them on each beat (same beats, same plan), not where they were drawn.
-  const beats = crowdBeats(parts, expandSteps(scene.beats), hidden, base);
+  const beats = expandSteps(scene.beats);
   const shown = shownAfter(beats, hidden);
   const unseen = parts.map((p) => p.id).filter((id) => !beats.some((_, i) => shown(id, i)));
   const labels = labelPlan(parts, beats, base, hidden, arrows, false).boxes;

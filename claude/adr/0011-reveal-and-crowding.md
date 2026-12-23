@@ -1,6 +1,6 @@
 # ADR 0011: Things appear when named, two at a time, and shrink when the screen is crowded
 
-- **Status:** Accepted (2026-12-02; the user chose all three options below). Amended by ADR 0014: a shrunk part's label now shrinks with it; and by T38 (2026-12-05, the user's choice): lined-up siblings shrink together, only when none is in focus
+- **Status:** Accepted (2026-12-02; the user chose all three options below). Amended by ADR 0014: a shrunk part's label now shrinks with it; and by T38 (2026-12-05, the user's choice): lined-up siblings shrink together, only when none is in focus. **The shrink was removed on 2026-12-23 (T51); see the last section.** The two `reveal` rules stand
 - **Date:** 2026-12-02
 
 ## Context
@@ -61,3 +61,11 @@ Because it is written as moves, everything that follows moves follows the shrink
 
 - Cowan, N. (2001). The magical number 4 in short-term memory: A reconsideration of mental storage capacity. *Behavioral and Brain Sciences, 24*(1), 87–114. doi:10.1017/S0140525X01003922. Abstract read 2026-12-02.
 - Schneider et al. (2018), Alpizar et al. (2020) and Fiorella & Mayer (2016), as listed in the SPEC.
+
+## Amendment: the shrink is removed (2026-12-23, T51)
+
+The user watched module 1 of the containers course and saw objects resize at random, out of step with the narration. In "Containers inside VMs" at 1:41, two containers appear inside a VM and that makes the screen crowded, so the hypervisor and the physical machine under the VM shrank at that moment. The narration was about the containers, and the VM no longer sat on what it runs on.
+
+- **Decision (the user's choice):** delete `crowdBeats`. Nothing resizes unless the storyboard asks for it with `scale`. On a crowded screen the highlight already fades everything else (`dimBeats`, T40), which finds the focus without motion.
+- **Why not add more exceptions:** lines, containers, line ends and lined-up siblings already were exceptions, and stacked layers would have been the next. Size and contact carry meaning in a drawing (what sits on what), and the renderer can't tell when they do.
+- **Consequence:** a crowded drawing stays at full size, so its labels have less free room. The validator still notes a label with no clear place.
