@@ -9,6 +9,7 @@
 // <NN-module>/<NN-quiz>/, numbered after the lessons (ADR 0016).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
+import { isFramed, type CodeFrame } from "../renderer/src/code.ts";
 import { isPlanned, itemGoal, teaches } from "../renderer/src/course.ts";
 import { Practice } from "../renderer/src/practice.ts";
 import type { Course, Item, Lesson, Module, PlannedModule } from "../renderer/src/course.ts";
@@ -400,12 +401,23 @@ export const earlyTerms = (m: PlannedModule, id: string, file: { terms?: { term:
   const plain = (s: string) => s.replace(/\s*\(.*\)/, "").toLowerCase();
   const own = new Set((file.terms ?? []).map((t) => plain(t.term)));
   const known = new Set((m.glossary ?? []).filter((t) => order.indexOf(t.item) <= order.indexOf(id)).map((t) => plain(t.term)));
-  const strings = (x: unknown, key = ""): string[] => (typeof x === "string" ? (["sources", "objectives", "objective", "id", "type", "storyboard", "scene", "code"].includes(key) ? [] : [x])
+  const strings = (x: unknown, key = ""): string[] => (typeof x === "string" ? (["sources", "objectives", "objective", "id", "type", "storyboard", "scene", "code", "file", "lang"].includes(key) ? [] : [x])
     : Array.isArray(x) ? x.flatMap((y) => strings(y, key)) : x && typeof x === "object" ? Object.entries(x).flatMap(([k, y]) => strings(y, k)) : []);
   const text = strings([file.sections, file.summary, file.questions]).join("\n").toLowerCase();
   return (m.glossary ?? []).filter((t) => order.indexOf(t.item) > order.indexOf(id) && !own.has(plain(t.term)) && !known.has(plain(t.term))
     && new RegExp(`(?<![\\w-])${plain(t.term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?(?![\\w-])`).test(text))
     .map((t) => `[early-term] uses "${t.term}", taught later in "${t.item}"; explain it here, move it or cut it (rule 20)`);
+};
+
+// Code blocks that don't say where they live (specs/code-frames.md). Notes: plain is right for a prompt in plain
+// English, a formula or a text diagram, which only a reader can tell.
+export const plainCode = (data: unknown): string[] => {
+  if (Array.isArray(data)) return data.flatMap(plainCode);
+  if (!data || typeof data !== "object") return [];
+  const block = data as CodeFrame & { code?: unknown };
+  // `project.run` has an `answer` and is always a terminal.
+  if (typeof block.code === "string") return isFramed(block) || "answer" in block ? [] : [`[plain-code] "${block.code.split("\n")[0].slice(0, 50)}" has no \`file\`, \`lang\` or \`terminal\`; right only for plain text, not for code or commands`];
+  return Object.values(data).flatMap(plainCode);
 };
 
 // One module's code checks in one pass (the teaching review then judges what code can't): each item's own validator,
@@ -428,6 +440,7 @@ export const checkModule = (root: string, course: Course, m: PlannedModule, { pa
     errors.push(...found.errors.map((e) => `${at}: ${e}`));
     notes.push(...found.notes.map((n) => `${at}: ${n}`));
     if (item.kind === "reading" || item.kind === "quiz") notes.push(...earlyTerms(m, item.id, data as object).map((n) => `${at}: ${n}`));
+    if (item.kind === "reading" || item.kind === "practice") notes.push(...plainCode(data).map((n) => `${at}: ${n}`));
     if (item.kind === "quiz" && !found.errors.length) {
       const quiz = Quiz.parse(data);
       errors.push(...(lesson ? checkCheck(m, quiz) : checkLookBack(course, m, quiz)).map((e) => `${at}: ${e}`));

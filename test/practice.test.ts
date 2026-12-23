@@ -84,7 +84,7 @@ test("text is escaped, and only code and bold become markup", () => {
   p.task = "a <b>tag</b> & `x < y` and **bold**";
   assert.match(html(p), /<p>a &lt;b&gt;tag&lt;\/b&gt; &amp; <code>x &lt; y<\/code> and <strong>bold<\/strong>/);
   p.steps[0].solution.code = "echo '<script>'";
-  assert.match(html(p), /<pre><code>echo '&lt;script&gt;'<\/code><\/pre>/);
+  assert.match(html(p), /<span class="cmd">echo '&lt;script&gt;'<\/span>/);
 });
 
 test("hints open in order: hint 2, then the solution, sit inside hint 1", () => {
@@ -137,6 +137,10 @@ test("coding: commands are plain", () => {
 
 test("coding: the solution's files match the page, and hold no tests", () => {
   fails(brokenCoding((p) => { p.steps[1].solution.code = "self.times = []"; }), "solution", 'step "forget-old"');
+  fails(brokenCoding((p) => { p.steps[2].solution.code = p.steps[2].solution.code.replace("    return 0", "return 0"); }), "solution", "indented differently");
+  fails(brokenCoding((p) => { delete p.steps[1].solution.file; }), "solution", "name the `file`");
+  fails(brokenCoding((p) => { p.steps[1].solution.file = "../exercise/limiter.py"; }), "solution", "no file");
+  fails(brokenCoding((p) => { p.setup[0].file = "a.py"; }), "code", "setup 1");
   fails(brokenCoding((p) => { p.steps[1].solution = { text: "Drop the old ones." }; }), "solution", "shows its code");
   const dir = mkdtempSync(join(tmpdir(), "vla-coding-"));
   try {
@@ -155,7 +159,7 @@ test("the coding page has its stages in order, and each step its test", () => {
   assert.deepEqual([...page.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]), order);
   coding().steps.forEach((s: any, i: number) => {
     const step = page.slice(page.indexOf(`id="step-${s.id}"`));
-    assert.match(step, new RegExp(`^[^]*?<h3[^>]*>${i + 1}\\. [^]*?<pre><code>${s.test}</code></pre><details><summary>Hint 1`));
+    assert.match(step, new RegExp(`^[^]*?<h3[^>]*>${i + 1}\\. [^]*?<span class="cmd">${s.test}</span></code></pre></figure><details><summary>Hint 1`));
   });
   assert.doesNotMatch(page.replace(`<script>${THEME_SCRIPT}</script>`, "").replace(`<script>${PROGRESS_SCRIPT}</script>`, ""), /<script/i);
 });

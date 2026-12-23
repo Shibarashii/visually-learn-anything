@@ -61,6 +61,7 @@ claude --plugin-dir .                          # load plugin locally
 - Scripts and tests are `.ts` run by plain `node` (ADR 0003). Import with explicit `.ts` extensions, use `import type` for type-only imports, and use no `enum`, `namespace` or parameter properties.
 - Inside SKILL.md, refer to plugin files as `${CLAUDE_PLUGIN_ROOT}/...`. That variable is filled in when the skill text loads; it isn't set in Bash.
 - Narration is plain text. On-screen text comes only from `label`, `title` or `term` fields (or verbatim code and `text` shapes) and is never copied from narration.
+- A code block in a reading or practice says where it lives: `file`, `lang` or `terminal`, or none for plain text (claude/specs/code-frames.md).
 - Pin exact dependency versions.
 
 ## Instructional-design rules (product requirements, not suggestions)

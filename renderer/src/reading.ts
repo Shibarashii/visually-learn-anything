@@ -1,6 +1,7 @@
 // The only definition of the reading format (ADR 0013, claude/specs/reading.md). Prose is data, like drawings
 // (ADR 0004), so the validator can see every part. Cross-reference and length rules live in scripts/validate-reading.ts.
 import { z } from "zod";
+import { frameFields } from "./code.ts";
 import { Arrangement, Learner, Part, type Storyboard } from "./storyboard.ts";
 
 const id = z.string().min(1);
@@ -22,7 +23,8 @@ export const Block = z.union([
   }).strict(),
   // A worked example, one step per block, ending with a self-explanation prompt and its model answer (Bisra et al. 2018).
   z.object({ example: text, steps: z.array(z.object({ text, sources }).strict()).min(1), explain: text, answer: text, sources }).strict(),
-  z.object({ code: text }).strict(),
+  // Verbatim code, with the frame that says where it lives (claude/specs/code-frames.md).
+  z.object({ code: text, ...frameFields }).strict(),
   // A "check yourself" question with a hidden answer (Hamaker 1986); practice, not marked.
   z.object({ check: text, answer: text, sources }).strict(),
 ]);

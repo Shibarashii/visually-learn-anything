@@ -111,7 +111,7 @@ Two additions to `renderer/src/practice.ts`, both optional, so every existing pr
       "text": "Lower the default limit from 5 requests to 3.",
       "test": "python3 -m unittest test_step_1",
       "hints": [{ "text": "The limit is set where the limiter is created." }],
-      "solution": { "code": "def __init__(self, limit=3):" }
+      "solution": { "code": "def __init__(self, limit=3):", "file": "limiter.py" }
     },
     {
       "id": "forget-old", "stage": "complete", "objectives": ["m2-a"],
@@ -121,7 +121,7 @@ Two additions to `renderer/src/practice.ts`, both optional, so every existing pr
         { "text": "Which of the saved times still matter at `now`?" },
         { "text": "Keep a time only while `now - t` is under 60." }
       ],
-      "solution": { "code": "self.times = [t for t in self.times if now - t < 60]" }
+      "solution": { "code": "self.times = [t for t in self.times if now - t < 60]", "file": "limiter.py" }
     }
   ]
 }
@@ -150,7 +150,7 @@ npx tsc --noEmit                                    # type check
 - a step without a `stage` or `test`, stages out of order, or counts outside rule 1; a `worked` step;
 - a missing `exercise/` or `solution/`;
 - a test file in `solution/`, which would hide a broken test;
-- a learner's step whose `solution.code` isn't in a `solution/` file (compared line by line, ignoring indentation), so the page and the real solution can't drift apart;
+- a learner's step whose `solution.code` isn't in the `solution/` file it names (compared line by line; the snippet may start at any indentation, but the lines within it must be indented as in the file), so the page and the real solution can't drift apart;
 - a command that isn't plain.
 
 **`check-exercise.ts`** works on temporary copies, prints each command before running it, and stops any that takes over 60 seconds. It passes when:

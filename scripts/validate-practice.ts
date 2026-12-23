@@ -4,7 +4,8 @@
 // scripts/check-exercise.ts does that.
 // Usage: node scripts/validate-practice.ts <practice.json>   → exit 0 if valid, 1 with one line per problem
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
+import { frameErrors } from "../renderer/src/code.ts";
 import { isWorked, Practice } from "../renderer/src/practice.ts";
 import { inlineRuns } from "../renderer/src/reading.ts";
 import { readJson } from "./page.ts";
@@ -26,7 +27,17 @@ const STAGE_ORDER = ["change", "complete", "build"] as const;
 const PLAIN = /^[\w./][\w./:=@+-]*( [\w./:=@+-]+)*$/;
 const TEST_FILE = /(^|[\\/._-])(tests?|check|spec)([\\/._-]|$)/i;
 
-const codeLines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
+// Whether `file` holds `code`, wherever it's indented to: blank lines don't count, indentation within it does.
+const holds = (file: string, code: string) => {
+  const lines = (s: string) => s.split("\n").map((l) => l.trimEnd()).filter(Boolean);
+  const dedent = (block: string[]) => {
+    const by = Math.min(...block.map((l) => l.search(/\S/)));
+    return block.map((l) => l.slice(by)).join("\n");
+  };
+  const wanted = lines(code);
+  const all = lines(file);
+  return all.some((_, i) => i + wanted.length <= all.length && dedent(all.slice(i, i + wanted.length)) === dedent(wanted));
+};
 
 const checkProject = (p: Practice, dir: string | undefined): string[] => {
   const errors: string[] = [];
@@ -54,6 +65,7 @@ const checkProject = (p: Practice, dir: string | undefined): string[] => {
     if (!s.test) errors.push(`[stage] ${at}: needs a \`test\` (coding-practice.md rule 5)`);
     else plain(`${at} test`, s.test);
     if (!s.solution.code) errors.push(`[solution] ${at}: a coding step's solution shows its code`);
+    else if (!s.solution.file) errors.push(`[solution] ${at}: name the \`file\` in solution/ its code comes from`);
   }
   const kind = p.learner.prior === "expert" ? "expert" : "learner";
   for (const stage of STAGE_ORDER) {
@@ -67,14 +79,15 @@ const checkProject = (p: Practice, dir: string | undefined): string[] => {
   if (!existsSync(join(dir, "solution"))) return errors;
   const files = readdirSync(join(dir, "solution"), { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile() && !f.parentPath.includes("__pycache__"))
-    .map((f) => join(f.parentPath, f.name));
-  for (const f of files) {
-    const name = f.slice(join(dir, "solution").length + 1);
+    .map((f) => relative(join(dir, "solution"), join(f.parentPath, f.name)).replaceAll("\\", "/"));
+  for (const name of files) {
     if (TEST_FILE.test(name)) errors.push(`[files] solution/${name}: tests live only in exercise/, or a broken one could hide`);
   }
-  const solved = files.map((f) => `\n${codeLines(readFileSync(f, "utf8"))}\n`);
   for (const s of p.steps) {
-    if (s.solution.code && !solved.some((text) => text.includes(`\n${codeLines(s.solution.code!)}\n`))) errors.push(`[solution] step "${s.id}": its solution's code isn't in any file in solution/`);
+    const { code, file } = s.solution;
+    if (!code || !file) continue;
+    if (!files.includes(file)) errors.push(`[solution] step "${s.id}": no file "${file}" in solution/`);
+    else if (!holds(readFileSync(join(dir, "solution", file), "utf8"), code)) errors.push(`[solution] step "${s.id}": its solution's code isn't in solution/${file}, or is indented differently there`);
   }
   return errors;
 };
@@ -113,6 +126,7 @@ export const check = (input: unknown, dir?: string): string[] => {
     inline(`setup ${i + 1}`, s.text);
     if (!s.sources?.length) errors.push(`[source] setup ${i + 1}: a setup step cites the tool's docs (rule 9)`);
     cites(`setup ${i + 1}`, s.sources);
+    errors.push(...frameErrors(`setup ${i + 1}`, s));
   });
 
   if (p.project) {
@@ -129,6 +143,7 @@ export const check = (input: unknown, dir?: string): string[] => {
     inline(at, step.text);
     inline(`${at} solution`, step.solution.text);
     cites(`${at} solution`, step.solution.sources);
+    errors.push(...frameErrors(`${at} solution`, step.solution));
     for (const o of step.objectives) if (!objectiveIds.has(o)) errors.push(`[alignment] ${at}: unknown objective "${o}"`);
     if (isWorked(step)) {
       if (learnersSeen) errors.push(`[fading] ${at}: a worked step comes before every step the learner does (backward fading, rule 5)`);

@@ -95,7 +95,7 @@ Prose is written as data, like drawings (ADR 0004), so the validator can see eve
 - `learner` uses the storyboard's `lesson.learner` schema (imported, not copied) and drives rule 5.
 - A drawn figure is `{ "figure": { "parts": [...], "arrange"?: [...], "arrows"?: [...] }, "caption", "alt" }`, drawn on the illustration's 1600×880 canvas; `examples/rag/reading.json` has one.
 - `fits.href` and `figure.storyboard` are relative paths inside the course folder. A module run fills them in. A hand-written example points to its own storyboard.
-- A block is exactly one of `text`, `figure`, `example`, `code` or `check`.
+- A block is exactly one of `text`, `figure`, `example`, `code` or `check`. A `code` block may say where it lives, with `file` (and `line`), `lang` or `terminal` ([code-frames.md](code-frames.md)).
 
 **Validator** (`scripts/validate-reading.ts`) fails on:
 - schema errors;
@@ -126,7 +126,7 @@ Written by `scripts/reading.ts <reading.json> [out.html]` (default: `reading.htm
 - **Structure:**
   - `h1` title, then `h2` per section, one main landmark.
   - Figures are `<figure>` with `<figcaption>` and `alt`.
-  - Code blocks are `<pre><code>`, scrollable, never wrapped mid-token.
+  - Code blocks are `<pre><code>`, scrollable, never wrapped mid-token, in an editor or terminal frame when labelled ([code-frames.md](code-frames.md)).
 - **Print:** `@media print` drops the colours to black on white, opens every `<details>`, and prints each source's URL after its title.
 - **Reading time** is shown in the header as "About N minutes".
 

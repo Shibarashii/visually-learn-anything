@@ -31,6 +31,7 @@ export const theme = {
     keyword: "#8430ce", // purple 700
     string: "#137333", // green 800: green 700 misses 4.5:1 on the highlight band
     number: "#a75400", // the orange ink
+    key: "#00796b", // the teal ink: names in JSON and YAML, on pages only for now
     comment: "#5f6368", // textDim: already passes on the highlight band
   },
 };

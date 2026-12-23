@@ -880,3 +880,16 @@ T58 is on the `fix/checks-and-glow` branch.
   - Acceptance: the instructions match the spec; one coding practice is made through the skill in a real course.
   - Size: S · Depends on: T60
   - Instructions written 2026-12-23. Still open: making one coding practice through the skill in a real course, and trying the review prompt.
+
+### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
+
+- [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)
+  - Description: code blocks say whether they're a file, data, a terminal or plain text, and are drawn and coloured to match, in light and dark. No JavaScript, no new dependency.
+  - Acceptance: tests for each language, frame and validator rule; unlabelled blocks and the videos' colouring are unchanged; the DNS and rate limiter examples labelled; checked in the browser.
+  - Size: M · Depends on: T60
+
+- [x] **T63: The course skill labels code blocks**
+  - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
+  - Acceptance: the note's test; one real course labelled and looked at.
+  - Size: S · Depends on: T62
+  - Done 2026-12-23. Tried on module 1 of the containers course: five blocks labelled, no notes left, pages looked at in light, dark and phone width.

@@ -26,6 +26,7 @@ The specs follow the same zoom-lens order as the courses do (Reigeluth & Stein, 
   | Item | Reading | [specs/reading.md](reading.md) (approved 2026-12-03) |
   | Item | Practice | [specs/practice.md](practice.md) (approved 2026-12-21) |
   | Item | Coding practice (a practice with a project folder and tests) | [specs/coding-practice.md](coding-practice.md) (approved 2026-12-23) |
+  | Item | Code blocks on reading and practice pages | [specs/code-frames.md](code-frames.md) (approved 2026-12-23) |
   | Module | Module | this file, "Module" section, expanded when its tasks start |
   | Course | Course | this file, "Course" section, expanded when its tasks start |
   | Specialization | Specialization | this file, "Specialization" section; not built this phase |

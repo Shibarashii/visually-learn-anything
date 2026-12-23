@@ -5,8 +5,9 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isWorked, Practice, type Step } from "../renderer/src/practice.ts";
+import { terminalLines } from "../renderer/src/code.ts";
 import { inlineRuns } from "../renderer/src/reading.ts";
-import { escapeHtml as esc, page, readJson, type Frame } from "./page.ts";
+import { CODE_CSS, codeBlock, escapeHtml as esc, page, readJson, type Frame } from "./page.ts";
 import { check } from "./validate-practice.ts";
 
 // The reading's look (reading.md → "Look"): a step the learner does has a green bar, a worked step the worked
@@ -20,16 +21,14 @@ const CSS = `
 .task p:last-child{margin:0}
 h2{margin:2.5rem 0 .75rem;padding-top:1.5rem;border-top:1px solid var(--rule)}
 h3{font-size:1.1rem;line-height:1.35;font-weight:600;margin:0 0 .5rem}
-code{font-family:ui-monospace,"JetBrains Mono",monospace;font-size:.86em}
-:not(pre)>code{background:var(--code);padding:.1em .35em;border-radius:4px}
-pre{background:var(--code);border:1px solid var(--rule);padding:.85rem 1rem;border-radius:10px;overflow-x:auto;line-height:1.5;margin:.75rem 0}
+${CODE_CSS}pre{margin:.75rem 0}
 .step{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--right);border-radius:12px;padding:1.1rem 1.25rem;margin:1.25rem 0}
 .step.worked{border-left-color:var(--accent)}
 .tag{font-size:.85rem;font-weight:600;color:var(--right);text-transform:uppercase;letter-spacing:.04em;margin:0 0 .25rem}
 .worked .tag{color:var(--accent)}
 .try{font-weight:600}
 .run{margin:.5rem 0 0}
-.run+pre{margin-top:.35rem}
+.run+figure.code{margin-top:.35rem}
 pre.prompt{white-space:pre-wrap}
 summary{display:inline-block;cursor:pointer;color:var(--accent);font-weight:600;font-size:.95rem;border:1px solid var(--line);border-radius:999px;padding:.35rem 1rem;margin-top:.6rem;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -98,7 +97,7 @@ export const readme = (p: Practice) => {
     "Hints and the solution are in `../practice.html`. Run every command from inside this folder.",
     COPY_FIRST,
   ];
-  if (p.setup?.length) parts.push("## Before you start", ...p.setup.flatMap((w) => [...(w.text ? [md(w.text)] : []), ...(w.code ? [block(w.code)] : [])]));
+  if (p.setup?.length) parts.push("## Before you start", ...p.setup.flatMap((w) => [...(w.text ? [md(w.text)] : []), ...(w.code ? [block(w.terminal ? terminalLines(w.code).map((l) => l.text).join("\n") : w.code)] : [])]));
   parts.push("## Run it", md(run.text), "Decide on your answer, then run it:", block(run.code));
   p.steps.forEach((s, i) => {
     const stage = stageOf(s);
@@ -125,14 +124,14 @@ export const practiceHtml = (p: Practice, frame?: Frame) => {
   };
   // The source marks end the text; code alone gets them on a line of their own.
   const work = (w: Step["solution"]) =>
-    `${w.text ? `<p>${inline(w.text)}${cite(w.sources)}</p>` : ""}${w.code ? `<pre><code>${esc(w.code)}</code></pre>${w.text ? "" : `<p class="cites">${cite(w.sources)}</p>`}` : ""}`;
+    `${w.text ? `<p>${inline(w.text)}${cite(w.sources)}</p>` : ""}${w.code ? `${codeBlock(w.code, w)}${w.text ? "" : `<p class="cites">${cite(w.sources)}</p>`}` : ""}`;
   const details = (summary: string, body: string) => `<details><summary>${summary}</summary><div class="inset">${body}</div></details>`;
 
   // Hint k+1 and then the solution open only from inside hint k (rule 4): built from the inside out.
   const hinted = (s: Exclude<Step, { worked: true }>) =>
     s.hints.reduceRight((inner, h, k) => details(`Hint ${k + 1}`, `<p>${inline(h.text)}${cite(h.sources)}</p>${inner}`), details("Show the solution", work(s.solution)));
 
-  const command = (label: string, code: string) => `<p class="run">${label}</p><pre><code>${esc(code)}</code></pre>`;
+  const command = (label: string, code: string) => `<p class="run">${label}</p>${codeBlock(code, { terminal: true })}`;
 
   const steps = p.steps.map((s, i) => isWorked(s)
     ? `<section class="step worked" id="step-${esc(s.id)}" aria-labelledby="h-${esc(s.id)}"><p class="tag">Worked for you</p><h3 id="h-${esc(s.id)}">${i + 1}. ${inline(s.text)}</h3>${work(s.solution)}</section>`

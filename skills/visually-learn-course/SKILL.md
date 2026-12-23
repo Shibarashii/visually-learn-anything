@@ -162,6 +162,11 @@ Fill `reading.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/reading.t
 - **Figures:** a `figure` is the end of a scene from one of the module's videos (`"storyboard": "../01-overview/storyboard.json"` in the same lesson, `"../../01-<lesson>/01-overview/storyboard.json"` from another), or a drawing of its own for something the video doesn't show (`"parts"`, `"arrange"`, `"arrows"`, exactly as in an illustration scene). Figures render with nothing highlighted; add `"highlight": true` to a scene figure only when the text refers to the part the video lit last. Put it right after the paragraph that refers to it, with a caption and alt text that says what it shows.
 - **Key terms** only for `none` or `some` learners. **No anecdotes, history or trivia** an objective doesn't need.
 - **Cite each factual paragraph, step, term and answer.** Inline text allows only `` `code` `` and `**bold**`.
+- **Say where each code block lives**, so the page draws it as the learner will meet it (`${CLAUDE_PLUGIN_ROOT}/claude/specs/code-frames.md`). At most one of:
+  - `"file": "limiter.py"`: code in a file. Add `"line": 9` only when you know the first line's real number.
+  - `"lang": "json"`: code or data that isn't in a file, such as a request body (`python`, `javascript`, `typescript`, `json`, `yaml`, `dockerfile`, `go`, `rust`).
+  - `"terminal": true`: commands to type. To show output too, start each command with `$ `; without any `$`, every line is a command.
+  - None: a prompt in plain English, a formula or a text diagram. `module.ts check` notes each of these; make sure it really is plain text.
 - 600–1,800 words, sections of at most 350.
 
 ```bash
@@ -181,6 +186,7 @@ Fill `practice.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/practice
 - **`expected`** says what success looks like with real values, and what may honestly differ (an address, a timestamp).
 - **2–5 `checks`** the learner can see in their own result, each with `ifNot` (the likely cause) and, when one step is to blame, its `step`.
 - **`explain` and `answer`** close the worked solution: a prompt to explain one step, and a model answer.
+- **Label code** in `setup` and solutions with `file`, `lang` or `terminal`, as in a reading (6c).
 - **Run every command and work every solution yourself** where you can, and say in `review.md` which you couldn't. `minutes` is your honest estimate, 10–45.
 
 ```bash
@@ -191,7 +197,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-practice.ts" <item-folder>/practice
 
 1. **Write the finished program and its tests first**, in `exercise/`: one test file per step, and a small demo program to run. Every failure message starts with `Step N: ` and says what should happen, a missing function or class included (test that it exists; don't let the import crash). Test behaviour, and only what the step's text asks for. Name JavaScript and TypeScript tests `step-1.check.js`, never `.test.js`.
 2. **Make the starter.** Move the finished files that will change to `solution/`, at the same paths, and put a starter version in `exercise/` with code removed. It must still run. A `none` learner fills in a few lines of a given function; a `some` learner writes whole functions. No tests in `solution/`.
-3. **Fill `practice.json`:** `project` (`run`: what to predict, the command, the answer; `test`: the command for every test), and on each step a `stage` and its own `test`. One `change` step, 2–4 `complete`, then 1–3 `build`; an `expert` gets 3–5 `build` steps only. No worked steps. Each step's text names the goal, not the method, and any name the tests look for. Copy each solution's `code` from `solution/`. `checks` are 2–5 things tests can't judge, such as clear names; they go in the learner's review prompt, so they mustn't give a solution away.
+3. **Fill `practice.json`:** `project` (`run`: what to predict, the command, the answer; `test`: the command for every test), and on each step a `stage` and its own `test`. One `change` step, 2–4 `complete`, then 1–3 `build`; an `expert` gets 3–5 `build` steps only. No worked steps. Each step's text names the goal, not the method, and any name the tests look for. Copy each solution's `code` from `solution/`, and name its `file` there; `run` and `test` commands show as a terminal without a label. `checks` are 2–5 things tests can't judge, such as clear names; they go in the learner's review prompt, so they mustn't give a solution away.
 4. **Validate it, then prove it** (this runs the exercise, on temporary copies):
 
    ```bash

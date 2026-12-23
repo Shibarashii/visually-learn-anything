@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { drawnStoryboard, figuresOf, inlineRuns, isDrawn, readingMinutes, type Block, type Figure, type Reading } from "../renderer/src/reading.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
-import { escapeHtml as esc, page, readJson, type Frame } from "./page.ts";
+import { CODE_CSS, codeBlock, escapeHtml as esc, page, readJson, type Frame } from "./page.ts";
 import { renderFrames, shotsFor } from "./stills.ts";
 import { check } from "./validate-reading.ts";
 
@@ -28,10 +28,7 @@ figure{margin:1.75rem 0}
 figure img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:12px}
 @media (prefers-color-scheme:dark){figure img{filter:brightness(.88)}}
 figcaption{font-size:.9rem;line-height:1.45;margin-top:.5rem}
-code{font-family:ui-monospace,"JetBrains Mono",monospace;font-size:.86em}
-:not(pre)>code{background:var(--code);padding:.1em .35em;border-radius:4px}
-pre{background:var(--code);border:1px solid var(--rule);padding:.85rem 1rem;border-radius:10px;overflow-x:auto;line-height:1.5}
-.example,.check{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:12px;padding:1.1rem 1.25rem;margin:1.75rem 0}
+${CODE_CSS}.example,.check{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:12px;padding:1.1rem 1.25rem;margin:1.75rem 0}
 .check{border-left-color:var(--check)}
 .check>p:first-child strong{color:var(--check)}
 .example ol{list-style:none;counter-reset:step;padding:0;margin:0 0 1rem}
@@ -96,7 +93,7 @@ export const readingHtml = (reading: Reading, figures: Map<string, string>, fram
 <p class="prompt"><strong>Explain it to yourself:</strong> ${inline(b.explain)}</p>
 ${answer("Show a model answer", inline(b.answer))}</section>`;
     }
-    if ("code" in b) return `<pre><code>${esc(b.code)}</code></pre>`;
+    if ("code" in b) return codeBlock(b.code, b);
     return `<section class="check" aria-label="Check yourself"><p><strong>Check yourself:</strong> ${inline(b.check)}</p>
 ${answer("Show answer", `${inline(b.answer)}${cite(b.sources)}`)}</section>`;
   };

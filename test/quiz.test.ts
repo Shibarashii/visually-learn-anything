@@ -155,6 +155,9 @@ test("page colours keep 4.5:1 for text and 3:1 for lines, light and dark", () =>
       assert.ok(contrast(c.line, bg) >= 3, `${mode}: line ${c.line} on ${bg}`);
     }
     assert.ok(contrast(c.check, c.surface) >= 4.5, `${mode}: Check-yourself label`);
+    // Code frames: coloured code on the frame, the caption's text on its bar.
+    for (const k of ["keyword", "string", "number", "key"] as const) assert.ok(contrast(c[k], c.surface) >= 4.5, `${mode}: ${k} in code`);
+    for (const fg of [c.text, c.textDim]) assert.ok(contrast(fg, c.code) >= 4.5, `${mode}: ${fg} on a code box`);
     for (const tint of [c.rightTint, c.wrongTint, c.selected]) {
       for (const fg of [c.text, c.textDim, c.accent]) assert.ok(contrast(fg, tint) >= 4.5, `${mode}: ${fg} on tint ${tint} is ${contrast(fg, tint).toFixed(2)}:1`);
     }
