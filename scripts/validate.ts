@@ -15,6 +15,7 @@ const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
 const SCENES = { min: 4, max: 8 }; // segmenting
+const MAX_LABELS = 8; // a note, not an error, since a full picture is sometimes the point; default, no source sets it (T56)
 const MAX_ON_SCREEN_WORDS = 12; // redundancy + modality: short labels, never sentences of narration
 const MAX_WELCOME_SECONDS = 3 * 60; // default: a welcome orients, then gets out of the way
 const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
@@ -40,8 +41,8 @@ const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
   }
 };
 
-// A label's pill (Illustration.tsx: 40px semibold, 16px side padding): about 25px per character, 60px tall.
-const LABEL = { charWidth: 25, padding: 32, height: 60 };
+// A label's pill (Illustration.tsx: 34px semibold, 16px side padding): about 21px per character, 56px tall.
+const LABEL = { charWidth: 21, padding: 32, height: 56 };
 // Whether the point is inside a closed shape, and whether a box centred there fits inside it.
 const inside = (shape: Shape, x: number, y: number): boolean => {
   switch (shape.shape) {
@@ -450,8 +451,12 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
     for (const scene of scenes) {
       if (scene.primitive !== "illustration" && !("drawing" in scene && scene.drawing)) continue;
       const d = drawingOf(scenes, scene);
+      const beats = expandSteps(scene.beats);
+      const shown = shownAfter(beats, d.hidden);
+      const most = Math.max(...beats.map((_, i) => d.parts.filter((p) => p.label && shown(p.id, i)).length));
+      if (most > MAX_LABELS) notes.push(`[label] scene "${scene.id}" has ${most} labels on screen at once; aim for ${MAX_LABELS} at most: hide what's finished, or split the scene`);
       const reported = new Set<string>();
-      for (const { beat, id } of labelPlan(d.parts, expandSteps(scene.beats), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
+      for (const { beat, id } of labelPlan(d.parts, beats, d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
         if (reported.has(id)) continue;
         reported.add(id);
         notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" has no clear place beside its part; make room (move or shrink a neighbour, or shorten the label)`);

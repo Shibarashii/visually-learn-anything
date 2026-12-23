@@ -1,6 +1,6 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
-import { SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem } from "./layout.ts";
+import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem, type LabelSide } from "./layout.ts";
 import { FPS, beatAt, beatFrames, beatSeconds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
@@ -214,6 +214,11 @@ export const recapReveal = (points: number, beats: Beat[]) => {
 // ponytail: rotation is ignored when measuring a part (boxes are moved and scaled, not turned).
 const HALO_REACH = 36; // Illustration.tsx's HALO
 const PICTURE = new Set(["icon", "art", "thing"]);
+// Which side of its part's box a label's centre is on (T56).
+const sideOf = (b: Box, [x, y]: [number, number]): LabelSide | "inside" | "left" => {
+  const [across, down] = [x >= b.x && x <= b.x + b.width, y >= b.y && y <= b.y + b.height];
+  return across && down ? "inside" : !down ? (y > b.y ? "below" : "above") : x > b.x ? "right" : "left"; // a corner counts as below or above
+};
 export const labelPlan = (
   parts: Part[], beats: Beat[], base: Record<string, Pose> = {}, hidden: string[] = [], arrows: [string, string][] = [], timeline = false,
 ) => {
@@ -221,9 +226,6 @@ export const labelPlan = (
   const shown = shownAfter(beats, hidden);
   const area: Box = { x: 0, y: 0, width: SAFE_AREA.width, height: SAFE_AREA.height - (timeline ? TIMELINE.band : 0) };
   const centres = Object.fromEntries(parts.map((p) => [p.id, partCentre(p)]));
-  const at: Record<string, [number, number]>[] = [];
-  const unplaced: { beat: number; id: string }[] = [];
-  const boxes: Box[] = []; // every label as placed at each beat's end, in canvas coordinates (for WithDrawing's fit)
   // Every beat's parts as label items, before any is placed (T37 needs every beat's halos up front).
   const beatsAt = beats.map((beat, i) => {
     const poses = posesAt(beats, i);
@@ -259,38 +261,52 @@ export const labelPlan = (
     return { items, poseOf, pt, xy, still: (id: string) => JSON.stringify([poseOf(id), shown(id, i)]) };
   });
   // T37: while a label's own part holds still, the label keeps clear of every halo shown in that stretch, so a highlight
-  // walking along a row (or a neighbour shrinking, ADR 0011) doesn't bump it off its slot and back each beat.
-  const haloes = (id: string, i: number) => {
+  // walking along a row doesn't bump it off its slot and back each beat. T56: and of the parts and lines that come and go
+  // in that stretch, so a label doesn't start on one side and end on another.
+  const nearby = (id: string, i: number) => {
     const key = beatsAt[i].still(id);
     let [s, e] = [i, i];
     while (s > 0 && beatsAt[s - 1].still(id) === key) s--;
     while (e < beats.length - 1 && beatsAt[e + 1].still(id) === key) e++;
-    return beatsAt.slice(s, e + 1).flatMap((b, k) => (s + k === i ? [] : b.items.flatMap((o) => (o.halo && o.id !== id ? [o.halo] : []))));
+    const others = beatsAt.slice(s, e + 1).flatMap((b, k) => (s + k === i ? [] : b.items.filter((o) => o.id !== id)));
+    return { avoid: others.flatMap((o) => [...(o.halo ? [o.halo] : []), ...o.boxes, ...(o.pictures ?? [])]), avoidLines: others.flatMap((o) => o.segments) };
   };
-  beatsAt.forEach(({ items, poseOf, pt, xy }, i) => {
-    for (const it of items) {
-      const prev = at[i - 1]?.[it.id];
-      if (prev) it.previous = xy(pt(it.id, prev));
-      if (it.text) it.avoid = haloes(it.id, i);
-    }
-    const placedNow = placeLabels(items, area);
-    for (const it of items) {
-      const c = placedNow.at[it.id];
-      if (c && it.text) { const { width, height } = labelSize(it.text, it.scale); boxes.push({ x: c[0] - width / 2, y: c[1] - height / 2, width, height }); }
-    }
-    // Back into drawn coordinates (undo the pose), so the label follows the part's move and scale.
-    const drawn: Record<string, [number, number]> = { ...at[i - 1] };
-    for (const [id, [x, y]] of Object.entries(placedNow.at)) {
-      const pose = poseOf(id);
-      const s = pose.scale ?? 1;
-      const c = centres[id];
-      drawn[id] = c ? [c[0] + (x - pose.x - c[0]) / s, c[1] + (y - pose.y - c[1]) / s] : [x - pose.x, y - pose.y];
-    }
-    // A hidden part keeps its hint until it's shown and placed.
-    for (const p of parts) if (!drawn[p.id] && p.labelAt) drawn[p.id] = p.labelAt;
-    at.push(drawn);
-    unplaced.push(...placedNow.unplaced.map((id) => ({ beat: i, id })));
-  });
+  const around = beatsAt.map(({ items }, i) => Object.fromEntries(items.filter((it) => it.text).map((it) => [it.id, nearby(it.id, i)])));
+  // T56: one side for the whole scene. Lay it out once per side and keep the one that leaves the fewest labels
+  // unplaced or on another side (below wins a tie).
+  const layOut = (side: LabelSide) => {
+    const at: Record<string, [number, number]>[] = [];
+    const unplaced: { beat: number; id: string }[] = [];
+    const boxes: Box[] = []; // every label as placed at each beat's end, in canvas coordinates (for WithDrawing's fit)
+    let strays = 0;
+    beatsAt.forEach(({ items, poseOf, pt, xy }, i) => {
+      for (const it of items) {
+        const prev = at[i - 1]?.[it.id];
+        it.previous = prev && xy(pt(it.id, prev));
+        if (it.text) Object.assign(it, around[i][it.id]);
+      }
+      const placedNow = placeLabels(items, area, side);
+      for (const it of items) {
+        const c = placedNow.at[it.id];
+        if (c && it.text) { const { width, height } = labelSize(it.text, it.scale); boxes.push({ x: c[0] - width / 2, y: c[1] - height / 2, width, height }); }
+        if (c && it.box && sideOf(it.box, c) !== "inside" && sideOf(it.box, c) !== side) strays++;
+      }
+      // Back into drawn coordinates (undo the pose), so the label follows the part's move and scale.
+      const drawn: Record<string, [number, number]> = { ...at[i - 1] };
+      for (const [id, [x, y]] of Object.entries(placedNow.at)) {
+        const pose = poseOf(id);
+        const s = pose.scale ?? 1;
+        const c = centres[id];
+        drawn[id] = c ? [c[0] + (x - pose.x - c[0]) / s, c[1] + (y - pose.y - c[1]) / s] : [x - pose.x, y - pose.y];
+      }
+      // A hidden part keeps its hint until it's shown and placed.
+      for (const p of parts) if (!drawn[p.id] && p.labelAt) drawn[p.id] = p.labelAt;
+      at.push(drawn);
+      unplaced.push(...placedNow.unplaced.map((id) => ({ beat: i, id })));
+    });
+    return { at, unplaced, boxes, cost: 10 * unplaced.length + strays };
+  };
+  const { at, unplaced, boxes } = LABEL_SIDES.map(layOut).reduce((best, next) => (next.cost < best.cost ? next : best));
   return { at, unplaced, boxes };
 };
 

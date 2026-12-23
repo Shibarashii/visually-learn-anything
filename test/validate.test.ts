@@ -294,10 +294,23 @@ test("label notes (ADR 0010): a label with no clear place is reported, not faile
   const board = withPump();
   const mech = scene(board, "mechanism");
   // A label wider than the canvas fits nowhere.
-  mech.parts.push({ id: "piston-dot", label: "W".repeat(45), labelAt: [800, 100], shapes: [{ shape: "circle", cx: 800, cy: 40, r: 5 }] });
+  mech.parts.push({ id: "piston-dot", label: "W".repeat(55), labelAt: [800, 100], shapes: [{ shape: "circle", cx: 800, cy: 40, r: 5 }] });
   const { errors, notes } = check(board);
   assert.deepEqual(errors, []);
   assert.ok(notes.some((n) => /label "piston-dot" has no clear place/.test(n)), notes.join("\n"));
+});
+
+test("label notes (T56): more than 8 labels on screen at once is reported, not failed", () => {
+  const crowd = (n: number) => {
+    const board = withPump();
+    const mech = scene(board, "mechanism");
+    const ids = [...Array(n).keys()].map((i) => `valve-${i}`);
+    mech.parts = ids.map((id, i) => ({ id, label: "Valve", labelAt: [100 + i * 170, 440], shapes: [] }));
+    mech.beats = ids.map((id) => ({ ...mech.beats[0], narration: "Another valve opens.", highlight: id, show: [id], move: undefined, steps: undefined }));
+    return check(board).notes.filter((x) => /labels on screen/.test(x));
+  };
+  assert.deepEqual(crowd(8), []);
+  assert.match(crowd(9)[0], /scene "mechanism" has 9 labels on screen at once/);
 });
 
 test("illustration: part ids must be unique within the scene", () => {
@@ -486,7 +499,7 @@ test("illustration: a label placed inside its part's shape must fit inside it", 
   assert.match(errorsFor(tooShort, "illustration").join("\n"), /part "listen": label "LISTEN" doesn't fit inside its shape/);
 
   const tooNarrow = withPump();
-  scene(tooNarrow, "mechanism").parts.push({ id: "seq", label: "Sequence number", labelAt: [525, 530], shapes: [{ shape: "rect", x: 330, y: 400, width: 390, height: 260 }] });
+  scene(tooNarrow, "mechanism").parts.push({ id: "seq", label: "Sequence number", labelAt: [495, 530], shapes: [{ shape: "rect", x: 330, y: 400, width: 330, height: 260 }] });
   assert.match(errorsFor(tooNarrow, "illustration").join("\n"), /part "seq": label "Sequence number" doesn't fit/);
 
   const roomy = withPump();

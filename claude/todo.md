@@ -851,3 +851,8 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: the note fires on the old readings; every note on the new ones is looked at; readings, module and links pass; checked in the browser.
   - Size: S · Depends on: T54
 
+- [x] **T56: Labels on one side, and smaller** (user's request, 2026-12-23)
+  - Description: a scene's outside labels share one side and hold it (ADR 0018); 34 px labels; a note above 8 on screen. The containers course's overview rendered first, for the user to judge.
+  - Acceptance: label tests; before and after frames of the overview shown; once the user agrees, the other module 1 videos make room where sides still mix, and are rendered again.
+  - Size: M · Depends on: T51
+

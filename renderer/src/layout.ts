@@ -425,9 +425,10 @@ export const arrangeParts = (
   return offsets;
 };
 
-// Renderer-placed labels (ADR 0010). A label's box at 40px with the pill's padding (Illustration.tsx draws it so).
-export const LABEL_FONT = 40;
-// A label shrinks with its part, down to 70% (ADR 0014): a crowd-shrunk part's label doesn't outweigh it. Never grows.
+// Renderer-placed labels (ADR 0010). A label's box with the pill's padding (Illustration.tsx draws it so).
+// 34px (T56; was 40): names stay quieter than what they name, and over 24px when a reused drawing is shown at 71%.
+export const LABEL_FONT = 34;
+// A label shrinks with its part, down to 70% (ADR 0014), so it doesn't outweigh it. Never grows.
 export const labelScale = (partScale = 1) => Math.min(1, Math.max(0.7, partScale));
 export const labelSize = (text: string, scale = 1) => ({ width: (textWidth(text, LABEL_FONT) + 32) * scale, height: (Math.round(LABEL_FONT * 1.3) + 12) * scale });
 const LABEL_GAP = 12;
@@ -438,7 +439,10 @@ export type Segment = [Point, Point];
 // One labelled (or obstructing) thing at a beat's end, already posed: its shapes' boxes, its lines, its whole box,
 // and its halo if it's the highlighted part. `previous` is where its label sat last beat, `hint` the author's labelAt.
 // `pictures` are icons, art and kit things: a label never lands on one, unless the author's hint puts it wholly inside (a screen).
-export type LabelItem = { id: string; text?: string; hint?: [number, number]; previous?: [number, number]; box?: Box; boxes: Box[]; pictures?: Box[]; segments: Segment[]; halo?: Box; avoid?: Box[]; scale?: number };
+export type LabelItem = { id: string; text?: string; hint?: [number, number]; previous?: [number, number]; box?: Box; boxes: Box[]; pictures?: Box[]; segments: Segment[]; halo?: Box; avoid?: Box[]; avoidLines?: Segment[]; scale?: number };
+// The sides a scene's labels can share (T56), as slotsAround orders them.
+export const LABEL_SIDES = ["below", "above", "right"] as const;
+export type LabelSide = (typeof LABEL_SIDES)[number];
 const overlaps = (a: Box, b: Box) =>
   Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > EDGE_TOUCH && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > EDGE_TOUCH;
 // Gap between two boxes (0 when they touch or overlap).
@@ -463,7 +467,8 @@ const slotsAround = (b: Box, w: number, h: number, ring: number): [number, numbe
 // Each pass first wants a slot nearer its own part than any other (ADR 0014: a label names the part it sits closest to;
 // Imhof 1975), then settles for any clear one, which lint's `label-ambiguous` flags.
 // ponytail: greedy, not simulated annealing; drawings hold 3–15 labels. Upgrade if many come back unplaced.
-export const placeLabels = (items: LabelItem[], area: Box) => {
+// `side` (T56): the side this scene's labels share. It comes before any spot outside the part; a hint inside the part still wins.
+export const placeLabels = (items: LabelItem[], area: Box, side?: LabelSide) => {
   const at: Record<string, [number, number]> = {};
   const unplaced: string[] = [];
   const taken: Box[] = [];
@@ -472,7 +477,8 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
     const { width, height } = labelSize(item.text, item.scale);
     const boxAt = ([x, y]: [number, number]): Box => ({ x: x - width / 2, y: y - height / 2, width, height });
     const centre = item.box && { x: item.box.x + item.box.width / 2, y: item.box.y + item.box.height / 2, width: 0, height: 0 };
-    const shares = (b: Box, loose = false) => !!item.box && (holds(b, item.box) || (loose && !!centre && holds(b, centre)));
+    // A free-standing label has no part, so it belongs to whatever its hint sits in (T56).
+    const shares = (b: Box, loose = false) => !item.box ? !!item.hint && holds(b, { x: item.hint[0], y: item.hint[1], width: 0, height: 0 }) : (holds(b, item.box) || (loose && !!centre && holds(b, centre)));
     let steady = true; // T37: keep clear of the halos `avoid` lists too, unless no slot can
     const clear = (l: Box, hinted: boolean, loose = false) => holds(area, l) && !taken.some((t) => overlaps(t, l)) && items.every((o) =>
       // Inside another part only when its own part is inside that one too (a token in a box); otherwise it names the wrong part.
@@ -480,7 +486,7 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
       (o.pictures ?? []).every((b) => boxGap(l, b) >= LABEL_CLEAR || (hinted && holds(b, l))) &&
       o.segments.every(([p, q]) => !crosses(p, q, l, -EDGE_TOUCH)) &&
       (!o.halo || o.id === item.id || !overlaps(l, o.halo) || holds(o.halo, l))) &&
-      (!steady || (item.avoid ?? []).every((h) => !overlaps(l, h) || holds(h, l)));
+      (!steady || ((item.avoid ?? []).every((h) => !overlaps(l, h) || holds(h, l)) && (item.avoidLines ?? []).every(([p, q]) => !crosses(p, q, l, -EDGE_TOUCH))));
     const around = item.box ?? (item.hint && { x: item.hint[0], y: item.hint[1], width: 0, height: 0 });
     const near = (ring: number) => {
       const slots = around ? slotsAround(around, width, height, ring) : [];
@@ -488,7 +494,9 @@ export const placeLabels = (items: LabelItem[], area: Box) => {
       return hint ? slots.sort((a, b) => Math.hypot(a[0] - hint[0], a[1] - hint[1]) - Math.hypot(b[0] - hint[0], b[1] - hint[1])) : slots;
     };
     // The hint first, so a label pushed aside returns home once its spot clears; then last beat's slot, so it doesn't wander.
-    const candidates = [item.hint, item.previous, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
+    const inOwn = item.hint && item.box && holds(item.box, { x: item.hint[0], y: item.hint[1], width: 0, height: 0 });
+    const shared = side && item.box && !inOwn ? slotsAround(item.box, width, height, 0)[LABEL_SIDES.indexOf(side)] : undefined;
+    const candidates = [shared, item.hint, item.previous, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
     const own = item.box;
     const attached = (l: Box) => !own || items.every((o) => o.id === item.id || !o.box || holds(o.box, own) || holds(o.box, l) || boxGap(l, own) < boxGap(l, o.box));
     const find = () => candidates.find((c) => clear(boxAt(c), c === item.hint) && attached(boxAt(c))) ??

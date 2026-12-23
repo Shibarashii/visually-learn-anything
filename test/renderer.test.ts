@@ -673,7 +673,7 @@ test("placeLabels (ADR 0014): a label takes a slot nearer its own part than any 
   const area = { x: 0, y: 0, width: 1600, height: 880 };
   // A small envelope with a bigger box right under it: below would sit nearer the box, so the label goes elsewhere.
   const env = { x: 700, y: 400, width: 60, height: 40 };
-  const bytes = { x: 600, y: 522, width: 300, height: 80 };
+  const bytes = { x: 600, y: 516, width: 300, height: 80 };
   const r = placeLabels([{ id: "s", text: "Signature", box: env, boxes: [env], segments: [] }, { id: "b", box: bytes, boxes: [bytes], segments: [] }], area);
   assert.ok(r.at.s[1] <= 420, `not below, by the bytes box: ${r.at.s}`);
   assert.equal(labelScale(0.7), 0.7);
@@ -688,14 +688,33 @@ test("labelPlan: labels sit in drawn coordinates, follow moves, and keep last be
   const beats = [{ narration: "x" }, { narration: "y", move: { a: { x: 200 } } }] as any;
   const { at, unplaced } = labelPlan(parts, beats);
   assert.deepEqual(unplaced, []);
-  assert.deepEqual(at[0].a, [50, 560], "clear hint kept");
-  assert.deepEqual(at[1].a, [50, 560], "drawn coordinates: the label rides with the move");
+  const below = [50, 500 + 12 + labelSize("A").height / 2];
+  assert.deepEqual(at[0].a, below, "beside its part, on the scene's side");
+  assert.deepEqual(at[1].a, below, "drawn coordinates: the label rides with the move");
   // b's label moves into a's path: b gets nudged once a arrives, a keeps its slot.
   const crowd = [{ narration: "x" }, { narration: "y", move: { a: { x: 400 } } }] as any;
   const next = labelPlan(parts, crowd);
-  assert.deepEqual(next.at[1].a, [50, 560]);
-  assert.notDeepEqual(next.at[1].b, [450, 560], "b's label gives way to a's, which now sits on it");
+  assert.deepEqual(next.at[1].a, below);
+  assert.notDeepEqual(next.at[1].b, [450, below[1]], "b's label gives way to a's, which now sits on it");
   assert.deepEqual(next.unplaced, []);
+});
+
+test("labelPlan: a scene's labels share one side, and don't change sides as parts arrive (T56)", () => {
+  const box = (x: number, y = 400) => ({ shape: "rect", x, y, width: 150, height: 100 });
+  const part = (id: string, x: number, labelAt?: [number, number]) => ({ id, label: id, labelAt, shapes: [box(x)] });
+  const side = (at: [number, number]) => (at[1] > 500 ? "below" : at[1] < 400 ? "above" : "beside");
+  const parts = [part("one", 100), part("two", 500, [575, 360]), part("three", 900)] as any;
+  const still = labelPlan(parts, [{ narration: "x" }] as any).at[0];
+  assert.deepEqual(Object.values(still).map(side), ["below", "below", "below"], "a hint outside its part doesn't pull one label to another side");
+  // A box arrives under "one" on the second beat: every label is above from the start.
+  const crowded = [...parts, { id: "pod", shapes: [box(100, 520)] }] as any;
+  const { at } = labelPlan(crowded, [{ narration: "x", show: ["one"] }, { narration: "y", show: ["pod"] }] as any);
+  for (const beat of at) assert.deepEqual(["one", "two", "three"].map((id) => side(beat[id])), ["above", "above", "above"]);
+  // A free-standing label inside a box belongs to that box, so it isn't reported as having no place.
+  const caption = [{ id: "host", shapes: [{ shape: "rect", x: 0, y: 0, width: 800, height: 600 }] }, { id: "port", label: "port", labelAt: [400, 300], shapes: [] }] as any;
+  assert.deepEqual(labelPlan(caption, [{ narration: "x" }] as any).unplaced, []);
+  // A label hinted inside its part stays there.
+  assert.deepEqual(labelPlan([part("in", 100, [175, 450])] as any, [{ narration: "x" }] as any).at[0].in, [175, 450]);
 });
 
 test("labelPlan: an arrow blocks labels only where it's drawn, edge to edge (T35)", () => {
