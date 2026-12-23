@@ -112,11 +112,16 @@ export const readme = (p: Practice) => {
 // The page, from a valid practice. Pure, so tests need no files.
 // `frame` places the page in its course (specs/pages.md); built on its own, it has the bar alone.
 export const practiceHtml = (p: Practice, frame?: Frame) => {
-  // Sources are numbered in the order they're first cited; uncited ones follow (as in the reading).
-  const numbers = new Map<string, number>();
+  // Sources are numbered in the order the page first cites them; uncited ones follow (as in the reading).
+  const cited = [
+    ...(p.setup ?? []).flatMap((w) => w.sources ?? []),
+    ...p.steps.flatMap((s) => [...(isWorked(s) ? [] : s.hints.flatMap((h) => h.sources ?? [])), ...(s.solution.sources ?? [])]),
+    ...(p.expected.sources ?? []),
+    ...p.sources.map((s) => s.id),
+  ];
+  const numbers = new Map([...new Set(cited)].map((id, i) => [id, i + 1]));
   const cite = (ids: string[] | undefined) => {
     const marks = (ids ?? []).map((id) => {
-      if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
       const n = numbers.get(id)!;
       return `<a href="#source-${n}" aria-label="Source ${n}">[${n}]</a>`;
     });
@@ -160,7 +165,6 @@ export const practiceHtml = (p: Practice, frame?: Frame) => {
   parts.push(`<h2>${project ? "Check your code" : "Check your result"}</h2><fieldset><legend>${project ? "Tests can't judge these. Tick each one that's true of your code" : "Tick each one your result shows"}</legend>${p.checks.map((c, i) => `<div class="criterion"><label><input type="checkbox" id="check-${i + 1}"> <span>${inline(c.text)}</span></label>${details("Not quite?", `<p>${inline(c.ifNot)}${c.step ? ` <a href="#step-${esc(c.step)}">Go to step ${stepNumber.get(c.step)}</a>` : ""}</p>`)}</div>`).join("")}</fieldset>`);
   if (project) parts.push(`<h2>Ask for a review</h2><p>When you're done or stuck, open the <code>exercise</code> folder in Claude Code, or another assistant that can read it, and paste this. Its comments can be wrong; the tests decide what works.</p><pre class="prompt"><code>${esc(reviewPrompt(p))}</code></pre>`);
   parts.push(`<h2>Worked solution</h2><div class="solution">${details("Show the whole solution", `<ol>${p.steps.map((s) => `<li><p><strong>${inline(s.text)}</strong></p>${work(s.solution)}</li>`).join("")}</ol><p><strong>Explain it to yourself:</strong> ${inline(p.explain)}</p>${details("Show a model answer", `<p>${inline(p.answer)}</p>`)}`)}</div>`);
-  for (const s of p.sources) if (!numbers.has(s.id)) numbers.set(s.id, numbers.size + 1);
   const byNumber = [...p.sources].sort((a, b) => numbers.get(a.id)! - numbers.get(b.id)!);
   parts.push(`<h2>Sources</h2><ol class="sources">${byNumber.map((s) => `<li id="source-${numbers.get(s.id)}"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join("")}</ol>`);
 

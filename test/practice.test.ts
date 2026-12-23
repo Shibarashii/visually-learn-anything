@@ -178,3 +178,11 @@ test("the README has the steps, commands and review prompt, and gives nothing aw
   p.task = "a <b>tag</b> and a_b_c, but `x_y`";
   assert.ok(readme(Practice.parse(p)).includes("a \\<b\\>tag\\</b\\> and a\\_b\\_c, but `x_y`"));
 });
+
+test("sources are numbered in the order the page cites them", () => {
+  for (const path of ["examples/dns/practice.json", "examples/rate-limiter/practice.json"]) {
+    const out = practiceHtml(JSON.parse(readFileSync(path, "utf8")));
+    const first = [...new Set([...out.matchAll(/aria-label="Source (\d+)"/g)].map((m) => Number(m[1])))];
+    assert.deepEqual(first, first.map((_, i) => i + 1), path);
+  }
+});
