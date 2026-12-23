@@ -37,7 +37,8 @@ node scripts/validate-quiz.ts <quiz.json>      # quiz checks (claude/specs/quiz.
 node scripts/quiz.ts <quiz.json> [out.html]    # writes a self-marking, offline quiz.html
 node scripts/validate-reading.ts <reading.json> # reading checks (claude/specs/reading.md)
 node scripts/validate-practice.ts <practice.json> # practice checks (claude/specs/practice.md)
-node scripts/practice.ts <practice.json> [out.html]  # writes an offline practice.html
+node scripts/practice.ts <practice.json> [out.html]  # writes an offline practice.html (and a coding practice's exercise/README.md)
+node scripts/check-exercise.ts <practice.json>  # proves a coding practice: runs its starter and solution (claude/specs/coding-practice.md)
 node scripts/validate-course.ts <course.json>  # course outline checks (claude/specs/curriculum.md)
 node scripts/module.ts init|index <course.json> <module-id|final>  # start a module's (or the final quiz's) files; write its index.html and the course page
 node scripts/module.ts index <course.json> all  # rebuild every page of a course (after a change to the page code)
@@ -60,6 +61,7 @@ claude --plugin-dir .                          # load plugin locally
 - Scripts and tests are `.ts` run by plain `node` (ADR 0003). Import with explicit `.ts` extensions, use `import type` for type-only imports, and use no `enum`, `namespace` or parameter properties.
 - Inside SKILL.md, refer to plugin files as `${CLAUDE_PLUGIN_ROOT}/...`. That variable is filled in when the skill text loads; it isn't set in Bash.
 - Narration is plain text. On-screen text comes only from `label`, `title` or `term` fields (or verbatim code and `text` shapes) and is never copied from narration.
+- A code block in a reading or practice says where it lives: `file`, `lang` or `terminal`, or none for plain text (claude/specs/code-frames.md).
 - Pin exact dependency versions.
 
 ## Instructional-design rules (product requirements, not suggestions)
@@ -77,7 +79,7 @@ The full rule table, with citations, is in [claude/SPEC.md](claude/SPEC.md#desig
 
 - **Never commit secrets.** API keys come from environment variables (`ELEVENLABS_API_KEY`), and `.env` is gitignored.
 - **No personal data in committed files.** That means no names, emails, or absolute home paths such as `/home/<user>/...`. Use repo-relative paths.
-- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json` (and `quiz.json`, `reading.json` or `practice.json` when they have one), plus their `art/` folder when they use fetched art (cleaned, licensed and credited files; ADR 0008).
+- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json` (and `quiz.json`, `reading.json` or `practice.json` when they have one), plus their `art/` folder when they use fetched art (cleaned, licensed and credited files; ADR 0008), and a coding practice's `exercise/` and `solution/` (not its generated `README.md`).
 - **Sources** in examples must be public URLs.
 - **Dependencies:** ask before adding one, and it must have an OSI-approved licence. Remotion is the known exception: it's source-available under its own licence, which must be stated in the README.
 

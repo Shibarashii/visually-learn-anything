@@ -45,7 +45,7 @@ You write what they return into `course.json`; they don't edit it.
 >   - it can be done for real with free tools the learner's `purpose` already implies, or on paper: no paid accounts, sign-ups or unofficial downloads;
 >   - a video or worked-example reading earlier in the module shows the same task done.
 >
->   It goes after the items that show the task and before the check; at most one per lesson. A later practice on the same objective varies the task. Say `why` in one line.
+>   It goes after the items that show the task and before the check; at most one per lesson. A later practice on the same objective varies the task. Say `why` in one line. When the objective is to write, build or debug code and the language's own tools are enough (no packages, network, database or container), say in `why` that it's a **coding practice**: a project the learner opens in their own editor, marked by tests (`claude/specs/coding-practice.md`).
 > - **The module's overview** (lesson 1 of a `teach` module, or lesson 2 after a basics lesson) is the first item, `"role": "epitome"`. Every other video or reading is an `elaboration`.
 > - **A check closes the lesson** (`"kind": "quiz"`, last, id `<lesson-id>-check`: ids are unique across the module), naming every objective the lesson teaches. The module's last lesson may leave it out, since the module quiz follows.
 > - **Don't repeat** what the earlier lessons already teach.

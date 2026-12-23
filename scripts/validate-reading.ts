@@ -3,6 +3,7 @@
 // Usage: node scripts/validate-reading.ts <reading.json>   → exit 0 if valid, 1 with one line per problem
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { frameErrors } from "../renderer/src/code.ts";
 import { Reading, drawnStoryboard, inlineRuns, isDrawn, readingMinutes, readingWords, sectionWords, type Block } from "../renderer/src/reading.ts";
 import { Storyboard } from "../renderer/src/storyboard.ts";
 import { readJson } from "./page.ts";
@@ -65,6 +66,7 @@ export const check = (input: unknown, dir: string): string[] => {
   const drawnAt: string[] = [];
   for (const { at, block } of blocks) {
     if ("text" in block) { inline(at, block.text); cites(at, block.sources); }
+    else if ("code" in block) errors.push(...frameErrors(at, block));
     else if ("check" in block) { inline(at, block.check); inline(at, block.answer); cites(at, block.sources); }
     else if ("example" in block) {
       for (const s of [block.example, block.explain, block.answer, ...block.steps.map((x) => x.text)]) inline(at, s);

@@ -12,7 +12,7 @@
   ],
   "task": "Find the address of `example.com` by asking each server in the chain yourself, starting from a root server, the way a resolver does for you.",
   "setup": [
-    { "text": "Open a terminal and check that `dig` is installed. It ships with macOS and most Linux distributions; on Windows, use WSL.", "code": "dig -v", "sources": ["dig-man"] }
+    { "text": "Open a terminal and check that `dig` is installed. It ships with macOS and most Linux distributions; on Windows, use WSL.", "code": "dig -v", "terminal": true, "sources": ["dig-man"] }
   ],
   "steps": [
     {
@@ -22,7 +22,7 @@
       "worked": true,
       "solution": {
         "text": "Ask `a.root-servers.net`, with recursion off so it answers only what it knows. It has no address for `example.com`; its AUTHORITY section lists the `.com` servers instead.",
-        "code": "dig +norecurse @a.root-servers.net example.com",
+        "code": "dig +norecurse @a.root-servers.net example.com", "terminal": true,
         "sources": ["dig-man", "rfc1034"]
       }
     },
@@ -36,7 +36,7 @@
       ],
       "solution": {
         "text": "The `.com` server also has no address for it; its AUTHORITY section lists the name servers of `example.com` itself.",
-        "code": "dig +norecurse @a.gtld-servers.net example.com",
+        "code": "dig +norecurse @a.gtld-servers.net example.com", "terminal": true,
         "sources": ["dig-man", "rfc1034"]
       }
     },
@@ -50,7 +50,7 @@
       ],
       "solution": {
         "text": "Put a name server from the `.com` server's AUTHORITY section after `@`. Its answer holds `A` records: the addresses.",
-        "code": "dig +norecurse @<name-server> example.com",
+        "code": "dig +norecurse @<name-server> example.com", "terminal": true,
         "sources": ["dig-man", "rfc1034"]
       }
     }

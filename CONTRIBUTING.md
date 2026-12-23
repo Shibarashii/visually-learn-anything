@@ -37,7 +37,7 @@ The [README's Development section](README.md#development) shows how to render an
 - **Teaching rules come from research.** Every rule the validator enforces cites a source in the spec. To add or change one, add the citation to [SPEC.md](claude/SPEC.md) first.
 - **Every factual beat cites a public source**, and on-screen text stays short (12 words at most per beat). Narration is never printed on screen; captions ship as an `.srt` file.
 - **No secrets or personal data** in commits: no API keys, names, emails or absolute home paths.
-- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json`, plus `quiz.json`, `reading.json` or a credited `art/` folder when they have one.
+- **Never commit generated output** (`vla-out/`, renders, audio). Examples commit only their `storyboard.json`, plus `quiz.json`, `reading.json`, `practice.json`, a credited `art/` folder or a coding practice's `exercise/` and `solution/` when they have one.
 - **Scripts and tests are `.ts` run by plain `node`**: import with explicit `.ts` extensions, use `import type` for types, and no `enum`, `namespace` or parameter properties.
 - **Pin exact dependency versions.**
 

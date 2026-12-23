@@ -5,15 +5,18 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { icons as ph } from "@iconify-json/ph";
+import { isFramed, langOf, terminalLines, type CodeFrame, type Lang } from "../renderer/src/code.ts";
+import { tokenize } from "../renderer/src/syntax.ts";
 import { theme } from "../renderer/src/theme.ts";
 
 // Light comes from the renderer theme (Material Calm). Dark uses the brand's dark values (specs/brand-identity.md)
 // and Material dark greys. Text keeps 4.5:1 and lines 3:1 on every surface (tested in test/quiz.test.ts).
 export const colours = {
   // `rule` is for decorative dividers only (no contrast needed); `check` marks Check-yourself boxes (no blue: that's
-  // the worked example's); `selected` tints a chosen quiz option; `face` is the owl's face discs.
-  light: { background: theme.background, surface: theme.surface, text: theme.text, textDim: theme.textDim, line: theme.line, rule: "#dadce0", accent: theme.accent, check: theme.palette.violet.ink, right: theme.palette.green.ink, wrong: theme.palette.rose.ink, rightTint: theme.palette.green.tint, wrongTint: theme.palette.rose.tint, selected: theme.codeHighlight, code: theme.fill, face: theme.codeHighlight },
-  dark: { background: "#202124", surface: "#303134", text: "#f8f9fa", textDim: "#bdc1c6", line: "#9aa0a6", rule: "#5f6368", accent: "#8ab4f8", check: "#d7aefb", right: "#81c995", wrong: "#f28b82", rightTint: "#1e3a2a", wrongTint: "#4a2424", selected: "#283d5c", code: "#3c4043", face: "#f8f9fa" },
+  // the worked example's); `selected` tints a chosen quiz option; `face` is the owl's face discs. `keyword`, `string`,
+  // `number` and `key` colour code (specs/code-frames.md): the videos' colours in light.
+  light: { background: theme.background, surface: theme.surface, text: theme.text, textDim: theme.textDim, line: theme.line, rule: "#dadce0", accent: theme.accent, check: theme.palette.violet.ink, right: theme.palette.green.ink, wrong: theme.palette.rose.ink, rightTint: theme.palette.green.tint, wrongTint: theme.palette.rose.tint, selected: theme.codeHighlight, code: theme.fill, face: theme.codeHighlight, keyword: theme.syntax.keyword, string: theme.syntax.string, number: theme.syntax.number, key: theme.syntax.key },
+  dark: { background: "#202124", surface: "#303134", text: "#f8f9fa", textDim: "#bdc1c6", line: "#9aa0a6", rule: "#5f6368", accent: "#8ab4f8", check: "#d7aefb", right: "#81c995", wrong: "#f28b82", rightTint: "#1e3a2a", wrongTint: "#4a2424", selected: "#283d5c", code: "#3c4043", face: "#f8f9fa", keyword: "#d7aefb", string: "#81c995", number: "#fcad70", key: "#78d9ec" },
 };
 
 // Google Sans Flex, Latin, weight axis only (~50 KB; OFL). Other scripts fall back to system-ui glyph by glyph.
@@ -204,6 +207,46 @@ ${frame.mark ? `${MARK}\n` : ""}</main>
 ${script ? `<script type="module">${script}</script>\n` : ""}</body>
 </html>
 `;
+};
+
+// Code on reading and practice pages (claude/specs/code-frames.md): a page kind puts this in its own CSS.
+export const CODE_CSS = `
+code{font-family:ui-monospace,"JetBrains Mono",monospace;font-size:.86em}
+:not(pre)>code{background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--rule);padding:.85rem 1rem;border-radius:10px;overflow-x:auto;line-height:1.5}
+figure.code{margin:1rem 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+figure.code>figcaption{display:flex;margin:0;background:var(--code);border-bottom:1px solid var(--rule);color:var(--text);font-size:.85rem;line-height:1.4}
+figure.code>figcaption span{display:flex;gap:.45rem;align-items:center;min-width:0;padding:.45rem .9rem;overflow-wrap:anywhere}
+figure.code.editor>figcaption span{background:var(--surface);border-right:1px solid var(--rule);font-family:ui-monospace,"JetBrains Mono",monospace}
+figure.code .ic{width:16px;height:16px;flex:none;fill:currentColor;color:var(--textDim)}
+figure.code>pre{margin:0;border:0;border-radius:0;background:none}
+.ln::before{content:attr(data-n) "  ";content:attr(data-n) "  " / "";color:var(--textDim)}
+.cmd::before{content:"$ ";content:"$ " / "";color:var(--textDim)}
+.more::before{content:"  ";content:"  " / ""}
+.tk-comment,.out{color:var(--textDim)}
+.tk-keyword{color:var(--keyword)} .tk-string{color:var(--string)} .tk-number{color:var(--number)} .tk-key{color:var(--key)}
+@media print{pre,code,figure.code,figure.code *,figure.code ::before{color:#000!important;background:#fff!important}figure.code{border-color:#000;break-inside:avoid}figure.code>pre{white-space:pre-wrap}}
+`;
+
+const LANG_NAME: Record<Lang, string> = { python: "Python", javascript: "JavaScript", typescript: "TypeScript", json: "JSON", yaml: "YAML", dockerfile: "Dockerfile", go: "Go", rust: "Rust" };
+const TERMINAL_CLASS = { command: "cmd", more: "more", comment: "tk-comment", output: "out" } as const;
+// The block's lines as HTML. A string or comment over several lines gets a span on each.
+const coloured = (code: string, lang: Lang | undefined) => (lang ? tokenize(code, lang) : [{ text: code, kind: "plain" as const }])
+  .map((t) => (t.kind === "plain" ? escapeHtml(t.text) : t.text.split("\n").map((l) => (l ? `<span class="tk-${t.kind}">${escapeHtml(l)}</span>` : "")).join("\n")))
+  .join("").split("\n");
+
+// One code block in the frame that says where it lives, or today's plain box. Line numbers and the `$` are drawn by
+// CSS, so selecting and copying takes only the code.
+export const codeBlock = (code: string, frame: CodeFrame = {}): string => {
+  if (!isFramed(frame)) return `<pre><code>${escapeHtml(code)}</code></pre>`;
+  const figure = (look: string, name: string, title: string, lines: string[]) =>
+    `<figure class="code ${look}"><figcaption><span>${icon(name)}${escapeHtml(title)}</span></figcaption><pre><code>${lines.join("\n")}</code></pre></figure>`;
+  if (frame.terminal) return figure("terminal", "terminal-window", "Terminal", terminalLines(code).map((l) => (l.text ? `<span class="${TERMINAL_CLASS[l.kind]}">${escapeHtml(l.text)}</span>` : "")));
+  const lang = langOf(frame);
+  const lines = coloured(code, lang);
+  const width = frame.line === undefined ? 0 : String(frame.line + lines.length - 1).length;
+  return figure("editor", "file-code", frame.file ?? LANG_NAME[frame.lang!], lines.map((line, i) =>
+    `${frame.line === undefined ? "" : `<span class="ln" data-n="${String(frame.line + i).padStart(width)}"></span>`}${line}`));
 };
 
 // Reads a JSON file and exits with a message when it can't (the scripts' shared CLI start).

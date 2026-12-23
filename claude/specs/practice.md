@@ -21,7 +21,8 @@ It's written as `practice.json` and turned into one offline `practice.html`, wit
 | Sources | Where the commands and facts come from | Citations (curriculum rule 12) |
 
 **In scope:** the parts above, verbatim code and commands, a validator, a page that prints well, the `practice` kind in `course.json`, and the lesson planner's rule for choosing it.
-**Out of scope:** marking the learner's work by code, running code in the page, hosted labs or sandboxes, uploads, peer review, saving progress, and figures (a later addition, reusing the reading's figure block, if a practice turns out to need one).
+**Extended 2026-12-23:** a practice whose task is to write code can carry a project folder with tests, which do mark the work. Its rules are in [coding-practice.md](coding-practice.md), and they win over rules 5 and 7 here.
+**Out of scope:** marking the learner's work by code (except in a coding practice), running code in the page, hosted labs or sandboxes, uploads, peer review, saving progress, and figures (a later addition, reusing the reading's figure block, if a practice turns out to need one).
 
 ## Design foundations
 
@@ -161,7 +162,7 @@ Written by `scripts/practice.ts <practice.json> [out.html]` (default: `practice.
 - **Shared shell:** the reading's tokens, brand header, embedded font, escaping and hashed-inline CSP, from `scripts/page.ts`. No `img-src` (no figures yet). In a course, `module.ts index` rebuilds the page from `practice.json` inside the course frame (curriculum "Pages"): the bar and the sidebar.
 - **No JavaScript** of its own (the shell's theme and progress scripts aside). Hints and solutions are `<details>`/`<summary>`. Hint 2 sits inside hint 1's `<details>`, and the solution inside the last hint's, so they open in order with no script (rule 4). A worked step shows its solution in view, labelled "Worked for you".
 - **Order on the page:** header ("About N minutes") → where this fits → the task → before you start → a one-line "Try each step before opening its hints" → steps, numbered → what you should see → check your result (a `<fieldset>` of native checkboxes with labels; each `ifNot` sits under its check in a `<details>` "Not quite?") → worked solution in one `<details>` → sources.
-- **Code** is `<pre><code>`, scrollable, never wrapped mid-token, so commands copy exactly.
+- **Code** is `<pre><code>`, scrollable, never wrapped mid-token, so commands copy exactly. `setup` and solutions may say where their code lives, as in a reading ([code-frames.md](code-frames.md)).
 - **Print:** as the reading: black on white, every `<details>` open, source URLs printed. A printed practice is a worksheet with its answers at the back.
 - **Look:** a step the learner does has a green left bar and "Your turn"; a worked step has the worked-example blue bar. Otherwise as reading.md → "Look".
 
