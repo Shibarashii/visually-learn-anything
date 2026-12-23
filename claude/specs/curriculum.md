@@ -113,7 +113,7 @@ Each rule cites the row above it comes from. Defaults without a source are marke
     - **Verbatim material to copy or study:** code longer than a few lines, a full prompt, a payload, a log. The screen allows 12 words, and video can't be copied from.
     - **Reference to come back to:** parameters, limits, a checklist, a comparison table, commands.
     - **A long worked example:** many steps, numbers or a calculation followed at the learner's own pace. A video may show the idea; the reading carries it in full.
-    - Steps for the learner to do the task themselves are a practice item, not a reading ([practice.md](practice.md)).
+    - Steps for the learner to do the task themselves are a practice item, not a reading ([practice.md](practice.md)). A coding practice has triggers of its own ([coding-practice.md](coding-practice.md)).
     - A reading never retells a video (rule 14). Something that moves or builds up stays a video, however hard it is.
 12. **Facts are cited everywhere** (SPEC, unchanged). Every item and every quiz explanation that states a fact cites a source from the course's source list. Sources must be public URLs.
 13. **The learner approves the plan at two levels** before anything below it is generated (revised 2026-12-21, ADR 0017):

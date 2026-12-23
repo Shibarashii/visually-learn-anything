@@ -67,6 +67,8 @@ This replaces the `practice` reading trigger in `skills/visually-learn-course/re
 - **The task can be done for real** under rule 9: with tools the learner's `purpose` already implies, or on paper.
 - **Its demonstration comes first** in the module (rule 2): the practice follows the video (or worked-example reading) that shows the same task done.
 
+A task done in code may be a **coding practice**, with a project and tests, only when one of its own triggers fires: [coding-practice.md](coding-practice.md), "When to choose a coding practice".
+
 Placement: after the items that demonstrate it and before the lesson's check. **Default:** at most one practice per lesson. Practice items on the same objective in later lessons vary the task (Merrill: a varied sequence of problems) and fade further (rule 5).
 
 The planner returns it like any other item, with a `why` that goes to the learner at approval:
