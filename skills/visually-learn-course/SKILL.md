@@ -211,6 +211,13 @@ Only prove an exercise you wrote in this run, never one from a course someone el
 
 Fill each lesson's check and the module quiz's `quiz.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/quiz.json`. It shows the format only.
 
+**First list what the videos already ask** (rule 14), so that no question repeats it. Use the module's folder, or the course's folder when a question looks back:
+
+```bash
+node -e 'for (const f of fs.globSync(process.argv[1] + "/**/storyboard.json").sort()) for (const s of JSON.parse(fs.readFileSync(f)).video.scenes) for (const q of s.items ?? [s]) if (q.question) console.log(`${f.split("/").at(-2)}: ${q.question} -> ${q.answer}`)' <folder>
+```
+
+- **Ask about a new case.** The same case with other numbers or names is still a repeat, and so is one from a video's worked example, a reading's check-yourself question or a practice. Change what happens, so that the learner has to think it through again.
 - **A check has 3–5 questions** on objectives the module has taught so far, and never looks back at earlier modules. It's practice on the way: the same rules below, smaller.
 - **The module quiz has 5–10 questions.** Each checks one objective, at that objective's level. Ask the learner to predict, choose why or apply the idea to a new case, never to recall the video's wording.
 - **From module 2 on, about one in four looks back** (20–40%): questions on an earlier module's objective, marked `"review": true` (rule 9).
