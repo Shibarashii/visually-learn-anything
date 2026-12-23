@@ -294,10 +294,23 @@ test("label notes (ADR 0010): a label with no clear place is reported, not faile
   const board = withPump();
   const mech = scene(board, "mechanism");
   // A label wider than the canvas fits nowhere.
-  mech.parts.push({ id: "piston-dot", label: "W".repeat(45), labelAt: [800, 100], shapes: [{ shape: "circle", cx: 800, cy: 40, r: 5 }] });
+  mech.parts.push({ id: "piston-dot", label: "W".repeat(55), labelAt: [800, 100], shapes: [{ shape: "circle", cx: 800, cy: 40, r: 5 }] });
   const { errors, notes } = check(board);
   assert.deepEqual(errors, []);
   assert.ok(notes.some((n) => /label "piston-dot" has no clear place/.test(n)), notes.join("\n"));
+});
+
+test("label notes (T56): more than 8 labels on screen at once is reported, not failed", () => {
+  const crowd = (n: number) => {
+    const board = withPump();
+    const mech = scene(board, "mechanism");
+    const ids = [...Array(n).keys()].map((i) => `valve-${i}`);
+    mech.parts = ids.map((id, i) => ({ id, label: "Valve", labelAt: [100 + i * 170, 440], shapes: [] }));
+    mech.beats = ids.map((id) => ({ ...mech.beats[0], narration: "Another valve opens.", highlight: id, show: [id], move: undefined, steps: undefined }));
+    return check(board).notes.filter((x) => /labels on screen/.test(x));
+  };
+  assert.deepEqual(crowd(8), []);
+  assert.match(crowd(9)[0], /scene "mechanism" has 9 labels on screen at once/);
 });
 
 test("illustration: part ids must be unique within the scene", () => {
@@ -486,7 +499,7 @@ test("illustration: a label placed inside its part's shape must fit inside it", 
   assert.match(errorsFor(tooShort, "illustration").join("\n"), /part "listen": label "LISTEN" doesn't fit inside its shape/);
 
   const tooNarrow = withPump();
-  scene(tooNarrow, "mechanism").parts.push({ id: "seq", label: "Sequence number", labelAt: [525, 530], shapes: [{ shape: "rect", x: 330, y: 400, width: 390, height: 260 }] });
+  scene(tooNarrow, "mechanism").parts.push({ id: "seq", label: "Sequence number", labelAt: [495, 530], shapes: [{ shape: "rect", x: 330, y: 400, width: 330, height: 260 }] });
   assert.match(errorsFor(tooNarrow, "illustration").join("\n"), /part "seq": label "Sequence number" doesn't fit/);
 
   const roomy = withPump();
@@ -762,10 +775,42 @@ test("steps: a step's highlight must name a part shown by then (T27a)", () => {
   assert.match(errorsFor(board, "references").join("\n"), /"nope".*step 1 is not shown/);
 });
 
+test("highlight: up to 3 of a drawing's parts can be lit together (T57)", () => {
+  const board = withPump();
+  const beat = scene(board, "mechanism").beats[1];
+  beat.highlight = ["piston", "valve"];
+  assert.deepEqual(validate(board), []);
+  beat.highlight = ["piston", "piston"];
+  assert.match(errorsFor(board, "references").join("\n"), /names the same part twice/);
+  beat.highlight = ["piston", "nope"];
+  assert.match(errorsFor(board, "references").join("\n"), /"nope".*is not shown/);
+  beat.highlight = ["a", "b", "c", "d"];
+  assert.notDeepEqual(validate(board), [], "4 is too many");
+  // A flow diagram's token travels to one node, so its highlight stays single.
+  const flow = validStoryboard();
+  scene(flow, "mechanism").beats[1].highlight = ["q", "db"];
+  assert.match(errorsFor(flow, "references").join("\n"), /only a drawing's parts can be lit together/);
+});
+
 test("move: opacity fades a part partway, between 0.1 and 1 (T27b)", () => {
   const board = withPump();
   scene(board, "mechanism").beats[0].move = { piston: { opacity: 0.4 } };
   assert.deepEqual(validate(board), []);
   scene(board, "mechanism").beats[0].move = { piston: { opacity: 0 } };
   assert.ok(errorsFor(board, "schema").length > 0, "fully gone is `hide`, not opacity 0");
+});
+
+// T53: a course's welcome (curriculum rule 18).
+test("welcome: no key terms, prompt or quiz needed, none allowed, and 3:00 at most", () => {
+  const board: any = validStoryboard();
+  const lessonOnly = (s: any) => s.role === "key-terms" || s.primitive === "prompt" || s.primitive === "quiz";
+  board.video.format = "welcome";
+  assert.equal(errorsFor(board, "welcome").length, board.video.scenes.filter(lessonOnly).length);
+  board.video.scenes = board.video.scenes.filter((s: any) => !lessonOnly(s));
+  assert.deepEqual(validate(board), []);
+  delete board.video.format;
+  assert.ok(["key-terms", "prompts", "quiz"].every((rule) => errorsFor(board, rule).length === 1), "a lesson still needs all three");
+  board.video.format = "welcome";
+  for (const s of board.video.scenes) s.beats[0].pauseSeconds = 45;
+  assert.ok(errorsFor(board, "length").some((e: string) => e.includes("a welcome is")));
 });

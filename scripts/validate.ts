@@ -8,14 +8,16 @@ import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, artShapes, beatSeconds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, crowdBeats, runAt, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
+import { FPS, Storyboard, artShapes, beatSeconds, litIds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { SETTLE_FRAMES, runAt, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
 const MAX_SCENE_SECONDS = 60; // segmenting
 const SCENES = { min: 4, max: 8 }; // segmenting
+const MAX_LABELS = 8; // a note, not an error, since a full picture is sometimes the point; default, no source sets it (T56)
 const MAX_ON_SCREEN_WORDS = 12; // redundancy + modality: short labels, never sentences of narration
+const MAX_WELCOME_SECONDS = 3 * 60; // default: a welcome orients, then gets out of the way
 const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
 const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
 
@@ -39,8 +41,8 @@ const iconsIn = (scene: Scene): { icon: string; where: string }[] => {
   }
 };
 
-// A label's pill (Illustration.tsx: 40px semibold, 16px side padding): about 25px per character, 60px tall.
-const LABEL = { charWidth: 25, padding: 32, height: 60 };
+// A label's pill (Illustration.tsx: 34px semibold, 16px side padding): about 21px per character, 56px tall.
+const LABEL = { charWidth: 21, padding: 32, height: 56 };
 // Whether the point is inside a closed shape, and whether a box centred there fits inside it.
 const inside = (shape: Shape, x: number, y: number): boolean => {
   switch (shape.shape) {
@@ -392,6 +394,7 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
     }
 
     const targets = highlightTargets(scenes, scene);
+    const drawn = scene.primitive === "illustration" || ("drawing" in scene && !!scene.drawing);
     // Whether a part is on screen once beat i's own changes (not its steps) have landed.
     const { hidden } = drawingOf(scenes, scene);
     // Judged on the whole scene, so a part first shown later counts as hidden until then. `step` 0 is the beat's own changes.
@@ -409,41 +412,52 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       for (const id of beat.sources ?? []) {
         if (!sourceIds.has(id)) fail("sources", `"${id}" cited in ${at} is not in lesson.sources`);
       }
-      if (beat.highlight !== undefined && !targets.includes(beat.highlight)) {
-        fail("references", `highlight "${beat.highlight}" in ${at} is not shown in that scene`);
-      } else if (beat.highlight !== undefined && !shownAt(i)(beat.highlight)) {
-        fail("references", `highlight "${beat.highlight}" in ${at} is hidden by then`);
-      }
-      // A step's highlight (T27a) names a part shown once that step has landed.
-      for (const [j, step] of (beat.steps ?? []).entries()) {
-        if (step.highlight === undefined) continue;
-        if (!targets.includes(step.highlight)) fail("references", `highlight "${step.highlight}" in ${at} step ${j + 1} is not shown in that scene`);
-        else if (!shownAt(i, j + 1)(step.highlight)) fail("references", `highlight "${step.highlight}" in ${at} step ${j + 1} is hidden by then`);
+      // A step's highlight (T27a) names parts shown once that step has landed. Only parts can be lit together (T57).
+      for (const [j, { highlight }] of [beat, ...(beat.steps ?? [])].entries()) {
+        const when = j ? `${at} step ${j}` : at;
+        const lit = litIds(highlight);
+        if (lit.length > 1 && !drawn) fail("references", `${when} highlights ${lit.length} things; only a drawing's parts can be lit together`);
+        if (new Set(lit).size < lit.length) fail("references", `${when} names the same part twice in its highlight`);
+        for (const id of lit) {
+          if (!targets.includes(id)) fail("references", `highlight "${id}" in ${when} is not shown in that scene`);
+          else if (!shownAt(i, j)(id)) fail("references", `highlight "${id}" in ${when} is hidden by then`);
+        }
       }
     }
+  }
+
+  // A course's welcome (curriculum rule 18) teaches nothing yet, so it asks nothing: the rest are a lesson's rules.
+  const welcome = video.format === "welcome";
+  if (welcome && total > MAX_WELCOME_SECONDS) fail("length", `a welcome is ${minutes(total)}; keep it to ${minutes(MAX_WELCOME_SECONDS)}`);
+  if (welcome) for (const s of scenes) {
+    if (s.primitive === "prompt" || s.primitive === "quiz" || s.role === "key-terms") fail("welcome", `scene "${s.id}" is a ${s.role === "key-terms" ? "key-terms scene" : s.primitive}; a welcome has none, so leave it to the first lesson`);
   }
 
   // Pre-training helps novices but not experts (Mayer 2023 boundary condition).
   const hasKeyTerms = scenes.some((s) => s.role === "key-terms");
   if (lesson.learner.prior === "expert" && hasKeyTerms) fail("key-terms", "expert lessons skip the key-terms scene");
-  if (lesson.learner.prior !== "expert" && !hasKeyTerms) fail("key-terms", `a "${lesson.learner.prior}" learner needs a key-terms scene before the mechanism`);
+  if (!welcome && lesson.learner.prior !== "expert" && !hasKeyTerms) fail("key-terms", `a "${lesson.learner.prior}" learner needs a key-terms scene before the mechanism`);
 
   for (const s of scenes) {
     if (s.primitive === "prompt" && s.beats.length < 2) fail("prompts", `scene "${s.id}" needs a question beat and an answer beat, so its answer is shown after the pause`);
   }
   const prompts = scenes.filter((s) => s.primitive === "prompt").length;
-  if (prompts < PROMPTS.min || prompts > PROMPTS.max) fail("prompts", `${prompts} pause-and-predict prompts; use ${PROMPTS.min}–${PROMPTS.max}`);
+  if (!welcome && (prompts < PROMPTS.min || prompts > PROMPTS.max)) fail("prompts", `${prompts} pause-and-predict prompts; use ${PROMPTS.min}–${PROMPTS.max}`);
 
   const quizItems = scenes.reduce((n, s) => n + (s.primitive === "quiz" ? s.items.length : 0), 0);
-  if (quizItems < QUIZ_ITEMS.min || quizItems > QUIZ_ITEMS.max) fail("quiz", `${quizItems} recall questions; use ${QUIZ_ITEMS.min}–${QUIZ_ITEMS.max}`);
+  if (!welcome && (quizItems < QUIZ_ITEMS.min || quizItems > QUIZ_ITEMS.max)) fail("quiz", `${quizItems} recall questions; use ${QUIZ_ITEMS.min}–${QUIZ_ITEMS.max}`);
 
   const notes: string[] = [];
   if (!errors.length) {
     for (const scene of scenes) {
       if (scene.primitive !== "illustration" && !("drawing" in scene && scene.drawing)) continue;
       const d = drawingOf(scenes, scene);
+      const beats = expandSteps(scene.beats);
+      const shown = shownAfter(beats, d.hidden);
+      const most = Math.max(...beats.map((_, i) => d.parts.filter((p) => p.label && shown(p.id, i)).length));
+      if (most > MAX_LABELS) notes.push(`[label] scene "${scene.id}" has ${most} labels on screen at once; aim for ${MAX_LABELS} at most: hide what's finished, or split the scene`);
       const reported = new Set<string>();
-      for (const { beat, id } of labelPlan(d.parts, crowdBeats(d.parts, expandSteps(scene.beats), d.hidden, d.base), d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
+      for (const { beat, id } of labelPlan(d.parts, beats, d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
         if (reported.has(id)) continue;
         reported.add(id);
         notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" has no clear place beside its part; make room (move or shrink a neighbour, or shorten the label)`);

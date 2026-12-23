@@ -44,7 +44,7 @@ export const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" ari
 // `done` is an item's progress key (specs/pages.md, "progress"); `item` on a frame is the page's own, and `mark`
 // ends the page with a "Mark as complete" button (readings and practices).
 export type SideLink = { label: string; href: string; icon?: string; current?: boolean; done?: string };
-export type Side = { label: string; top: SideLink; groups: { title: string; links: SideLink[] }[] };
+export type Side = { label: string; top: SideLink; glossary?: SideLink; groups: { title: string; links: SideLink[] }[] };
 export type Frame = { trail?: Crumb[]; side?: Side; item?: string; mark?: boolean };
 // What the progress script shows on a done item; hidden until then, and without the script.
 export const TICK = `<span class="tick" hidden>${icon("check-circle")}<span class="vh">Completed</span></span>`;
@@ -57,7 +57,7 @@ const sideLink = (l: SideLink) => `<a href="${escapeHtml(l.href)}"${l.current ? 
 const keysOf = (side: Side) => side.groups.flatMap((g) => g.links.flatMap((l) => (l.done ? [l.done] : [])));
 export const sidebar = (side: Side) => `<nav class="side" aria-label="${escapeHtml(side.label)}">
 <p class="side-top">${sideLink(side.top)}</p>
-${keysOf(side).length ? `${countBar(keysOf(side), `${side.label} progress`)}\n` : ""}${side.groups.map((g) => `<details open><summary>${icon("caret-down")}<span>${escapeHtml(g.title)}</span></summary>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol></details>`).join("\n")}
+${keysOf(side).length ? `${countBar(keysOf(side), `${side.label} progress`)}\n` : ""}${side.glossary ? `<p class="side-glossary">${sideLink(side.glossary)}</p>\n` : ""}${side.groups.map((g) => `<details open><summary>${icon("caret-down")}<span>${escapeHtml(g.title)}</span></summary>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol></details>`).join("\n")}
 </nav>`;
 
 // The light/dark toggle: the learner's pick, kept in localStorage for every page, wins over the system setting.
@@ -137,16 +137,17 @@ const CHROME_CSS = `
 .theme svg{display:block;width:22px;height:22px}
 .frame{box-sizing:border-box;max-width:76rem;margin:0 auto;padding:0 1rem}
 .with-side{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;align-items:start}
-.side{box-sizing:border-box;position:sticky;top:0;max-height:100vh;max-height:100dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:1.5rem 0 2rem;border:0;background:none;color:var(--text);font:400 .92rem/1.45 ${FONT_STACK}}
-.side details{margin:0;padding:0;border:0}
-.side summary{display:flex;gap:.4rem;align-items:flex-start;margin:1.2rem 0 .4rem;padding:.2rem .6rem;border:0;border-radius:8px;list-style:none;font-size:.8rem;line-height:1.45;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--textDim);cursor:pointer}
+.side{box-sizing:border-box;position:sticky;top:0;max-height:100vh;max-height:100dvh;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;margin:0;padding:1.5rem 0 2rem;border:0;background:none;color:var(--text);font:400 .92rem/1.45 ${FONT_STACK}}
+:is(.site,.side) ::before,:is(.site,.side) ::after{content:none}
+.side details{margin:0;padding:0;border:0;border-radius:0;background:none}
+.side summary{box-sizing:border-box;display:flex;background:none;gap:.4rem;align-items:flex-start;margin:1.2rem 0 .4rem;padding:.2rem .6rem;border:0;border-radius:8px;list-style:none;font-size:.8rem;line-height:1.45;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--textDim);cursor:pointer}
 .side summary::-webkit-details-marker{display:none}
 .side summary:hover{background:var(--surface)}
 .side summary .ic{width:14px;height:14px;margin:.15rem 0 0;rotate:0deg}
 .side details:not([open])>summary .ic{rotate:-90deg}
 @media (prefers-reduced-motion:no-preference){.side summary .ic{transition:rotate .2s}}
-.side ol{list-style:none;margin:0;padding:0}
-.side li,.side-top{margin:0;padding:0}
+.side ol{list-style:none;margin:0;padding:0 0 0 calc(14px + .4rem)}
+.side li,.side-top,.side-glossary{margin:0;padding:0} .side-glossary{margin-top:.8rem}
 .side a{display:flex;gap:.5rem;align-items:flex-start;margin:0;padding:.45rem .6rem;border:0;border-radius:8px;background:none;color:var(--text);font-weight:400;text-decoration:none}
 .side-top a{font-weight:600}
 .side a:hover{background:var(--surface)}
@@ -162,7 +163,7 @@ const CHROME_CSS = `
 #mark[aria-pressed=true]{background:var(--accent);color:var(--surface)}#mark[aria-pressed=true] .ic{opacity:1}
 #mark:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 :is(.site,.side,.skip) :focus-visible,.skip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media (max-width:56rem){.with-side{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;max-height:none;order:2;border-top:1px solid var(--rule)}}
+@media (max-width:56rem){.with-side{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;max-height:none;scrollbar-gutter:auto;order:2;border-top:1px solid var(--rule)}}
 @media (max-width:48rem){.crumbs{order:1;flex-basis:100%}.crumbs a{max-inline-size:9rem}}
 @media (forced-colors:active){.crumbs a[aria-current],.side a[aria-current=page]{text-decoration:underline}}
 @media print{.crumbs,.theme,.side,.skip,.mark{display:none}.with-side{display:block}.bar{max-width:none;padding:0}}

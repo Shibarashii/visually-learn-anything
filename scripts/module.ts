@@ -210,6 +210,7 @@ export const finalKey = (course: Course) => `vla-done:${course.title}:final`;
 // The frame of every page inside a module (specs/pages.md): the trail, and the sidebar of this module only: its
 // title (the module page), each lesson's items, then the module quiz. `from` is the page's folder relative to the
 // module's ("." for the module page); `here` is the page's item, if it's one.
+const GLOSSARY = "glossary.html";
 export const moduleFrame = (course: Course, m: PlannedModule, from: string, here?: Placed): Frame => {
   const placed = moduleItems(m);
   const link = (p: Placed) => ({ label: p.item.title, href: posix.relative(from, `${p.dir}/${PAGE[p.item.kind]}`), icon: ICON[p.item.kind], current: p.dir === here?.dir, done: doneKey(course, m, p.item) });
@@ -220,6 +221,7 @@ export const moduleFrame = (course: Course, m: PlannedModule, from: string, here
     side: {
       label: "Module",
       top: { label: `Module ${course.modules.indexOf(m) + 1}: ${m.title}`, href: posix.relative(from, "index.html"), current: !here },
+      glossary: m.glossary && { label: "Glossary", href: posix.relative(from, GLOSSARY), icon: "book-bookmark" },
       groups: [...m.lessons.map((l, k) => ({ title: `Lesson ${k + 1}: ${l.title}`, links: placed.filter((p) => p.lesson === l).map(link) })), { title: "Module quiz", links: [link(placed.at(-1)!)] }],
     },
   };
@@ -239,9 +241,9 @@ export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) =
     body: `<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
 <p class="stats">${timeByKind(placed, lengths).map(esc).join('<span aria-hidden="true">·</span>')}</p>
-<h2>What you'll learn</h2>
+${m.intro ? `<p>${esc(m.intro.why)}</p>\n${m.intro.needs ? `<p><strong>You'll need:</strong> ${esc(m.intro.needs)}</p>\n` : ""}` : ""}${m.glossary ? `<p>Met a word you don't know? Look it up in the <a href="${GLOSSARY}">glossary</a>.</p>\n` : ""}<h2>What you'll learn</h2>
 ${goals(m.objectives.map((o) => o.text))}
-<p class="meta">${m.placement === "review" ? "Your pre-quiz showed you know this already, so there's no overview: each lesson, then the quiz." : "Take them in this order: the overview first, then each lesson with its check, then the module quiz."}</p>
+<p class="meta">${m.placement === "review" ? "Your pre-quiz showed you know this already, so there's no overview: each lesson, then the quiz." : `Take them in this order: ${teaches(placed[0].item) && placed[0].item.role === "epitome" ? "the overview first" : "the basics first, then the overview"}, then each lesson with its check, then the module quiz.`}</p>
 ${m.lessons.map((l, k) => `<section class="card"><h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
 ${rows(placed.filter((p) => p.lesson === l))}</section>`).join("\n")}
 <section class="card"><h2>Module quiz</h2>
@@ -249,31 +251,75 @@ ${rows([quiz])}</section>`,
   });
 };
 
+// The module's glossary (rule 19): its words in the order the lessons teach them, each linking to where it's taught.
+export const glossaryHtml = (course: Course, m: PlannedModule) => {
+  const placed = moduleItems(m);
+  const frame = moduleFrame(course, m, ".");
+  const side = frame.side!;
+  const terms = m.glossary!;
+  const where = (id: string) => placed.find((p) => p.item.id === id)!;
+  const cited = course.sources.filter((s) => terms.some((t) => t.sources.includes(s.id)));
+  return page({
+    title: `Glossary · ${m.title}`,
+    css: `${LAYOUT_CSS}
+.terms{margin:0 0 2rem} .terms dt{font-weight:600;margin:1.2rem 0 .2rem} .terms dd{margin:0} .terms dd+dd{font-size:.9rem;margin-top:.2rem}`,
+    frame: { ...frame, trail: [...frame.trail!, { href: GLOSSARY, label: "Glossary" }], side: { ...side, top: { ...side.top, current: false }, glossary: { ...side.glossary!, current: true } } },
+    body: `<h1>Glossary</h1>
+<p>The words this module teaches, in plain words. You don't need to learn them first: come back when you meet one you've forgotten.</p>
+${m.lessons.map((l, k) => {
+    const own = terms.filter((t) => where(t.item).lesson === l);
+    return own.length ? `<h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
+<dl class="terms">${own.map((t) => { const p = where(t.item); return `<dt>${esc(t.term)}</dt><dd>${esc(t.text)}</dd><dd><a href="${esc(`${p.dir}/${PAGE[p.item.kind]}`)}">${KIND[p.item.kind]}: ${esc(p.item.title)}</a></dd>`; }).join("\n")}</dl>` : "";
+  }).filter(Boolean).join("\n")}
+<h2>Sources</h2>
+<ul>${cited.map((s) => `<li><a href="${esc(s.url)}" rel="noreferrer">${esc(s.title)}</a></li>`).join("")}</ul>`,
+  });
+};
+
 // The course page: a header with the outcomes, then a card per module, then the final check.
 export type ModuleInfo = { minutes: number; counts: string[] } | undefined;
-export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: boolean) => {
+export const courseHtml = (course: Course, built: ModuleInfo[], finalBuilt: boolean, welcome?: Storyboard) => {
   const known = built.filter(Boolean) as { minutes: number }[];
   const hours = built.every(Boolean) ? known.reduce((n, b) => n + b.minutes, 0) / 60 : course.modules.reduce((n, m, i) => n + (built[i] ? built[i]!.minutes / 60 : m.hours ?? 0), 0);
   const videos = course.modules.reduce((n, m) => n + (isPlanned(m) ? moduleItems(m).filter((p) => p.item.kind === "video").length : 0), 0);
   // Progress (specs/pages.md): the course bar counts every built module's items and the final quiz once built.
   const keys = course.modules.map((m, i) => (built[i] && isPlanned(m) ? moduleItems(m).map((p) => doneKey(course, m, p.item)) : []));
   const all = [...keys.flat(), ...(finalBuilt ? [finalKey(course)] : [])];
+  const card = (m: Module) => {
+    const i = course.modules.indexOf(m);
+    return `<section class="card mod">
+<p class="kicker">Module ${i + 1}${m.placement === "review" ? " · Review" : ""}</p>
+<h3>${built[i] ? `<a href="${esc(`${moduleFolder(course, m)}/index.html`)}">${esc(m.title)}</a>` : esc(m.title)}</h3>
+${m.intro ? `<p>${esc(m.intro.summary)}</p>\n` : ""}<p class="meta">${built[i] ? [minutesText(built[i]!.minutes), ...built[i]!.counts].map(esc).join(" · ") : `Not built yet${m.hours ? ` · about ${m.hours} h` : ""}`}</p>
+${keys[i].length ? `${countBar(keys[i], `Module ${i + 1} progress`)}\n` : ""}</section>`;
+  };
+  // The written introduction (rule 18) and, instead of one flat list, the modules under the course map's parts.
+  const { intro } = course;
+  const used = new Set(welcome?.video.scenes.flatMap((s) => s.beats.flatMap((b) => b.sources ?? [])));
+  const cited = [...new Map([...(intro?.sources.map((id) => course.sources.find((s) => s.id === id)!) ?? []), ...(welcome?.lesson.sources.filter((s) => used.has(s.id)) ?? [])].map((s) => [s.url, s])).values()];
+  const start = intro ? `<h2>Start here</h2>
+${welcome ? `${player(welcome, `${WELCOME}/video.mp4`)}\n${transcript(welcome)}\n` : ""}<p>${esc(intro.why)}</p>
+<p class="meta">Sources: ${cited.map((s) => `<a href="${esc(s.url)}">${esc(s.title)}</a>`).join(", ")}</p>
+<h3>Before you start, you need</h3>
+<ul>${intro.needs.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+<h3>How the course works</h3>
+<p>Take the modules in order. Each lesson is a few short videos, sometimes with a reading to study at your own pace, and ends with a quick check. Each module ends with a quiz that points you back to anything worth another look.</p>
+` : "";
+  const list = intro
+    ? intro.parts.map((p) => `<h2>${esc(p.title)}</h2>\n<p>${esc(p.text)}</p>\n${p.modules.map((id) => card(course.modules.find((m) => m.id === id)!)).join("\n")}`).join("\n")
+    : `<h2>There are ${course.modules.length} modules in this course</h2>\n${course.modules.map(card).join("\n")}`;
   return page({
     title: course.title,
     frame: { trail: [{ href: "index.html", label: course.title }] },
+    media: !!welcome,
     css: `${LAYOUT_CSS}main{max-width:52rem}
-.mod{padding:1rem 1.2rem} .mod .tick .ic{width:20px;height:20px;margin-left:.4rem;vertical-align:-.2em;color:var(--right)} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
+${welcome ? `${VIDEO_CSS}\n${TRANSCRIPT_CSS}\n` : ""}.mod{padding:1rem 1.2rem} .mod .tick .ic{width:20px;height:20px;margin-left:.4rem;vertical-align:-.2em;color:var(--right)} .mod h3{margin:.1rem 0 .3rem;padding:0;border:0;font-size:1.2rem} .mod p{margin:0 0 .3rem;padding:0}`,
     body: `<p class="kicker">Course</p>
 <h1>${esc(course.title)}</h1>
 <p class="stats"><span>${course.modules.length} modules</span>${hours ? `<span>About ${Math.round(hours * 2) / 2} hours</span>` : ""}${videos ? `<span>${videos} videos</span>` : ""}</p>
-${all.length ? `${countBar(all, "Course progress")}\n` : ""}<h2>What you'll learn</h2>
+${all.length ? `${countBar(all, "Course progress")}\n` : ""}${start}<h2>What you'll learn</h2>
 ${goals(course.outcomes.map((o) => o.text))}
-<h2>There are ${course.modules.length} modules in this course</h2>
-${course.modules.map((m, i) => `<section class="card mod">
-<p class="kicker">Module ${i + 1}${m.placement === "review" ? " · Review" : ""}</p>
-<h3>${built[i] ? `<a href="${esc(`${moduleFolder(course, m)}/index.html`)}">${esc(m.title)}</a>` : esc(m.title)}</h3>
-<p class="meta">${built[i] ? [minutesText(built[i]!.minutes), ...built[i]!.counts].map(esc).join(" · ") : `Not built yet${m.hours ? ` · about ${m.hours} h` : ""}`}</p>
-${keys[i].length ? `${countBar(keys[i], `Module ${i + 1} progress`)}\n` : ""}</section>`).join("\n")}
+${list}
 <section class="card mod">
 <p class="kicker">Final</p>
 <h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}"${doneAttr(finalKey(course))}>Final check${TICK}</a>` : "Final check"}</h3>
@@ -292,6 +338,14 @@ const vtt = (sb: Storyboard) => {
 const WATCHED_SCRIPT = `const v=document.querySelector("video");
 const f=()=>{if(v.ended||v.currentTime>=.9*v.duration){document.vlaDone?.();v.removeEventListener("timeupdate",f);v.removeEventListener("ended",f)}};
 v.addEventListener("timeupdate",f);v.addEventListener("ended",f);`;
+const VIDEO_CSS = "video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block;margin:0 0 1rem}";
+const TRANSCRIPT_CSS = "details{border:1px solid var(--rule);border-radius:12px;padding:.8rem 1.2rem;margin:0 0 1.2rem;background:var(--surface)}\nsummary{cursor:pointer;font-weight:600}";
+const player = (sb: Storyboard, src: string) => `<video controls preload="metadata" src="${esc(src)}" aria-label="${esc(sb.lesson.topic)}"><track kind="captions" srclang="en" label="English" default src="data:text/vtt;base64,${Buffer.from(vtt(sb)).toString("base64")}"></video>`;
+const transcript = (sb: Storyboard) => `<details><summary>Transcript</summary>
+${sb.video.scenes.map((s) => `<p>${esc(s.beats.map((b) => b.narration).join(" "))}</p>`).join("\n")}
+</details>`;
+// The course's welcome video (curriculum rule 18), played on the course page itself.
+const WELCOME = "00-welcome";
 export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], at: number, sb: Storyboard) => {
   const placed = moduleItems(m);
   const here = placed[at];
@@ -299,26 +353,22 @@ export const videoHtml = (course: Course, m: PlannedModule, lengths: Length[], a
   const href = (p: Placed) => `${up}/${p.dir}/${PAGE[p.item.kind]}`;
   const k = m.lessons.indexOf(here.lesson!);
   const nav = (p: Placed | undefined, word: string) => (p ? `<a class="step" href="${esc(href(p))}">${word}: ${esc(p.item.title)}</a>` : "<span></span>");
-  const captions = Buffer.from(vtt(sb)).toString("base64");
   return page({
     title: `${here.item.title} · ${m.title}`,
     media: true,
     frame: moduleFrame(course, m, here.dir, here),
     script: WATCHED_SCRIPT,
     css: `${LAYOUT_CSS}
-video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block;margin:0 0 1rem}
+${VIDEO_CSS}
 .steps{display:flex;justify-content:space-between;gap:1rem;margin:0 0 2rem;font-size:.95rem}
 .steps .step{max-width:48%}
-details{border:1px solid var(--rule);border-radius:12px;padding:.8rem 1.2rem;margin:0 0 1.2rem;background:var(--surface)}
-summary{cursor:pointer;font-weight:600}
+${TRANSCRIPT_CSS}
 .sources li{margin:.3rem 0}`,
     body: `<h1>${esc(here.item.title)}</h1>
 <p class="stats"><span>Lesson ${k + 1}</span><span>Video · ${esc(lengths[at].text)}</span>${teaches(here.item) && here.item.role === "epitome" ? "<span>The overview</span>" : ""}</p>
-<video controls preload="metadata" src="video.mp4"><track kind="captions" srclang="en" label="English" default src="data:text/vtt;base64,${captions}"></video>
+${player(sb, "video.mp4")}
 <p class="steps">${nav(placed[at - 1], "Previous")}${nav(placed[at + 1], "Next")}</p>
-<details><summary>Transcript</summary>
-${sb.video.scenes.map((s) => `<p>${esc(s.beats.map((b) => b.narration).join(" "))}</p>`).join("\n")}
-</details>
+${transcript(sb)}
 <h2>Sources</h2>
 <ul class="sources">${sb.lesson.sources.map((x) => `<li><a href="${esc(x.url)}" rel="noreferrer">${esc(x.title)}</a></li>`).join("")}</ul>`,
   });
@@ -337,8 +387,25 @@ const moduleInfo = (root: string, course: Course, m: Module): ModuleInfo => {
 const writeCoursePage = (root: string, course: Course) => {
   if (course.modules.length < 2) return;
   const built = course.modules.map((m) => moduleInfo(root, course, m));
-  writeFileSync(join(root, "index.html"), courseHtml(course, built, existsSync(join(root, finalFolder(course), "quiz.html"))));
+  const welcome = existsSync(join(root, WELCOME, "video.mp4")) ? Storyboard.parse(JSON.parse(readFileSync(join(root, WELCOME, "storyboard.json"), "utf8"))) : undefined;
+  writeFileSync(join(root, "index.html"), courseHtml(course, built, existsSync(join(root, finalFolder(course), "quiz.html")), welcome));
   console.log(`Wrote ${join(root, "index.html")}`);
+};
+
+// Glossary words a reading or quiz uses before the item that teaches them (rule 20). Notes, not errors: a word may be
+// explained where it's used, or mean something else there ("Node"), which only a reader can tell. A reading's own
+// `terms` count as explained.
+export const earlyTerms = (m: PlannedModule, id: string, file: { terms?: { term: string }[]; sections?: unknown; summary?: unknown; questions?: unknown }): string[] => {
+  const order = moduleItems(m).map((p) => p.item.id);
+  const plain = (s: string) => s.replace(/\s*\(.*\)/, "").toLowerCase();
+  const own = new Set((file.terms ?? []).map((t) => plain(t.term)));
+  const known = new Set((m.glossary ?? []).filter((t) => order.indexOf(t.item) <= order.indexOf(id)).map((t) => plain(t.term)));
+  const strings = (x: unknown, key = ""): string[] => (typeof x === "string" ? (["sources", "objectives", "objective", "id", "type", "storyboard", "scene", "code"].includes(key) ? [] : [x])
+    : Array.isArray(x) ? x.flatMap((y) => strings(y, key)) : x && typeof x === "object" ? Object.entries(x).flatMap(([k, y]) => strings(y, k)) : []);
+  const text = strings([file.sections, file.summary, file.questions]).join("\n").toLowerCase();
+  return (m.glossary ?? []).filter((t) => order.indexOf(t.item) > order.indexOf(id) && !own.has(plain(t.term)) && !known.has(plain(t.term))
+    && new RegExp(`(?<![\\w-])${plain(t.term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?(?![\\w-])`).test(text))
+    .map((t) => `[early-term] uses "${t.term}", taught later in "${t.item}"; explain it here, move it or cut it (rule 20)`);
 };
 
 // One module's code checks in one pass (the teaching review then judges what code can't): each item's own validator,
@@ -360,6 +427,7 @@ export const checkModule = (root: string, course: Course, m: PlannedModule, { pa
       : { errors: item.kind === "reading" ? checkReading(data, dirname(file)) : item.kind === "practice" ? checkPractice(data) : checkQuiz(data), notes: [] };
     errors.push(...found.errors.map((e) => `${at}: ${e}`));
     notes.push(...found.notes.map((n) => `${at}: ${n}`));
+    if (item.kind === "reading" || item.kind === "quiz") notes.push(...earlyTerms(m, item.id, data as object).map((n) => `${at}: ${n}`));
     if (item.kind === "quiz" && !found.errors.length) {
       const quiz = Quiz.parse(data);
       errors.push(...(lesson ? checkCheck(m, quiz) : checkLookBack(course, m, quiz)).map((e) => `${at}: ${e}`));
@@ -404,6 +472,7 @@ export const indexModule = (root: string, course: Course, m: PlannedModule): str
   };
   const pages: [string, string][] = placed.map((p, i) => [join(dir, p.dir, PAGE[p.item.kind]), pageFor(p, i)]);
   pages.push([join(dir, "index.html"), indexHtml(course, m, lengths)]);
+  if (m.glossary) pages.push([join(dir, GLOSSARY), glossaryHtml(course, m)]);
   for (const [file, html] of pages) writeFileSync(file, html);
   console.log(`Wrote ${pages.length} pages in ${dir}`);
   return [];

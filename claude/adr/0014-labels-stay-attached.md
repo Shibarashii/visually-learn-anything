@@ -1,6 +1,6 @@
 # ADR 0014: A label is nearest its own part, and shrinks with it
 
-- **Status:** Accepted (2026-12-03; the user chose A, B and C below)
+- **Status:** Accepted (2026-12-03; the user chose A, B and C below). Since T51 (2026-12-23) parts shrink only when a storyboard's `scale` says so, not on crowded beats (ADR 0011, amendment)
 - **Date:** 2026-12-03
 
 ## Context

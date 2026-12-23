@@ -1,7 +1,7 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
-import { SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem } from "./layout.ts";
-import { FPS, beatAt, beatFrames, beatSeconds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
+import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem, type LabelSide } from "./layout.ts";
+import { FPS, beatAt, beatFrames, beatSeconds, litIds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -15,25 +15,25 @@ export const enter = (frame: number, delay = 0) => {
   return { opacity: t, transform: `translateY(${(1 - t) * 24}px)` };
 };
 
-// Signaling: each beat lights up the one thing its `highlight` names. Returns, per id,
+// Signaling: each beat lights up what its `highlight` names (one thing, or parts acting as one). Returns, per id,
 // focus (1 = lit) and readable (0 = faded because something else is lit), crossfading from the previous beat's state.
 // `dims(i)` says whether beat i's highlight fades the rest (T40): only on a busy screen, never for a caption.
 export const useHighlight = (beats: Beat[], dims: (index: number) => boolean = () => true) => {
   const frame = useCurrentFrame();
   const { index, startFrame } = beatAt(beats, frame);
-  const current = beats[index].highlight;
-  const previous = index > 0 ? beats[index - 1].highlight : current;
+  const now = litIds(beats[index].highlight);
+  const before = index > 0 ? litIds(beats[index - 1].highlight) : now;
   // +1 so the boundary frame itself already moves toward the new highlight.
   const since = frame - startFrame + 1;
   const t = settle(since);
-  const blend = (before: number, after: number) => before + (after - before) * t;
+  const blend = (from: number, to: number) => from + (to - from) * t;
   return {
-    previous,
-    current,
+    previous: before[0], // for a diagram's token, where a highlight is always one id
+    current: now[0],
     since, // frames into this beat, counting the boundary frame as 1
-    focus: (id: string) => blend(previous === id ? 1 : 0, current === id ? 1 : 0),
+    focus: (id: string) => blend(before.includes(id) ? 1 : 0, now.includes(id) ? 1 : 0),
     readable: (id: string) =>
-      blend(previous === undefined || previous === id || (index > 0 && !dims(index - 1)) ? 1 : 0, current === undefined || current === id || !dims(index) ? 1 : 0),
+      blend(!before.length || before.includes(id) || (index > 0 && !dims(index - 1)) ? 1 : 0, !now.length || now.includes(id) || !dims(index) ? 1 : 0),
   };
 };
 
@@ -214,6 +214,11 @@ export const recapReveal = (points: number, beats: Beat[]) => {
 // ponytail: rotation is ignored when measuring a part (boxes are moved and scaled, not turned).
 const HALO_REACH = 36; // Illustration.tsx's HALO
 const PICTURE = new Set(["icon", "art", "thing"]);
+// Which side of its part's box a label's centre is on (T56).
+const sideOf = (b: Box, [x, y]: [number, number]): LabelSide | "inside" | "left" => {
+  const [across, down] = [x >= b.x && x <= b.x + b.width, y >= b.y && y <= b.y + b.height];
+  return across && down ? "inside" : !down ? (y > b.y ? "below" : "above") : x > b.x ? "right" : "left"; // a corner counts as below or above
+};
 export const labelPlan = (
   parts: Part[], beats: Beat[], base: Record<string, Pose> = {}, hidden: string[] = [], arrows: [string, string][] = [], timeline = false,
 ) => {
@@ -221,9 +226,6 @@ export const labelPlan = (
   const shown = shownAfter(beats, hidden);
   const area: Box = { x: 0, y: 0, width: SAFE_AREA.width, height: SAFE_AREA.height - (timeline ? TIMELINE.band : 0) };
   const centres = Object.fromEntries(parts.map((p) => [p.id, partCentre(p)]));
-  const at: Record<string, [number, number]>[] = [];
-  const unplaced: { beat: number; id: string }[] = [];
-  const boxes: Box[] = []; // every label as placed at each beat's end, in canvas coordinates (for WithDrawing's fit)
   // Every beat's parts as label items, before any is placed (T37 needs every beat's halos up front).
   const beatsAt = beats.map((beat, i) => {
     const poses = posesAt(beats, i);
@@ -241,7 +243,7 @@ export const labelPlan = (
       const box = tile ? moveBox(p.id, tile) : ends.length
         ? { x: Math.min(...ends.map((e) => e.x)), y: Math.min(...ends.map((e) => e.y)), width: Math.max(...ends.map((e) => e.x)) - Math.min(...ends.map((e) => e.x)), height: Math.max(...ends.map((e) => e.y)) - Math.min(...ends.map((e) => e.y)) }
         : undefined;
-      const halo = beat.highlight === p.id && box && tile ? { x: box.x - HALO_REACH, y: box.y - HALO_REACH, width: box.width + 2 * HALO_REACH, height: box.height + 2 * HALO_REACH } : undefined;
+      const halo = litIds(beat.highlight).includes(p.id) && box && tile ? { x: box.x - HALO_REACH, y: box.y - HALO_REACH, width: box.width + 2 * HALO_REACH, height: box.height + 2 * HALO_REACH } : undefined;
       return {
         id: p.id, text: p.label, box, segments, halo, scale: labelScale(poseOf(p.id).scale),
         boxes: p.shapes.filter((s) => !PICTURE.has(s.shape)).flatMap((s) => { const b = tileBox([s], thing); return b ? [moveBox(p.id, b)] : []; }), // open shapes have no box
@@ -259,38 +261,52 @@ export const labelPlan = (
     return { items, poseOf, pt, xy, still: (id: string) => JSON.stringify([poseOf(id), shown(id, i)]) };
   });
   // T37: while a label's own part holds still, the label keeps clear of every halo shown in that stretch, so a highlight
-  // walking along a row (or a neighbour shrinking, ADR 0011) doesn't bump it off its slot and back each beat.
-  const haloes = (id: string, i: number) => {
+  // walking along a row doesn't bump it off its slot and back each beat. T56: and of the parts and lines that come and go
+  // in that stretch, so a label doesn't start on one side and end on another.
+  const nearby = (id: string, i: number) => {
     const key = beatsAt[i].still(id);
     let [s, e] = [i, i];
     while (s > 0 && beatsAt[s - 1].still(id) === key) s--;
     while (e < beats.length - 1 && beatsAt[e + 1].still(id) === key) e++;
-    return beatsAt.slice(s, e + 1).flatMap((b, k) => (s + k === i ? [] : b.items.flatMap((o) => (o.halo && o.id !== id ? [o.halo] : []))));
+    const others = beatsAt.slice(s, e + 1).flatMap((b, k) => (s + k === i ? [] : b.items.filter((o) => o.id !== id)));
+    return { avoid: others.flatMap((o) => [...(o.halo ? [o.halo] : []), ...o.boxes, ...(o.pictures ?? [])]), avoidLines: others.flatMap((o) => o.segments) };
   };
-  beatsAt.forEach(({ items, poseOf, pt, xy }, i) => {
-    for (const it of items) {
-      const prev = at[i - 1]?.[it.id];
-      if (prev) it.previous = xy(pt(it.id, prev));
-      if (it.text) it.avoid = haloes(it.id, i);
-    }
-    const placedNow = placeLabels(items, area);
-    for (const it of items) {
-      const c = placedNow.at[it.id];
-      if (c && it.text) { const { width, height } = labelSize(it.text, it.scale); boxes.push({ x: c[0] - width / 2, y: c[1] - height / 2, width, height }); }
-    }
-    // Back into drawn coordinates (undo the pose), so the label follows the part's move and scale.
-    const drawn: Record<string, [number, number]> = { ...at[i - 1] };
-    for (const [id, [x, y]] of Object.entries(placedNow.at)) {
-      const pose = poseOf(id);
-      const s = pose.scale ?? 1;
-      const c = centres[id];
-      drawn[id] = c ? [c[0] + (x - pose.x - c[0]) / s, c[1] + (y - pose.y - c[1]) / s] : [x - pose.x, y - pose.y];
-    }
-    // A hidden part keeps its hint until it's shown and placed.
-    for (const p of parts) if (!drawn[p.id] && p.labelAt) drawn[p.id] = p.labelAt;
-    at.push(drawn);
-    unplaced.push(...placedNow.unplaced.map((id) => ({ beat: i, id })));
-  });
+  const around = beatsAt.map(({ items }, i) => Object.fromEntries(items.filter((it) => it.text).map((it) => [it.id, nearby(it.id, i)])));
+  // T56: one side for the whole scene. Lay it out once per side and keep the one that leaves the fewest labels
+  // unplaced or on another side (below wins a tie).
+  const layOut = (side: LabelSide) => {
+    const at: Record<string, [number, number]>[] = [];
+    const unplaced: { beat: number; id: string }[] = [];
+    const boxes: Box[] = []; // every label as placed at each beat's end, in canvas coordinates (for WithDrawing's fit)
+    let strays = 0;
+    beatsAt.forEach(({ items, poseOf, pt, xy }, i) => {
+      for (const it of items) {
+        const prev = at[i - 1]?.[it.id];
+        it.previous = prev && xy(pt(it.id, prev));
+        if (it.text) Object.assign(it, around[i][it.id]);
+      }
+      const placedNow = placeLabels(items, area, side);
+      for (const it of items) {
+        const c = placedNow.at[it.id];
+        if (c && it.text) { const { width, height } = labelSize(it.text, it.scale); boxes.push({ x: c[0] - width / 2, y: c[1] - height / 2, width, height }); }
+        if (c && it.box && sideOf(it.box, c) !== "inside" && sideOf(it.box, c) !== side) strays++;
+      }
+      // Back into drawn coordinates (undo the pose), so the label follows the part's move and scale.
+      const drawn: Record<string, [number, number]> = { ...at[i - 1] };
+      for (const [id, [x, y]] of Object.entries(placedNow.at)) {
+        const pose = poseOf(id);
+        const s = pose.scale ?? 1;
+        const c = centres[id];
+        drawn[id] = c ? [c[0] + (x - pose.x - c[0]) / s, c[1] + (y - pose.y - c[1]) / s] : [x - pose.x, y - pose.y];
+      }
+      // A hidden part keeps its hint until it's shown and placed.
+      for (const p of parts) if (!drawn[p.id] && p.labelAt) drawn[p.id] = p.labelAt;
+      at.push(drawn);
+      unplaced.push(...placedNow.unplaced.map((id) => ({ beat: i, id })));
+    });
+    return { at, unplaced, boxes, cost: 10 * unplaced.length + strays };
+  };
+  const { at, unplaced, boxes } = LABEL_SIDES.map(layOut).reduce((best, next) => (next.cost < best.cost ? next : best));
   return { at, unplaced, boxes };
 };
 
@@ -304,71 +320,16 @@ export const namedIn = (part: Pick<Part, "id" | "label">, narration: string) => 
   return [...tokens(part.label ?? ""), ...tokens(part.id)].some((w) => w.length >= 3 && !STOP.has(w) && said.has(w));
 };
 
-// Shrink what's left behind (ADR 0011): on a beat with more than CROWD solid labelled parts on screen, each one out of
-// focus (not highlighted, shown or moved now, not named in this beat's or the last one's narration) shrinks to SHRINK,
-// written as a `scale` in that beat's move so labels, arrows and springs follow. Lines, free labels, containers and the
-// parts a shown line ends on stay. ponytail: boxes as drawn, ignoring earlier moves; a part moved under a line end isn't seen.
-// T38: lined-up siblings (a row of tokens, a list of bars, a strip of segments) shrink together, only when every one of them
-// is out of focus, so one list never shows two sizes. Siblings: the same height sharing a top or left edge, or the same
-// width sharing a left or top edge, after the scene's arrangement (`base`). ponytail: a geometric guess, not the author's
-// intent; two same-size boxes that happen to share an edge are grouped too. Add an explicit group if that misfires.
-export const CROWD = 4;
 // T40: whether each beat's highlight fades the rest of an illustration: only when it lights a part with a shape (a caption,
 // a free label, lights just its pill) and more than CROWD solid labelled parts are on screen; on a sparse screen the
 // halo alone finds the focus.
+export const CROWD = 4;
 export const dimBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = []): boolean[] => {
   const shown = shownAfter(beats, hidden);
   const thing = (name: string) => kit.get(name)?.box;
   const solid = parts.filter((p) => p.label && tileBox(p.shapes, thing));
   return beats.map((beat, i) => {
-    const lit = parts.find((p) => p.id === beat.highlight);
-    return !!lit?.shapes.length && solid.filter((p) => shown(p.id, i)).length > CROWD;
-  });
-};
-export const SHRINK = 0.7;
-const END_REACH = 24; // px: a line end this close to a part's box is on it
-export const crowdBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> = [], base: Record<string, Pose> = {}): Beat[] => {
-  const shown = shownAfter(beats, hidden);
-  const thing = (name: string) => kit.get(name)?.box;
-  const boxes = Object.fromEntries(parts.flatMap((p) => { const b = tileBox(p.shapes, thing); return b ? [[p.id, b]] : []; }));
-  const group: Record<string, string> = Object.fromEntries(parts.map((p) => [p.id, p.id]));
-  const root = (id: string): string => (group[id] === id ? id : (group[id] = root(group[id])));
-  const placedBox = (id: string) => ({ ...boxes[id], x: boxes[id].x + (base[id]?.x ?? 0), y: boxes[id].y + (base[id]?.y ?? 0) });
-  const near = (a: number, b: number) => Math.abs(a - b) <= 1;
-  const listed = parts.filter((p) => p.label && boxes[p.id]).map((p) => p.id);
-  for (const [i, a] of listed.entries()) for (const b of listed.slice(i + 1)) {
-    const [p, q] = [placedBox(a), placedBox(b)];
-    const sib = (near(p.height, q.height) && (near(p.y, q.y) || near(p.x, q.x))) || (near(p.width, q.width) && (near(p.x, q.x) || near(p.y, q.y)));
-    if (sib) group[root(a)] = root(b);
-  }
-  const inside = (a: Box, b: Box) => a !== b && b.x >= a.x && b.y >= a.y && b.x + b.width <= a.x + a.width && b.y + b.height <= a.y + a.height;
-  const author: Record<string, number> = {};
-  const now: Record<string, number> = {};
-  return beats.map((beat, i) => {
-    for (const [id, m] of Object.entries(beat.move ?? {})) if (m.scale !== undefined) author[id] = m.scale;
-    const on = parts.filter((p) => shown(p.id, i));
-    const solid = on.filter((p) => p.label && boxes[p.id]);
-    const crowded = solid.length > CROWD;
-    const focus = (p: Part) => beat.highlight === p.id || !!beat.show?.includes(p.id) || !!beat.move?.[p.id] ||
-      namedIn(p, beat.narration) || (i > 0 && namedIn(p, beats[i - 1].narration));
-    // A shown line's ends stay put, so the parts they end on keep their size, or the line would dangle.
-    const ends = on.filter((p) => p.shapes.length && !boxes[p.id]).flatMap((p) => p.shapes.flatMap((sh) => {
-      const segs = shapeSegments(sh);
-      return segs.length ? [segs[0][0], segs[segs.length - 1][1]] : [];
-    }));
-    const anchors = (b: Box) => ends.some((e) => e.x >= b.x - END_REACH && e.x <= b.x + b.width + END_REACH && e.y >= b.y - END_REACH && e.y <= b.y + b.height + END_REACH);
-    const move = { ...beat.move };
-    const wants = Object.fromEntries(solid.map((p) => {
-      const holds = on.some((o) => boxes[o.id] && inside(boxes[p.id], boxes[o.id]));
-      return [p.id, crowded && !holds && !anchors(boxes[p.id]) && !focus(p) ? SHRINK : 1];
-    }));
-    const kept = new Set(solid.filter((p) => wants[p.id] === 1).map((p) => root(p.id)));
-    for (const p of solid) {
-      const factor = kept.has(root(p.id)) ? 1 : wants[p.id];
-      if (factor === (now[p.id] ?? 1) && beat.move?.[p.id]?.scale === undefined) continue;
-      now[p.id] = factor;
-      move[p.id] = { ...move[p.id], scale: (author[p.id] ?? 1) * factor };
-    }
-    return Object.keys(move).length ? { ...beat, move } : beat;
+    const lit = parts.some((p) => p.shapes.length > 0 && litIds(beat.highlight).includes(p.id));
+    return lit && solid.filter((p) => shown(p.id, i)).length > CROWD;
   });
 };

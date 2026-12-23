@@ -48,7 +48,8 @@ SPEC's Mayer principles apply to text with pictures as much as to video: the mul
 7. **No seductive details** (Rey; coherence, SPEC). No anecdotes, history or trivia unless an objective needs them. *Judged in review.*
 8. **Cite facts** (curriculum rule 12). Paragraphs, steps, terms and check answers carry `sources`. Sources are numbered in the order they're first cited, and listed at the end with their links.
 9. **Second person, plain words** (personalization, SPEC). "You", short sentences, the same everyday anchor the module's overview used (curriculum rule 3).
-10. **Length** (**default**, no source sets one): 600–1,800 words, about 3–8 minutes at 238 wpm; sections at most 350 words. The validator fails a reading outside these limits.
+10. **Nothing the learner hasn't met** (curriculum rule 20). Each word is taught by an earlier item or explained where it's used, and nothing goes deeper than this point of the course needs. *Judged in review, with a note from `module.ts check`.*
+11. **Length** (**default**, no source sets one): 600–1,800 words, about 3–8 minutes at 238 wpm; sections at most 350 words. The validator fails a reading outside these limits.
 
 ## Format (by example)
 

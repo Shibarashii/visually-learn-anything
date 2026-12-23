@@ -820,3 +820,43 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: lessons are `<details open>`; moving between pages of a module keeps the sidebar's scroll and collapsed lessons, the current item's lesson opens and the current item is in view; tests in `test/pages.test.ts`; checked in the browser.
   - Size: S · Depends on: T47
   - Done 2026-12-22: sidebar lessons and the module quiz are `<details open>` with a caret before the title (no heading inside `summary`). `SIDE_SCRIPT` in `page.ts`, right after the sidebar and allowed by hash, restores the sidebar's scroll and collapsed lessons from `sessionStorage` (per tab, keyed by the module page), opens the current item's lesson, scrolls an out-of-view current item into view and saves on `pagehide`. In the browser: collapsed lesson 2, scrolled the sidebar to 900px, clicked an item; the next page kept lesson 2 closed, the scroll at 866px (the click tool scrolls its target first) and the item in view. 2 new tests (323 pass).
+
+- [x] **T50: The sidebar looks the same on every page** (user's report, 2026-12-23)
+  - Description: readings showed a second triangle beside each lesson's caret, video pages drew lessons as white cards, opening a lesson could narrow the sidebar, and items sat level with their lesson's title. Spec: [specs/pages.md](specs/pages.md) (`page-frame`, the T50 line).
+  - Acceptance: one caret and no card on every page kind; the sidebar's width doesn't change when lessons open or close; items are indented; tests in `test/pages.test.ts`; checked in the browser.
+  - Size: S · Depends on: T49
+
+- [x] **T51: Nothing resizes on its own** (user's report, 2026-12-23)
+  - Description: on crowded beats the renderer shrank parts out of focus to 70% (ADR 0011), which looked random. Remove it and keep the fade (T40). Decision: ADR 0011, amendment.
+  - Acceptance: `crowdBeats` is gone from the renderer and validator; module 1 of the containers course validates with no new label notes, or each new one is looked at; its videos are re-rendered.
+  - Size: S · Depends on: none
+
+- [x] **T52: Introduce the course and every module in writing** (user's request, 2026-12-23)
+  - Description: the containers course started straight into its subject. The course page gets a "Start here" and a course map, and each module page an introduction. Rule: [specs/curriculum.md](specs/curriculum.md) rule 18. Written, not video (the user's choice).
+  - Acceptance: optional `intro` on a course and its modules, validated; shown on the course and module pages and in `outline.md`; older courses build unchanged; the skill and the outline review ask for it; checked in the browser.
+  - Size: M · Depends on: T47
+
+- [x] **T53: A welcome video for a course** (user's request, 2026-12-23; schema change approved)
+  - Description: one short video on the course page that follows the course's example through the course map. `video.format: "welcome"` drops the key-terms, prompt and quiz rules and forbids those scenes. Rule 18, SPEC.
+  - Acceptance: validator tests; the course page plays it with captions and transcript when `00-welcome/video.mp4` exists and is unchanged when it doesn't; the containers course has one.
+  - Size: S · Depends on: T52
+
+- [x] **T54: A basics lesson and a glossary per module** (user's request, 2026-12-23)
+  - Description: the containers course never said what Docker was. A course's first module may open with one basics lesson before its overview (rule 1), and each module gets a glossary page at the top of its sidebar (rule 19).
+  - Acceptance: validator and page tests; module 1 of the containers course has "What Docker is, and the problem it solves" as Lesson 1 and a glossary; earlier progress is kept; checked in the browser.
+  - Size: M · Depends on: T52
+
+- [x] **T55: Readings use only what's been taught** (user's request, 2026-12-23)
+  - Description: module 1's readings used terms and details that later items teach. Rule 20, an `[early-term]` note in `module.ts check`, and the review's glossary check. The containers course's four readings rewritten in plain words, with the videos' own code.
+  - Acceptance: the note fires on the old readings; every note on the new ones is looked at; readings, module and links pass; checked in the browser.
+  - Size: S · Depends on: T54
+
+- [x] **T56: Labels on one side, and smaller** (user's request, 2026-12-23)
+  - Description: a scene's outside labels share one side and hold it (ADR 0018); 34 px labels; a note above 8 on screen. The containers course's overview rendered first, for the user to judge.
+  - Acceptance: label tests; before and after frames of the overview shown; once the user agrees, the other module 1 videos make room where sides still mix, and are rendered again.
+  - Size: M · Depends on: T51
+
+- [x] **T57: Light what acts as one together** (user's request, 2026-12-23; schema change approved)
+  - Description: `highlight` takes 2–3 of a drawing's parts as well as one id (ADR 0019), so a server and the command it runs light together. Module 1 of the containers course is paired up beat by beat and rendered again.
+  - Acceptance: old storyboards still validate; tests for the validator, dimming and halo lint; before and after frame of the user's example shown.
+  - Size: M · Depends on: T56

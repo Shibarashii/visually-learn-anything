@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, SHRINK, addPoses, dimBeats, continues, crowdBeats, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { SETTLE_FRAMES, addPoses, dimBeats, continues, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -673,7 +673,7 @@ test("placeLabels (ADR 0014): a label takes a slot nearer its own part than any 
   const area = { x: 0, y: 0, width: 1600, height: 880 };
   // A small envelope with a bigger box right under it: below would sit nearer the box, so the label goes elsewhere.
   const env = { x: 700, y: 400, width: 60, height: 40 };
-  const bytes = { x: 600, y: 522, width: 300, height: 80 };
+  const bytes = { x: 600, y: 516, width: 300, height: 80 };
   const r = placeLabels([{ id: "s", text: "Signature", box: env, boxes: [env], segments: [] }, { id: "b", box: bytes, boxes: [bytes], segments: [] }], area);
   assert.ok(r.at.s[1] <= 420, `not below, by the bytes box: ${r.at.s}`);
   assert.equal(labelScale(0.7), 0.7);
@@ -688,14 +688,33 @@ test("labelPlan: labels sit in drawn coordinates, follow moves, and keep last be
   const beats = [{ narration: "x" }, { narration: "y", move: { a: { x: 200 } } }] as any;
   const { at, unplaced } = labelPlan(parts, beats);
   assert.deepEqual(unplaced, []);
-  assert.deepEqual(at[0].a, [50, 560], "clear hint kept");
-  assert.deepEqual(at[1].a, [50, 560], "drawn coordinates: the label rides with the move");
+  const below = [50, 500 + 12 + labelSize("A").height / 2];
+  assert.deepEqual(at[0].a, below, "beside its part, on the scene's side");
+  assert.deepEqual(at[1].a, below, "drawn coordinates: the label rides with the move");
   // b's label moves into a's path: b gets nudged once a arrives, a keeps its slot.
   const crowd = [{ narration: "x" }, { narration: "y", move: { a: { x: 400 } } }] as any;
   const next = labelPlan(parts, crowd);
-  assert.deepEqual(next.at[1].a, [50, 560]);
-  assert.notDeepEqual(next.at[1].b, [450, 560], "b's label gives way to a's, which now sits on it");
+  assert.deepEqual(next.at[1].a, below);
+  assert.notDeepEqual(next.at[1].b, [450, below[1]], "b's label gives way to a's, which now sits on it");
   assert.deepEqual(next.unplaced, []);
+});
+
+test("labelPlan: a scene's labels share one side, and don't change sides as parts arrive (T56)", () => {
+  const box = (x: number, y = 400) => ({ shape: "rect", x, y, width: 150, height: 100 });
+  const part = (id: string, x: number, labelAt?: [number, number]) => ({ id, label: id, labelAt, shapes: [box(x)] });
+  const side = (at: [number, number]) => (at[1] > 500 ? "below" : at[1] < 400 ? "above" : "beside");
+  const parts = [part("one", 100), part("two", 500, [575, 360]), part("three", 900)] as any;
+  const still = labelPlan(parts, [{ narration: "x" }] as any).at[0];
+  assert.deepEqual(Object.values(still).map(side), ["below", "below", "below"], "a hint outside its part doesn't pull one label to another side");
+  // A box arrives under "one" on the second beat: every label is above from the start.
+  const crowded = [...parts, { id: "pod", shapes: [box(100, 520)] }] as any;
+  const { at } = labelPlan(crowded, [{ narration: "x", show: ["one"] }, { narration: "y", show: ["pod"] }] as any);
+  for (const beat of at) assert.deepEqual(["one", "two", "three"].map((id) => side(beat[id])), ["above", "above", "above"]);
+  // A free-standing label inside a box belongs to that box, so it isn't reported as having no place.
+  const caption = [{ id: "host", shapes: [{ shape: "rect", x: 0, y: 0, width: 800, height: 600 }] }, { id: "port", label: "port", labelAt: [400, 300], shapes: [] }] as any;
+  assert.deepEqual(labelPlan(caption, [{ narration: "x" }] as any).unplaced, []);
+  // A label hinted inside its part stays there.
+  assert.deepEqual(labelPlan([part("in", 100, [175, 450])] as any, [{ narration: "x" }] as any).at[0].in, [175, 450]);
 });
 
 test("labelPlan: an arrow blocks labels only where it's drawn, edge to edge (T35)", () => {
@@ -738,50 +757,6 @@ test("shapeSegments: a quadratic path is sampled along its curve, not through it
   assert.equal(segs.length, 8);
   const mid = segs[3][1]; // t = 0.5: (100, 50), half way to the control point
   assert.deepEqual([mid.x, mid.y], [100, 50]);
-});
-
-test("crowdBeats (ADR 0011): on a crowded beat, parts out of focus shrink and grow back; lines and containers don't", () => {
-  // Different sizes, so no two are lined-up siblings (T38).
-  const box = (id: string, x: number, size = 100) => ({ id, label: id, shapes: [{ shape: "rect", x, y: 100, width: size, height: size }] });
-  const parts = [box("pump", 0, 100), box("tank", 200, 110), box("hose", 400, 120), box("fan", 600, 130), box("gauge", 800, 140),
-    { id: "room", label: "room", shapes: [{ shape: "rect", x: 0, y: 0, width: 1000, height: 400 }] },
-    { id: "wire", label: "wire", shapes: [{ shape: "line", x1: 0, y1: 500, x2: 900, y2: 500 }] }] as any;
-  const beats = [{ narration: "Here is the pump.", highlight: "pump" }, { narration: "Now the tank and the hose.", move: { hose: { scale: 2 } } }, { narration: "Back to the fan." }, { narration: "And the gauge." }] as any;
-  const out = crowdBeats(parts, beats) as any;
-  assert.equal(out[0].move.fan.scale, SHRINK, "fan is out of focus on a crowded beat");
-  assert.equal(out[0].move.pump, undefined, "pump is highlighted");
-  assert.equal(out[0].move.room, undefined, "a container never shrinks");
-  assert.equal(out[0].move.wire, undefined, "lines never shrink");
-  assert.equal(out[1].move.pump, undefined, "pump was named last beat, so it holds");
-  assert.equal(out[1].move.hose.scale, 2, "hose is moved, so in focus, at the author's scale");
-  assert.equal(out[2].move.fan.scale, 1, "fan grows back when named");
-  assert.equal(out[3].move.hose.scale, 2 * SHRINK, "a shrink multiplies the author's scale");
-  // A part a shown line ends on keeps its size, so the line doesn't dangle.
-  const tied = crowdBeats([...parts, { id: "lead", shapes: [{ shape: "line", x1: 650, y1: 210, x2: 650, y2: 300 }] }] as any, beats) as any;
-  assert.equal(tied[0].move.fan, undefined, "fan anchors a line's end");
-  // Not crowded: nothing shrinks.
-  assert.deepEqual(crowdBeats(parts.slice(0, 3), beats.slice(0, 1)), beats.slice(0, 1));
-});
-
-test("crowdBeats (T38): lined-up siblings shrink together, only when all are out of focus", () => {
-  // Three bars of one height, left-aligned (a list of odds), plus three loose parts to crowd the screen.
-  const bar = (id: string, y: number, width: number) => ({ id, label: id, shapes: [{ shape: "rect", x: 100, y, width, height: 60 }] });
-  const loose = (id: string, x: number, size: number) => ({ id, label: id, shapes: [{ shape: "rect", x, y: 600, width: size, height: size }] });
-  const parts = [bar("yes", 100, 500), bar("sure", 200, 300), bar("sorry", 300, 120), loose("model", 900, 150), loose("cat", 1200, 90), loose("dog", 1400, 70)] as any;
-  const beats = [{ narration: "The model gives yes the best odds.", highlight: "yes" }, { narration: "Now the cat and dog." }, { narration: "Then the dog again." }] as any;
-  const out = crowdBeats(parts, beats) as any;
-  assert.equal(out[0].move?.sure, undefined, "yes is in focus, so its whole list keeps one size");
-  assert.equal(out[0].move?.sorry, undefined);
-  assert.equal(out[0].move.cat.scale, SHRINK, "a loose part still shrinks");
-  assert.equal(out[1].move?.yes, undefined, "yes was named last beat, so the list holds");
-  assert.equal(out[2].move.yes.scale, SHRINK, "the list shrinks once none of it is in focus");
-  assert.equal(out[2].move.sure.scale, SHRINK);
-  assert.equal(out[2].move.sorry.scale, SHRINK);
-  // Arranged parts are grouped where the arrangement puts them (`base`), not where they're drawn.
-  const tokens = ["a", "b", "c"].map((id) => ({ id, label: id, shapes: [{ shape: "rect", x: 0, y: 0, width: 80, height: 50 + id.charCodeAt(0) }] }));
-  const base = { a: { x: 100, y: 300, rotate: 0 }, b: { x: 300, y: 300, rotate: 0 }, c: { x: 500, y: 300, rotate: 0 } };
-  const apart = crowdBeats([...tokens, ...parts.slice(3)] as any, [{ narration: "Token a.", highlight: "a" }] as any, [], base as any) as any;
-  assert.equal(apart[0].move?.b, undefined, "same width, same top once arranged: one row");
 });
 
 test("runAt: a running line holds until changed, steps included, and null clears it (T26c)", () => {
@@ -863,6 +838,7 @@ test("dimBeats (T40): a highlight fades the rest only on a busy screen, and a ca
   const beats = [{ narration: "a", highlight: "a" }, { narration: "the response", highlight: "cap" }, { narration: "x" }] as any;
   assert.deepEqual(dimBeats([...five, caption] as any, beats), [true, false, false], "5 labelled parts: busy; a caption or no highlight dims nothing");
   assert.deepEqual(dimBeats([...five.slice(0, 4), caption] as any, beats), [false, false, false], "4 labelled parts: the halo is enough");
+  assert.deepEqual(dimBeats([...five, caption] as any, [{ narration: "a", highlight: ["cap", "a"] }] as any), [true], "a caption lit with a drawn part (T57) still dims the rest");
   // A part not yet shown doesn't count toward busy.
   assert.deepEqual(dimBeats([...five, caption] as any, [{ narration: "a", highlight: "a" }, { narration: "e", show: ["e"], highlight: "e" }] as any), [false, true]);
 });

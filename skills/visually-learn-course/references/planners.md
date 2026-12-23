@@ -13,7 +13,7 @@ You write what they return into `course.json`; they don't edit it.
 > 1. **Research the module's theme.** Fetch and read 4–8 authoritative sources on it, beyond those in the course list where you need them: official documentation, standards, textbooks, papers. Note what a learner with this `purpose` must understand and be able to do, which ideas depend on which, and where learners usually go wrong.
 > 2. **Plan the lessons, as many as the theme needs.** A lesson is about 30 minutes, which is 4–6 ideas, on 1–2 of the module's objectives; split a lesson with more, prerequisites first, simple to complex. Don't split a theme to fill a count or squeeze one to save time: the course's size follows the subject (rule 16).
 > 3. **For each lesson, list the ideas it teaches,** one line each: for each objective, the concept, an example worked through, and for `use` and `in-depth` learners the common mistakes and variations. Each idea will likely become one short video. Leave out a concept the learner already knows (`prior` `some` or `expert`) only when the objective's level doesn't need it.
-> 4. **Lesson 1 opens with the module's overview** in a `teach` module: one idea that teaches the module's whole mechanism at its simplest, on one concrete example. A `review` module has no overview.
+> 4. **Lesson 1 opens with the module's overview** in a `teach` module: one idea that teaches the module's whole mechanism at its simplest, on one concrete example. A `review` module has no overview. **The course's first module** may put one basics lesson before it when `prior` is `none` or `some`: what the subject's main tool is and the problem it solves, for someone who has only heard its name, on 1 objective of its own, in 1–3 short videos and a check. The overview then opens lesson 2. Add one unless this learner already uses the tool.
 > 5. **A missing foundation:** if the module can't be taught without an idea that no module covers, add an objective for it (an `id`, the `text`, and the `outcome` it serves), and say why. The learner approves it.
 >
 > Answer with JSON only:
@@ -46,7 +46,7 @@ You write what they return into `course.json`; they don't edit it.
 >   - a video or worked-example reading earlier in the module shows the same task done.
 >
 >   It goes after the items that show the task and before the check; at most one per lesson. A later practice on the same objective varies the task. Say `why` in one line.
-> - **The module's overview** (lesson 1 of a `teach` module) is the first item, `"role": "epitome"`. Every other video or reading is an `elaboration`.
+> - **The module's overview** (lesson 1 of a `teach` module, or lesson 2 after a basics lesson) is the first item, `"role": "epitome"`. Every other video or reading is an `elaboration`.
 > - **A check closes the lesson** (`"kind": "quiz"`, last, id `<lesson-id>-check`: ids are unique across the module), naming every objective the lesson teaches. The module's last lesson may leave it out, since the module quiz follows.
 > - **Don't repeat** what the earlier lessons already teach.
 >

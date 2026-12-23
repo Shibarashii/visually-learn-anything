@@ -58,7 +58,7 @@ test("ids and sources", () => {
 });
 
 test("order: epitome first, a check closes each lesson", () => {
-  fails(broken((c) => { m1(c).lessons.reverse(); }), "order", "starts with its epitome");
+  fails(broken((c) => { c.learner.prior = "expert"; m1(c).lessons.reverse(); }), "order", "starts with its epitome");
   fails(broken((c) => { lesson(c, 0)[0].role = "elaboration"; }), "order", "starts with its epitome");
   fails(broken((c) => { lesson(c, 1)[0].role = "epitome"; }), "order", "2 epitome items");
   fails(broken((c) => { lesson(c, 0).pop(); }), "order", "a lesson ends with a check");
@@ -156,4 +156,39 @@ test("practice: never the epitome, only after a video or reading teaches its obj
   fails(broken((c) => { lesson(c, 0)[0] = { ...practice, objectives: ["m1-a"] }; }), "order", "starts with its epitome");
   fails(broken((c) => { lesson(c, 1).splice(0, 2, practice); }), "size", "no video or reading");
   fails(broken((c) => { lesson(c, 1).push({ ...practice, role: "epitome" }); }), "schema", "items");
+});
+
+// Rule 18 (T52): written introductions.
+test("introductions: every module once in the map, short, all or none, with known sources", () => {
+  const withIntro = (change: (c: any) => void = () => {}) => brokenCourse((c) => {
+    c.intro = { why: "Pages come from other computers.", needs: ["A browser"], parts: [{ title: "All of it", text: "The trip.", modules: c.modules.map((m: any) => m.id) }], sources: [c.sources[0].id] };
+    for (const m of c.modules) m.intro = { summary: "Follow one request.", why: "You type an address. Then what?" };
+    change(c);
+  });
+  assert.deepEqual(withIntro(), []);
+  fails(withIntro((c) => c.intro.parts[0].modules.pop()), "intro", "every module once");
+  fails(withIntro((c) => c.intro.parts[0].modules.reverse()), "intro", "in the course's order");
+  fails(withIntro((c) => delete c.modules[1].intro), "intro", "has no `intro`");
+  fails(withIntro((c) => (c.modules[0].intro.summary = "word ".repeat(26))), "intro", "26 words");
+  fails(withIntro((c) => (c.intro.why = "word ".repeat(81))), "intro", "81 words");
+  fails(withIntro((c) => (c.intro.sources = ["nope"])), "intro", 'unknown source "nope"');
+});
+
+test("a course's first module may put one basics lesson before its overview (rule 1)", () => {
+  const swap = (c: any) => { const [a, b] = m1(c).lessons; b.items.push({ id: "dns-check", kind: "quiz", title: "Check", objectives: ["m1-b"] }); m1(c).lessons = [b, a]; };
+  assert.deepEqual(broken(swap), []);
+  fails(broken((c) => { swap(c); c.learner.prior = "expert"; }), "order", "starts with its epitome");
+  fails(broken((c) => { swap(c); c.modules.unshift({ ...structuredClone(m1(validCourse())), id: "m0" }); }), "order", 'module "m1": a module starts');
+  fails(broken((c) => { swap(c); m1(c).lessons[1].items.unshift({ id: "extra", kind: "video", title: "Extra", objectives: ["m1-a"] }); }), "order", "starts with its epitome");
+});
+
+test("glossary: short, no repeats, each term taught by an item and cited (rule 19)", () => {
+  const term = { term: "DNS", text: "The system that turns a name into an address.", item: "dns", sources: ["rfc-1034"] };
+  const withTerms = (...terms: any[]) => broken((c) => { m1(c).glossary = terms; });
+  assert.deepEqual(withTerms(term), []);
+  fails(withTerms({ ...term, text: "word ".repeat(31) }), "glossary", "31 words");
+  fails(withTerms(term, { ...term, term: "dns" }), "glossary", "listed twice");
+  fails(withTerms({ ...term, item: "quiz" }), "glossary", "isn't a video or reading");
+  fails(withTerms({ ...term, sources: ["nope"] }), "glossary", 'unknown source "nope"');
+  fails(broken((c) => { m1(c).glossary = [term]; m1(c).hours = 1; delete m1(c).lessons; delete m1(c).quiz; }), "glossary", "not planned yet");
 });

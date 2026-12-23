@@ -2,6 +2,7 @@
 // item order and alignment. Simple-to-complex order within a module is judged in review.
 // Usage: node scripts/validate-course.ts <course.json>   → exit 0 if valid, 1 with one line per problem
 import { Course, isPlanned, teaches } from "../renderer/src/course.ts";
+import type { Item } from "../renderer/src/course.ts";
 import { readJson } from "./page.ts";
 
 // Rule 16 as revised 2026-12-21 (ADR 0017): the subject sets how many modules and lessons, so only floors remain.
@@ -10,6 +11,8 @@ const LESSON_OBJECTIVES = { min: 1, max: 2 }; // rule 16 (Coursera: a lesson has
 const OBJECTIVES = { min: 2, max: 6 }; // per module, rules 5 and 16
 const OUTCOMES = { min: 3, max: 5 }; // rule 5, a course
 const MAX_VIDEO_TITLE_WORDS = 9; // the intro card's cap (ADR 0012)
+const INTRO_WORDS = { summary: 25, why: 80 }; // rule 18, defaults: read in seconds
+const TERM_WORDS = 30; // rule 19, default: one or two plain sentences
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const RESERVED = ["all", "final"];
@@ -46,6 +49,7 @@ export const check = (input: unknown): string[] => {
     // Not planned yet (rule 17): the course plan gives its rough hours; lessons and quiz come in the module's own run.
     if (!isPlanned(m)) {
       if (m.lessons || m.quiz) errors.push(`[plan] ${at}: a planned module has both \`lessons\` and \`quiz\` (rule 17)`);
+      else if (m.glossary) errors.push(`[glossary] ${at}: not planned yet, so its terms have no items to name (rule 19)`);
       else if (m.hours === undefined) errors.push(`[plan] ${at}: not planned yet, so it needs the course plan's rough \`hours\` (rule 16)`);
       continue;
     }
@@ -56,11 +60,14 @@ export const check = (input: unknown): string[] => {
     const min = m.placement === "review" ? 1 : LESSONS_MIN;
     if (m.lessons.length < min) errors.push(`[size] ${at}: ${m.lessons.length} lessons; a ${m.placement} module has at least ${min} (rule 16)`);
 
-    // Order: the epitome opens a teach module, a review module has none (rules 1, 6).
+    // Order: the epitome opens a teach module, a review module has none (rules 1, 6). A course's first module may put
+    // one basics lesson before it, for a learner who isn't an expert: the epitome then opens lesson 2 (rule 1).
     const epitomes = items.filter((i) => teaches(i) && i.role === "epitome");
+    const epitomeAt = (i?: Item) => !!i && teaches(i) && i.role === "epitome";
+    const basics = m === course.modules[0] && course.learner.prior !== "expert" && epitomeAt(m.lessons[1]?.items[0]);
     const first = items[0];
     if (m.placement === "teach") {
-      if (!teaches(first) || first.role !== "epitome") errors.push(`[order] ${at}: a module starts with its epitome, the overview of the whole (rule 1); "${first.id}" isn't one`);
+      if (!epitomeAt(first) && !basics) errors.push(`[order] ${at}: a module starts with its epitome, the overview of the whole (rule 1); "${first.id}" isn't one`);
       if (epitomes.length > 1) errors.push(`[order] ${at}: ${epitomes.length} epitome items; a module has one`);
     } else if (epitomes.length) errors.push(`[order] ${at}: a review module has no epitome (rule 6); drop "${epitomes[0].id}"`);
 
@@ -104,7 +111,37 @@ export const check = (input: unknown): string[] => {
       if (!m.quiz.objectives.includes(o)) errors.push(`[alignment] ${at}: objective "${o}" isn't checked by the quiz`);
     }
   }
+  // Glossaries (rule 19): short, no term twice, each taught by a video or reading of its module, each cited.
+  for (const m of course.modules) if (m.glossary && isPlanned(m)) {
+    const items = new Set(m.lessons.flatMap((l) => l.items).filter(teaches).map((i) => i.id));
+    const seen = new Set<string>();
+    for (const t of m.glossary) {
+      const at = `[glossary] module "${m.id}" term "${t.term}"`;
+      const words = t.text.trim().split(/\s+/).length;
+      if (words > TERM_WORDS) errors.push(`${at}: ${words} words; use at most ${TERM_WORDS} (rule 19)`);
+      if (seen.has(t.term.toLowerCase())) errors.push(`${at} is listed twice`);
+      seen.add(t.term.toLowerCase());
+      if (!items.has(t.item)) errors.push(`${at}: "${t.item}" isn't a video or reading of this module`);
+      for (const s of t.sources) if (!course.sources.some((c) => c.id === s)) errors.push(`${at}: unknown source "${s}"`);
+    }
+  }
   for (const o of course.outcomes) if (!served.has(o.id)) errors.push(`[alignment] outcome "${o.id}" has no module objective`);
+
+  // Introductions (rule 18): short, all or none, and the map holds every module once, in order.
+  const long = (s: string, max: number, where: string) => {
+    const n = s.trim().split(/\s+/).length;
+    if (n > max) errors.push(`[intro] ${where}: ${n} words; use at most ${max} (rule 18)`);
+  };
+  for (const m of course.modules) if (m.intro) {
+    long(m.intro.summary, INTRO_WORDS.summary, `module "${m.id}" summary`);
+    long(m.intro.why, INTRO_WORDS.why, `module "${m.id}" why`);
+  }
+  if (course.intro) {
+    long(course.intro.why, INTRO_WORDS.why, "course why");
+    for (const m of course.modules) if (!m.intro) errors.push(`[intro] module "${m.id}" has no \`intro\`; a course with one introduces every module (rule 18)`);
+    if (course.intro.parts.flatMap((p) => p.modules).join() !== course.modules.map((m) => m.id).join()) errors.push("[intro] the course map's `parts` must list every module once, in the course's order (rule 18)");
+    for (const s of course.intro.sources) if (!course.sources.some((c) => c.id === s)) errors.push(`[intro] unknown source "${s}"`);
+  }
 
   // A course (more than one module; one module is a module run, T28f): outcomes, the intake, the overview module first,
   // and a core path when the plan needs more time than the learner has. No cap on modules (rule 16).
@@ -140,4 +177,5 @@ if (import.meta.main) {
   const videos = course.modules.flatMap((m) => (m.lessons ?? []).flatMap((l) => l.items)).filter((i) => i.kind === "video").length;
   const unplanned = course.modules.filter((m) => !isPlanned(m)).length;
   console.log(`OK: ${course.modules.length} module${course.modules.length > 1 ? "s" : ""}, ${videos} video${videos === 1 ? "" : "s"}${unplanned ? `, ${unplanned} not planned yet` : ""}.`);
+  if (course.modules.length > 1 && !course.intro) console.log("Note: no `intro` yet; a new course introduces itself and every module (rule 18).");
 }

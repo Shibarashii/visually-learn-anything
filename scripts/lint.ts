@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { LABEL_CLEAR, SAFE_AREA, boxGap as gap, crosses, labelSize } from "../renderer/src/layout.ts";
-import { Storyboard } from "../renderer/src/storyboard.ts";
+import { Storyboard, litIds } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 import type { GeoBox } from "../renderer/src/geometry.tsx";
 
@@ -52,7 +52,7 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
   // A measured line or polyline is judged by its segments, not its box, as placement does (ADR 0010).
   const onLine = (label: Rect, s: GeoBox) =>
     s.points!.slice(1).some((q, i) => crosses({ x: s.points![i][0], y: s.points![i][1] }, { x: q[0], y: q[1] }, label, -TOUCH));
-  // The air scales with the label: one shrunk on a crowded beat, or under a prompt's text band, needs less.
+  // The air scales with the label: one shrunk with its part, or under a prompt's text band, needs less.
   const clearOf = (label: Rect) => LABEL_CLEAR * Math.min(1, label.height / labelSize("x").height);
   for (const label of labels) {
     for (const part of [...parts, ...strokes]) {
@@ -81,6 +81,7 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
   // on a container (one cell of a column) may glow past the container's edge.
   for (const halo of halos) {
     for (const other of [...parts, ...labels]) {
+      if (halos.some((h) => h.id === other.id)) continue; // lit together (T57): their halos may join
       const laidOn = parts.some((p) => p.id === halo.id && contains(other, p));
       if (other.id !== halo.id && overlap(halo, other) && !contains(other, halo) && !contains(halo, other) && !laidOn) {
         flag("halo-crowds", [halo.id, other.id], `the highlight glow around "${halo.id}" reaches into ${other.kind} "${other.id}"`);
@@ -156,7 +157,7 @@ const REMNANT_BEATS = 2;
 export const remnants = (board: Storyboard): Flag[] =>
   board.video.scenes.flatMap((scene) => {
     const named = scene.beats.map((beat) =>
-      new Set([beat, ...(beat.steps ?? [])].flatMap((c) => [...Object.keys(c.move ?? {}), ...(c.show ?? []), ...(c.hide ?? [])]).concat(beat.highlight ?? [])));
+      new Set([beat, ...(beat.steps ?? [])].flatMap((c) => [...Object.keys(c.move ?? {}), ...(c.show ?? []), ...(c.hide ?? [])]).concat(litIds(beat.highlight))));
     const moved = scene.beats.map((beat) => new Set([beat, ...(beat.steps ?? [])].flatMap((c) => Object.keys(c.move ?? {}))));
     const hidden = scene.beats.map((beat) => new Set([beat, ...(beat.steps ?? [])].flatMap((c) => c.hide ?? [])));
     const lastMove = new Map<string, number>();

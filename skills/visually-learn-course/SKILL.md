@@ -11,7 +11,8 @@ Build a course on `$ARGUMENTS`: the big picture first, then its parts, with a ch
 ```
 course.json           the approved outline          outline.md     the same, for reading
 prequiz.json          the pre-quiz                  learner.json   its answers and the placement
-index.html            the course page: modules in order
+index.html            the course page: the introduction, then the modules in order
+00-welcome/           the course's welcome video (step 5b)
 01-<module-id>/
   index.html          the module's start page (each video also gets a video.html: player, captions, transcript, sources)
   01-<lesson-id>/
@@ -54,6 +55,9 @@ Plan the course only: **modules, no lessons** (rules 16–17). Lessons are plann
 3. **Modules, simple to complex.** Module 1 is the course's overview: it teaches the whole subject at its simplest, anchored on an everyday example that fits the learner's `purpose` (rules 1 and 3). Each later module zooms into one theme of the map, prerequisites first.
 4. **Each module:** `id`, `title`, 2–6 `objectives` (each serving an outcome) and its rough `hours`: about 30 minutes per lesson it will likely need, which is about one lesson per objective, more for `in-depth`. No `lessons`, no `quiz`.
 5. **The core path.** If the modules' hours add up to more than the learner's `hours`, mark the modules that fit with `"core": true`: module 1 first, then the ones later modules depend on. The rest go deeper when the learner has time. Never shrink the map to fit.
+6. **Introductions** (rule 18), once the modules are settled, for a course of more than one module. Write them for someone who knows none of the course's terms: say what a thing is when you name it.
+   - The course's `intro`: `why` (the problem, what the main tools are, the example the course follows; at most 80 words, citing `sources`), `needs` (what to know first) and `parts` (the course map: 2–5 named groups that list every module once, in order).
+   - Each module's `intro`: `summary` (one sentence, at most 25 words, for the course page), `why` (the problem it solves and what the learner will do about it, at most 80 words) and `needs` (what to know first, and which module taught it; not for module 1).
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-course.ts" vla-out/<course-slug>/course.json
@@ -90,6 +94,15 @@ Show `outline.md` in chat: modules with placement, rough hours and objectives, t
 
 Change, validate and regenerate `outline.md` until they approve. **Generate nothing before approval.**
 
+### 5b. The welcome video
+
+Once the outline is approved, for a course of more than one module, make `vla-out/<course-slug>/00-welcome/` with the video skill's steps 4–7 (rule 18). It plays on the course page and shows the learner where they're going.
+
+- Write its `storyboard.json` yourself, with `"format": "welcome"` in `video`, `learner` `{ "prior": "none", "goal": "gist" }`, and only the course's `sources`.
+- 2–3 minutes, 4–6 scenes: the problem, one scene per part of the course map with the course's example travelling through it, then the map itself, drawn, naming the module numbers. No key terms, prompts or quiz.
+- Say what each main tool is for the first time you name it. Promise only what the modules' objectives cover.
+- `module.ts index` puts it on the course page.
+
 ## 6. Plan, then build one module
 
 Plan and build the first module that isn't built yet, and only that one (one module per run).
@@ -125,6 +138,7 @@ For each video item, in order, follow the video skill's steps 3–5 (`${CLAUDE_P
 - **A deep dive zooms in, then out.** Its `activation` scene places its part in the overview ("this is the resolver box from the overview"), drawn as it looked there. Its last scenes put the part back in the whole. One beat of reminder, then the new detail.
 - **One idea per video**, as the lesson planner split them. In an `in-depth` course the storyboard's goal is `use` (the file is written that way); let each video run as long as its idea needs, up to 6:00.
 - **Use the same colours for the same things** in every video of the course.
+- **Never say a lesson's number.** Say "a later lesson" or "the next video": lessons get renumbered when one is added.
 - **A prompt, recap or quiz scene reuses a drawing as it ended** (`drawing.from`), and can't show parts. Keep on screen at the end of that scene what those later scenes point at.
 - Write each video's open review issues to its `review.md`.
 
@@ -141,6 +155,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/captions.ts" <item-folder>/storyboard.json
 Fill `reading.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/reading.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/reading.json`. It shows the format only: don't reuse its content.
 
 - **Add, don't repeat.** It's not the narration written down. It carries the worked example in full with real values, the definitions, and the details and edge cases a video skips.
+- **Only what the learner has met** (rule 20). List what the earlier items taught, then use only that, or explain the word in the same sentence. Leave out anything a later item or module teaches, and internals no objective names. In code, use the videos' files, names and commands.
 - **Every heading states its point** ("Search finds the nearest meaning, not the same words").
 - **One worked example:** one step per entry, real values, concrete first. It ends with `explain`, a prompt to explain one step to yourself, and `answer`, a model answer to it.
 - **Check-yourself questions** after every one or two sections, at least two. Each asks why, predict or compare, not what a word means.
@@ -190,6 +205,14 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-quiz.ts" <item-folder>/quiz.json
 ```
 
 The validator also rejects cues that give answers away: a right option much longer than the wrong ones, a quiz whose right option is usually the longest, "always" or "never" in an option, and negative stems. Even out the lengths or reword; don't pad.
+
+### 6d'. The glossary
+
+Add the module's `glossary` to `course.json` (rule 19): one entry per word the module introduces, `{ "term", "text", "item", "sources" }`, in the order they're taught.
+
+- `text` says what the word means to someone who has never met it, in at most 30 words. Use no other glossary word unless an earlier entry explained it.
+- `item` is the id of the video or reading that first teaches it.
+- `module.ts index` writes `glossary.html` and puts it at the top of the sidebar.
 
 ### 6e. Teaching review, then the pages
 

@@ -8,7 +8,7 @@ Every rule comes from the sources in the project spec (`claude/SPEC.md`, "Design
 - [ ] **Coherence:** no seductive details (interesting but irrelevant facts), no decorative graphics, no background music.
 - [ ] **Graphics show the content:** each demonstration uses the graphic that fits (the table in SKILL.md step 4). Physical things and spatial layouts are drawn and moved, not boxed; things look like what they are, and messages show their contents.
 - [ ] **Colour codes:** each hue marks one side, the same in every scene; nothing is coloured for looks.
-- [ ] **Signaling:** the hook or activation previews what's coming; narration uses pointer words; each beat highlights the one thing it's talking about.
+- [ ] **Signaling:** the hook or activation previews what's coming; narration uses pointer words; each beat highlights what it's talking about: one thing, or the 2–3 parts that act as one. Nothing the narration describes arrives faded.
 - [ ] **Personalization:** conversational, second person ("your question…"), not formal or textbook-like.
 - [ ] **Temporal contiguity:** each highlight, token, move or `show` happens on the beat whose first words describe it, and answers appear on the beat that gives them. Scene-setting sits in its own beat before.
 - [ ] **Stills:** everything is readable and nothing overlaps. The review loop (lint, critic, at most 2 rounds) fixed it or listed it in `review.md`.
@@ -27,7 +27,7 @@ Mayer, R. E. (2023). Research-based principles for designing multimedia instruct
 | Principle (d) | Rule | Checked by |
 |---|---|---|
 | Coherence (0.86) | No seductive details, decorative visuals or background music | you |
-| Signaling (0.70) | Preview at the start, pointer words, one highlight per beat | validator + you |
+| Signaling (0.70) | Preview at the start, pointer words, one focus per beat | validator + you |
 | Redundancy (0.10) | No narration printed on screen; short labels only | validator (≤ 12 words per on-screen element) |
 | Spatial contiguity (0.82) | Labels sit on what they name, never in a legend | primitives |
 | Temporal contiguity (1.31) | The visual change happens while the narration describes it | per-beat audio timing + you |
