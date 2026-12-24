@@ -829,3 +829,35 @@ test("welcome: no key terms, prompt or quiz needed, none allowed, and 3:00 at mo
   for (const s of board.video.scenes) s.beats[0].pauseSeconds = 45;
   assert.ok(errorsFor(board, "length").some((e: string) => e.includes("a welcome is")));
 });
+
+test("timing (T67): a part first named in a later sentence arrives on a step, not at the beat's start", () => {
+  const board = withPump();
+  const beat = scene(board, "mechanism").beats[1];
+  beat.narration = "The piston has pulled the water up behind it. Now the inlet valve swings open.";
+  assert.match(errorsFor(board, "timing").join("\n"), /beat 2: "valve" appears \d\.\d s before the narration gets to it, in sentence 2/);
+  Object.assign(beat, { highlight: "piston", show: undefined, move: undefined, steps: [{ show: ["valve"], highlight: "valve" }] });
+  assert.deepEqual(errorsFor(board, "timing"), []);
+  // Lighting too early is the same mistake as appearing too early.
+  beat.highlight = "valve"; beat.show = ["valve"]; beat.steps = undefined;
+  assert.match(errorsFor(board, "timing").join("\n"), /"valve"/);
+  // A short opener passes, and so does the part that opens an empty scene.
+  beat.narration = "Now look. The inlet valve swings open.";
+  assert.deepEqual(errorsFor(board, "timing"), []);
+  scene(board, "mechanism").beats[0].narration = "Here's how water gets up from deep in the ground. The piston rises.";
+  scene(board, "mechanism").beats[0].show = ["piston"];
+  assert.deepEqual(errorsFor(board, "timing"), []);
+});
+
+test("arrow notes (T67): an arrow from a newer part back to an older one is reported, not failed", () => {
+  const board = withPump();
+  const pump = scene(board, "mechanism");
+  const box = (id: string, x: number) => ({ id, shapes: [{ shape: "rect", x, y: 100, width: 80, height: 80 }] });
+  pump.parts.push(box("image", 1100), box("container", 1400));
+  pump.beats[1].show = ["valve", "container"];
+  pump.arrows = [["container", "image"]];
+  const { errors, notes } = check(board);
+  assert.deepEqual(errors, []);
+  assert.ok(notes.some((n) => /^\[arrows\].*"container" → "image" points from a newer part/.test(n)), notes.join("\n"));
+  pump.arrows = [["image", "container"]];
+  assert.ok(!check(board).notes.some((n) => n.startsWith("[arrows]")));
+});

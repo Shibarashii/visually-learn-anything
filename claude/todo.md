@@ -901,6 +901,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: none
   - Done 2026-12-23. The command was run on modules 1 and 2 of the containers course. A quiz hasn't been written with the new step yet; module 3 is the first.
 
+- [x] **T67: The picture keeps time with the voice, and arrows point the right way** (the user's request, 2026-12-24)
+  - Description: two errors the user found. A picture ran ahead of the voice: `reveal` only asked that a beat names a part somewhere, a beat's changes all land at its start, steps split it evenly, and the critic saw frames without the words spoken over them. Three containers pointed at the image that made them: no rule said what an arrow means. Now steps can land on their sentences, the validator fails early arrivals (`timing`) and notes arrows that point back (`arrows`), and the skill, critic and rubric say both rules. No schema change.
+  - Acceptance: tests for the step timing and both checks; the containers course and the examples pass.
+  - Size: M · Depends on: T27a
+  - Done 2026-12-24. The check found 153 early arrivals in 53 of the course's 58 videos, and 4 in the CNN example. All fixed. A part named late in one long sentence is left to the critic.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)

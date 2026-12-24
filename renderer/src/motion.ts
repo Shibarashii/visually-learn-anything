@@ -1,7 +1,7 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
 import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem, type LabelSide } from "./layout.ts";
-import { FPS, beatAt, beatFrames, beatSeconds, litIds, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
+import { FPS, beatAt, beatFrames, beatSeconds, litIds, sentencesOf, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -130,15 +130,18 @@ export const pauseLeft = (beat: Beat, startFrame: number, frame: number) => {
   return pause > 0 ? interpolate(frame, [end - pause, end], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
 };
 
-// A beat's `steps` as beats of their own, for moving and showing parts: the beat's start, then one per step, splitting
-// its narration evenly (the pause goes to the last). Frame counts add up to the beat's own, so audio stays in sync.
+// A beat's `steps` as beats of their own, for moving and showing parts: the beat's start, then one per step (the pause goes
+// to the last). With one step per later sentence, each step lands as its sentence starts (T67; `{}` for a sentence that
+// changes nothing); otherwise they split the narration evenly. Frame counts add up to the beat's own, so audio stays in sync.
 // Durations sit half a frame under a whole frame, so beatFrames' rounding up gives back exactly that frame count.
 export const expandSteps = (beats: Beat[]): Beat[] =>
   beats.flatMap(({ steps, ...beat }) => {
     if (!steps) return [beat];
     const total = beatFrames(beat);
+    const said = sentencesOf(beat);
     const each = Math.floor(Math.min(total, Math.ceil(beatSeconds(beat) * FPS)) / (steps.length + 1));
-    const frames = [...steps.map(() => each), total - each * steps.length];
+    const starts = said.length === steps.length + 1 ? said.map((s) => Math.floor(s.start * FPS)) : [0, ...steps.map((_, i) => each * (i + 1))];
+    const frames = starts.map((start, i) => (starts[i + 1] ?? total) - start);
     const seconds = (f: number) => ({ durationInSeconds: (f - 0.5) / FPS, pauseSeconds: undefined });
     // A step's highlight holds for the steps after it (T27a).
     let highlight = beat.highlight;

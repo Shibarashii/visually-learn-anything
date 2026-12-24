@@ -198,6 +198,20 @@ export const beatSeconds = (beat: Beat) =>
 // Video timing, shared by the renderer and the caption writer so both place beats on the same frames.
 // Rounded up per beat so a narration clip is never cut short (temporal contiguity).
 export const FPS = 30;
+// A narration's sentences, each with when it starts (seconds into the beat): they share the beat's audio by length.
+// Captions, sentence-timed steps and the validator's timing check all read this, so they agree.
+// ponytail: proportional, not word-level. Against 80 real clips it ran about half a second early (T67), so a picture leads its words.
+const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+export const sentencesOf = (beat: Beat) => {
+  const texts = [...segmenter.segment(beat.narration)].map((s) => s.segment.trim()).filter(Boolean);
+  const total = texts.reduce((n, t) => n + t.length, 0);
+  let chars = 0;
+  return texts.map((text) => {
+    const start = (beatSeconds(beat) * chars) / total;
+    chars += text.length;
+    return { text, start };
+  });
+};
 export const beatFrames = (beat: Beat) => Math.ceil((beatSeconds(beat) + (beat.pauseSeconds ?? 0)) * FPS);
 export const sceneFrames = (scene: Scene) => scene.beats.reduce((frames, beat) => frames + beatFrames(beat), 0);
 // Every video opens and closes on a 3 s brand card the renderer adds (ADR 0012), so the lesson starts at INTRO_FRAMES.

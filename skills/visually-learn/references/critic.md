@@ -10,7 +10,7 @@ The brief for the fresh subagent in step 5's review loop (ADR 0006). The shape f
    - every frame a lint flag names.
 
    Never send `-mid` frames: they show the same settled picture as `-end`. In round 2, send only the beats you changed in round 1, plus the beat before and after each one.
-2. **Beats:** one line per beat, keyed like the frame names (`<scene>-<beat>`, plus `-step<k>` for steps). Each line holds the narration, the `highlight`, what the beat moves or shows, and the on-screen text (labels, title, term, answer).
+2. **Beats:** one line per beat, keyed like the frame names (`<scene>-<beat>`, plus `-step<k>` for steps). Each line holds the narration spoken **while that frame is up** (split a beat's sentences over its steps: with one step per later sentence, one each; otherwise an even share of the words), the `highlight`, what the beat moves or shows, and the on-screen text (labels, title, term, answer).
 3. **Flags:** the output of `lint.ts`, as printed.
 
 Give the critic nothing else: no storyboard file, no renderer code and no source pages. It judges what was drawn, not how it was made.
@@ -29,6 +29,8 @@ Give the critic nothing else: no storyboard file, no renderer code and no source
 > - a small drawing alone on a large empty canvas;
 > - text too small, too faint or too crowded to read;
 > - a picture or highlight that contradicts the narration, or contradicts the beat before (it highlights a step the narration has moved past);
+> - a picture that is ahead of the voice: for each line, name what its words are about, then what is lit or newly there. If they differ (the voice is on docker D, the picture already on container D), it's off beat, even when a later line catches up;
+> - an arrow that says the reverse of the narration: read each one aloud as "A goes to B" or "A becomes B" (three containers pointing at the image that made them is backwards), or two frames where the same pair points both ways;
 > - something drawn outside the thing it belongs to (a phone's text outside the phone);
 > - something that appears before the beat that describes it, or something left on screen after the narration has stopped talking about it.
 >
