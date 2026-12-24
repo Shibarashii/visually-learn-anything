@@ -3,11 +3,9 @@
 // Usage: node scripts/captions.ts <dir>/storyboard.json   → <dir>/video.srt
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { FPS, INTRO_FRAMES, Storyboard, beatFrames, beatSeconds } from "../renderer/src/storyboard.ts";
+import { FPS, INTRO_FRAMES, Storyboard, beatFrames, beatSeconds, sentencesOf } from "../renderer/src/storyboard.ts";
 
 export type Cue = { startSeconds: number; endSeconds: number; text: string };
-
-const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
 
 // One cue per sentence. Each beat starts on the frame where the video shows it; its sentences
 // share the beat's audio in proportion to their length.
@@ -17,14 +15,10 @@ export const captionCues = (storyboard: Storyboard): Cue[] => {
   const cues: Cue[] = [];
   let beatStartFrame = INTRO_FRAMES; // narration starts with scene 1, after the brand intro
   for (const beat of storyboard.video.scenes.flatMap((scene) => scene.beats)) {
-    const parts = [...sentences.segment(beat.narration)].map((s) => s.segment.trim()).filter(Boolean);
-    const totalChars = parts.reduce((n, p) => n + p.length, 0);
     const beatStart = beatStartFrame / FPS;
-    let chars = 0;
-    for (const text of parts) {
-      const startSeconds = beatStart + (beatSeconds(beat) * chars) / totalChars;
-      chars += text.length;
-      cues.push({ startSeconds, endSeconds: beatStart + (beatSeconds(beat) * chars) / totalChars, text });
+    const said = sentencesOf(beat);
+    for (const [i, { text, start }] of said.entries()) {
+      cues.push({ startSeconds: beatStart + start, endSeconds: beatStart + (said[i + 1]?.start ?? beatSeconds(beat)), text });
     }
     beatStartFrame += beatFrames(beat);
   }

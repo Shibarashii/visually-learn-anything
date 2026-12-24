@@ -785,9 +785,10 @@
           },
           {
             "narration": "First, it sits on the top-left patch. Take one row: multiply each pixel by the weight above it, and add. That row gives nine.",
-            "highlight": "row-sum",
-            "show": [
-              "row-sum"
+            "highlight": "window",
+            "steps": [
+              { "show": ["row-sum"], "highlight": "row-sum" },
+              {}
             ],
             "sources": [
               "cs231n"
@@ -795,11 +796,12 @@
           },
           {
             "narration": "Do that for all three rows and add them: twenty-seven. That's the first number in a new grid, the feature map.",
-            "highlight": "map",
+            "highlight": "total",
             "show": [
-              "total",
-              "map",
-              "m0"
+              "total"
+            ],
+            "steps": [
+              { "show": ["map", "m0"], "highlight": "map" }
             ],
             "sources": [
               "cs231n"
@@ -1279,10 +1281,10 @@
             "narration": "Then pooling shrinks the map into a smaller, pooled one. Max pooling looks at each two by two block and keeps only the largest number: here, twenty-seven.",
             "highlight": "pooled",
             "show": [
-              "pool-window",
-              "pool-arrow",
-              "pooled",
-              "p0"
+              "pooled"
+            ],
+            "steps": [
+              { "show": ["pool-window", "pool-arrow", "p0"] }
             ],
             "sources": [
               "cs231n"
@@ -1493,7 +1495,11 @@
         "beats": [
           {
             "narration": "So, to recap. An image is a grid of numbers. Filters slide over it, multiplying and adding, to build feature maps. ReLU and pooling keep the strong signals, and layer by layer, those features become a score for each class.",
-            "highlight": "best",
+            "steps": [
+              {},
+              { "highlight": "map" },
+              { "highlight": "best" }
+            ],
             "sources": [
               "cs231n"
             ]

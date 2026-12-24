@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { SETTLE_FRAMES, addPoses, dimBeats, continues, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
-import { beatAt, beatFrames, type Beat } from "../renderer/src/storyboard.ts";
+import { beatAt, beatFrames, sentencesOf, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 import { shotsFor } from "../scripts/stills.ts";
 
@@ -841,4 +841,14 @@ test("dimBeats (T40): a highlight fades the rest only on a busy screen, and a ca
   assert.deepEqual(dimBeats([...five, caption] as any, [{ narration: "a", highlight: ["cap", "a"] }] as any), [true], "a caption lit with a drawn part (T57) still dims the rest");
   // A part not yet shown doesn't count toward busy.
   assert.deepEqual(dimBeats([...five, caption] as any, [{ narration: "a", highlight: "a" }, { narration: "e", show: ["e"], highlight: "e" }] as any), [false, true]);
+});
+
+test("expandSteps: with one step per later sentence, each step lands as its sentence starts (T67)", () => {
+  // 10 characters, then 30: the second sentence starts a quarter of the way in, not halfway.
+  const beat: Beat = { narration: "Ten chars. This one has thirty characters", durationInSeconds: 4, steps: [{ show: ["b"] }] };
+  const [first, second] = expandSteps([beat]).map(beatFrames);
+  assert.equal(first, Math.floor(sentencesOf(beat)[1].start * 30));
+  assert.ok(first < 32 && first + second === beatFrames(beat));
+  const three = { ...beat, steps: [{}, { show: ["b"] }] };
+  assert.deepEqual(expandSteps([three]).map(beatFrames), [40, 40, 40], "otherwise the steps split the beat evenly");
 });

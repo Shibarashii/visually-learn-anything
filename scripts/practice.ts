@@ -111,7 +111,8 @@ export const readme = (p: Practice) => {
 
 // The page, from a valid practice. Pure, so tests need no files.
 // `frame` places the page in its course (specs/pages.md); built on its own, it has the bar alone.
-export const practiceHtml = (p: Practice, frame?: Frame) => {
+// `tools` are links to the course's Setup page, for the tools this practice uses (curriculum rule 21).
+export const practiceHtml = (p: Practice, frame?: Frame, tools: { label: string; href: string }[] = []) => {
   // Sources are numbered in the order the page first cites them; uncited ones follow (as in the reading).
   const cited = [
     ...(p.setup ?? []).flatMap((w) => w.sources ?? []),
@@ -151,7 +152,8 @@ export const practiceHtml = (p: Practice, frame?: Frame) => {
   if (p.fits) parts.push(`<p class="fits">${inline(p.fits.text)} <a href="${esc(p.fits.href)}">Open it</a></p>`);
   parts.push(`<h2>The task</h2><div class="task"><p>${inline(p.task)}</p></div>`);
   const { project } = p;
-  if (p.setup?.length || project) parts.push(`<h2>Before you start</h2>${(p.setup ?? []).map(work).join("")}${project ? `<p>Open the <code>exercise</code> folder, next to this page, in your own editor. Run every command from inside that folder. ${COPY_FIRST}</p>` : ""}`);
+  const toolLine = tools.length ? `<p>This practice uses ${tools.map((t) => `<a href="${esc(t.href)}">${esc(t.label)}</a>`).join(" and ")}. If you haven't set ${tools.length > 1 ? "them" : "it"} up yet, do that first.</p>` : "";
+  if (p.setup?.length || project || toolLine) parts.push(`<h2>Before you start</h2>${toolLine}${(p.setup ?? []).map(work).join("")}${project ? `<p>Open the <code>exercise</code> folder, next to this page, in your own editor. Run every command from inside that folder. ${COPY_FIRST}</p>` : ""}`);
   if (project) {
     parts.push(`<h2>Run it</h2><p>${inline(project.run.text)}</p>${command("Decide on your answer, then run it:", project.run.code)}${details("Compare with what happens", `<p>${inline(project.run.answer)}</p>`)}`);
     p.steps.forEach((s, i) => {

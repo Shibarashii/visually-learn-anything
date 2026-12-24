@@ -45,6 +45,7 @@ node scripts/module.ts index <course.json> all  # rebuild every page of a course
 node scripts/module.ts check <course.json> <module-id>   # every validator on one module's files, then look-back
 node scripts/placement.ts <course.json>         # mark prequiz.json from learner.json; set module placements
 node scripts/outline.ts <course.json>           # writes outline.md for approval (minutes, videos, narration cost)
+node scripts/shots.ts <course.json>              # takes the Setup page's screenshots, boxes drawn (network)
 node scripts/reading.ts <reading.json> [out.html]  # writes an offline reading.html; renders its figures
 node scripts/icons.ts <word>...                # find Phosphor icon names
 node scripts/art.ts <word>...                  # find an object's drawing; prints a preview sheet (network)

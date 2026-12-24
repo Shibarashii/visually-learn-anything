@@ -196,3 +196,24 @@ test("glossary: short, no repeats, each term taught by an item and cited (rule 1
   fails(withTerms({ ...term, sources: ["nope"] }), "glossary", 'unknown source "nope"');
   fails(broken((c) => { m1(c).glossary = [term]; m1(c).hours = 1; delete m1(c).lessons; delete m1(c).quiz; }), "glossary", "not planned yet");
 });
+
+test("setup: a guide per system, every step cited, and no practice ahead of its tool (rule 21)", () => {
+  const guide = (os: string, name: string) => ({ os, name, download: { label: "Get dig", source: "rfc-1034" }, install: [{ text: "Click **Get dig**.", sources: ["rfc-1034"], picture: { url: "https://example.com/", click: "Get dig", credit: "CC0" } }], check: { code: "dig -v", see: "A version." } });
+  const tool = { id: "dig", name: "dig", why: "Looks names up.", from: "m1", guides: [guide("windows", "Windows"), guide("mac", "Mac"), guide("linux", "Ubuntu")] };
+  const withSetup = (change: (c: any, t: any) => void = () => {}) => broken((c: any) => { const t = structuredClone(tool); c.learner.system = "Ubuntu"; c.setup = [t]; change(c, t); });
+  const practice = (tools: string[]) => (c: any) => m1(c).lessons.at(-1).items.push({ id: "try-dig", kind: "practice", title: "Try dig", objectives: ["m1-b"], tools });
+  assert.deepEqual(withSetup(), []);
+  fails(withSetup((c) => (c.learner.system = "Fedora")), "setup", 'no guide named "Fedora"');
+  fails(withSetup((_, t) => (t.from = "nope")), "setup", 'names no module: "nope"');
+  fails(withSetup((_, t) => (t.guides[1].os = "linux")), "setup", "no guide for mac");
+  fails(withSetup((_, t) => (t.guides[1].name = "Windows")), "setup", "same name");
+  fails(withSetup((_, t) => t.guides.reverse()), "setup", "most used");
+  assert.deepEqual(withSetup((_, t) => (t.guides[0].install[0].picture.click = "Get di…")), [], "a button whose text goes on");
+  fails(withSetup((_, t) => delete t.guides[0].install[0].sources), "schema", "sources");
+  fails(withSetup((_, t) => (t.guides[0].download.source = "nope")), "setup", 'unknown source "nope"');
+  fails(withSetup((_, t) => (t.guides[0].install[0].text = "Click it.")), "setup", "name what to click");
+  fails(withSetup((_, t) => (t.guides[0].install[0].picture.url = "http://localhost/")), "setup", "public https");
+  assert.ok(!withSetup(practice(["dig"])).some((e: string) => e.startsWith("[setup]")));
+  fails(withSetup(practice(["kubectl"])), "setup", '"kubectl", which isn\'t in');
+  fails(withSetup((c, t) => { practice(["dig"])(c); c.modules.push({ ...structuredClone(m1(c)), id: "later" }); t.from = "later"; }), "setup", "before the module");
+});

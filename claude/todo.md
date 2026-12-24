@@ -901,6 +901,18 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: none
   - Done 2026-12-23. The command was run on modules 1 and 2 of the containers course. A quiz hasn't been written with the new step yet; module 3 is the first.
 
+- [x] **T67: The picture keeps time with the voice, and arrows point the right way** (the user's request, 2026-12-24)
+  - Description: two errors the user found. A picture ran ahead of the voice: `reveal` only asked that a beat names a part somewhere, a beat's changes all land at its start, steps split it evenly, and the critic saw frames without the words spoken over them. Three containers pointed at the image that made them: no rule said what an arrow means. Now steps can land on their sentences, the validator fails early arrivals (`timing`) and notes arrows that point back (`arrows`), and the skill, critic and rubric say both rules. No schema change.
+  - Acceptance: tests for the step timing and both checks; the containers course and the examples pass.
+  - Size: M · Depends on: T27a
+  - Done 2026-12-24. The check found 153 early arrivals in 53 of the course's 58 videos, and 4 in the CNN example. All fixed. A part named late in one long sentence is left to the critic.
+
+- [x] **T68: A Setup page for a course's tools** (the user's request, 2026-12-24; `course.json` change approved)
+  - Description: practices checked that a tool was there but never showed how to install it. `course.json` gains `setup` (its tools), `learner.system` and a practice item's `tools`; `module.ts index` writes `setup.html`, linked from the course, module and practice pages (curriculum rule 21). The skill says when to add a tool and how to write it, and the module review checks it.
+  - Extended the same day (user's approval): a guide each for Windows, Mac and Linux with a clear download link, and screenshots of web pages with a box drawn on what to click (`scripts/shots.ts`, no new dependency).
+  - Acceptance: tests for the checks, the page and its links; a course without `setup` builds unchanged; the containers course has guides for Docker and Python, looked at in the browser; a button that's gone from its page is reported.
+  - Size: M · Depends on: T52, T64
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)

@@ -8,7 +8,7 @@ import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox, holds } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, artShapes, beatSeconds, litIds, sceneFrames, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { FPS, Storyboard, artShapes, beatFrames, litIds, sceneFrames, sentencesOf, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, runAt, dimBeats, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
@@ -134,6 +134,41 @@ const checkReveal = (scenes: Scene[], scene: Scene, fail: (rule: string, message
   }
 };
 
+// T67: a part that lights or appears in one sentence but is first named in a later one is off beat: the picture is on
+// containerd while the voice is still on dockerd. Reveal only asks that the beat names it somewhere.
+// ponytail: a word match on sentences, so a shared word ("the docker command" for dockerd) hides a miss, and a part named
+// late in one long sentence isn't caught; the critic judges both.
+// An empty screen is worse than an early picture, so what the scene names first may open it.
+const MAX_LEAD = 1.5; // seconds: default, no source sets it; the short opener "First, the key term." passes
+const checkTiming = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void) => {
+  const { parts, hidden } = drawingOf(scenes, scene);
+  const shown = shownAfter(expandSteps(scene.beats), hidden);
+  let [lit, idx]: [string[], number] = [[], 0];
+  for (const [i, beat] of scene.beats.entries()) {
+    const said = sentencesOf(beat);
+    let start = 0;
+    for (const [k, piece] of expandSteps([beat]).entries()) {
+      const now = litIds(piece.highlight);
+      const sentence = (part: Part) => said.findIndex((s) => namedIn(part, s.text));
+      const there = parts.filter((p) => p.label && shown(p.id, idx) && !(piece.show?.includes(p.id) && !shown(p.id, idx - 1)));
+      const opening = there.length ? -1 : Math.min(...parts.filter((p) => p.label && piece.show?.includes(p.id)).map(sentence).filter((n) => n >= 0));
+      for (const id of new Set([...(piece.show ?? []), ...now.filter((l) => !lit.includes(l))])) {
+        const part = parts.find((p) => p.id === id);
+        const at = part?.label ? sentence(part) : -1;
+        if (at === opening) continue;
+        const lead = at < 0 ? 0 : said[at].start - start;
+        if (lead > MAX_LEAD) {
+          const where = `scene "${scene.id}" beat ${i + 1}${k ? ` step ${k}` : ""}`;
+          fail("timing", `${where}: "${id}" ${piece.show?.includes(id) ? "appears" : "lights"} ${lead.toFixed(1)} s before the narration gets to it, in sentence ${at + 1}; start the beat on what sentence 1 is about, and bring "${id}" in on a step (one step per later sentence, \`{}\` where nothing changes), or split the beat`);
+        }
+      }
+      lit = now;
+      idx++;
+      start += beatFrames(piece) / FPS;
+    }
+  }
+};
+
 const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void, dir?: string) => {
   const where = `scene "${scene.id}"`;
   const drawing = "drawing" in scene ? scene.drawing : undefined;
@@ -212,8 +247,8 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
   for (const [i, beat] of scene.beats.entries()) {
     const steps = beat.steps ?? [];
     // Each step settles before the next starts, or the motion blurs into a jump.
-    if (steps.length && beatSeconds(beat) / (steps.length + 1) < SETTLE_FRAMES / FPS) {
-      fail("illustration", `${where} beat ${i + 1} has ${steps.length} steps, under ${SETTLE_FRAMES / FPS} s each; give it longer narration or split it across beats`);
+    if (steps.length && expandSteps([beat]).some((piece) => beatFrames(piece) < SETTLE_FRAMES)) {
+      fail("illustration", `${where} beat ${i + 1} has ${steps.length} steps, at least one under ${SETTLE_FRAMES / FPS} s; give it longer narration or split it across beats`);
     }
     // The beat's own shows and moves, then each step's, must name drawn parts.
     for (const [j, change] of [beat, ...steps].entries()) {
@@ -381,6 +416,7 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
     }
     checkIllustration(scenes, scene, fail, dir);
     checkReveal(scenes, scene, fail);
+    checkTiming(scenes, scene, fail);
     checkBoxLabels(scene, fail);
     if (scene.primitive === "quiz" && scene.beats.length !== 2 * scene.items.length) {
       fail("quiz", `${where} has ${scene.beats.length} beats for ${scene.items.length} items; give each item an ask beat and an answer beat`);
@@ -467,6 +503,12 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
         const faded = !dims[i] ? [] : (beat.show ?? []).filter((id) => !lit.includes(id) && !around(id) && d.parts.some((p) => p.id === id && namedIn(p, beat.narration)));
         if (faded.length) notes.push(`[highlight] scene "${scene.id}" ${pieces[i]}: ${faded.map((id) => `"${id}"`).join(" and ")} faded on arrival, with only ${lit.map((id) => `"${id}"`).join(" and ")} lit; if they act as one, light them together (up to 3); leave background and contrast faded`);
       }
+      // T67: an arrow reads as "goes to" or "becomes" (Heiser & Tversky 2006), so one from a new part back to an older one
+      // may say the reverse of what happened (three containers pointing at the image that made them). Often it's right.
+      const first = (id: string) => beats.findIndex((_, i) => shown(id, i));
+      const own = scene.primitive === "illustration" ? d.arrows : ("drawing" in scene ? (scene.drawing?.arrows ?? []) : []);
+      const back = own.filter(([from, to]) => first(to) >= 0 && first(from) > first(to)).map(([from, to]) => `"${from}" → "${to}"`);
+      if (back.length) notes.push(`[arrows] scene "${scene.id}": ${back.join(", ")} point${back.length > 1 ? "" : "s"} from a newer part back to an older one; read each aloud as "A goes to B" or "A becomes B", and flip it if B is what made or feeds A`);
       const reported = new Set<string>();
       for (const { beat, id } of labelPlan(d.parts, beats, d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
         if (reported.has(id)) continue;

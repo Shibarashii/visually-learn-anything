@@ -61,7 +61,7 @@ You write what they return into `course.json`; they don't edit it.
 > { "items": [
 >     { "id": "kebab-id", "kind": "video", "role": "elaboration", "title": "…", "objectives": ["…"] },
 >     { "id": "kebab-id", "kind": "reading", "role": "elaboration", "title": "…", "objectives": ["…"], "trigger": "verbatim", "why": "…" },
->     { "id": "kebab-id", "kind": "practice", "title": "…", "objectives": ["…"], "shownIn": "<item-id>", "trigger": "write-code", "why": "…" },
+>     { "id": "kebab-id", "kind": "practice", "title": "…", "objectives": ["…"], "shownIn": "<item-id>", "tools": ["docker"], "trigger": "write-code", "why": "…" },
 >     { "id": "<lesson-id>-check", "kind": "quiz", "title": "Check: …", "objectives": ["…"] } ] }
 > ```
-> `trigger` and `why` go to the learner at approval; leave them out of `course.json`. A practice has no `role`, and an ordinary one has no `trigger`.
+> A practice's `tools` are the programs it uses that a learner may have to install (kebab-case; none for paper): the course's Setup page covers them. `trigger` and `why` go to the learner at approval; leave them out of `course.json`. A practice has no `role`, and an ordinary one has no `trigger`.
