@@ -151,7 +151,7 @@ const length = (dir: string, kind: Item["kind"]): Length => {
   const data = JSON.parse(readFileSync(join(dir, FILE[kind]), "utf8"));
   if (kind === "video") { const minutes = Math.round(totalFrames(Storyboard.parse(data)) / FPS / 60 * 10) / 10; return { minutes, text: `${minutes} min` }; }
   if (kind === "reading") { const minutes = readingMinutes(Reading.parse(data)); return { minutes, text: `${minutes} min` }; }
-  if (kind === "practice") { const minutes = Practice.parse(data).minutes; return { minutes, text: `${minutes} min` }; }
+  if (kind === "practice") { const { minutes, project } = Practice.parse(data); return { minutes, text: `${minutes} min${project ? " · code exercise" : ""}` }; }
   const n = Quiz.parse(data).questions.length;
   return { text: `${n} question${n === 1 ? "" : "s"}` };
 };
@@ -554,7 +554,7 @@ export const indexModule = (root: string, course: Course, m: PlannedModule): str
     switch (p.item.kind) {
       case "video": return videoHtml(course, m, lengths, i, Storyboard.parse(json(p)));
       case "quiz": return quizHtml(Quiz.parse(json(p)), moduleFrame(course, m, p.dir, p));
-      case "practice": return practiceHtml(Practice.parse(json(p)), moduleFrame(course, m, p.dir, p), toolLinks(course, toolsOf(p), `${moduleFolder(course, m)}/${p.dir}`));
+      case "practice": return practiceHtml(Practice.parse(json(p)), moduleFrame(course, m, p.dir, p), toolLinks(course, toolsOf(p), `${moduleFolder(course, m)}/${p.dir}`), `${moduleFolder(course, m)}/${p.dir}`);
       case "reading": return readingHtml(Reading.parse(json(p)), figures.get(p)!, moduleFrame(course, m, p.dir, p));
     }
   };

@@ -194,8 +194,10 @@ It can't prove that a step's test doesn't depend on a later step. The author che
 
 ## The page and README
 
-`practice.html` keeps its shell and its rule of no JavaScript of its own. For a `project`, the order is: where this fits → the task → before you start (including "open the `exercise` folder in your editor") → **Run it** → **Change it** → **Complete it** → **Build it yourself** → run all the tests → what you should see → check your code → **Ask for a review** → worked solution → sources.
+`practice.html` keeps its shell. A `project`'s page has one small script of its own, for the folder box below; every other practice has none. For a `project`, the order is: where this fits → the task → before you start (ending with the **Your exercise folder** box) → **Run it** → **Change it** → **Complete it** → **Build it yourself** → run all the tests → what you should see → check your code → **Ask for a review** → worked solution → sources.
 
+- **Your exercise folder (T69):** a box that opens the folder from the page, so the learner never has to hunt for it. Without the script, or when the page is served over `http`, it names the folder's place inside the course, links to its files, and says to open the page from the file manager to get the button. Opened from disk (`file://`), the script adds an "Open in VS Code" button (`vscode://file/<path>/`, VS Code's documented link for a folder), the folder's full path and a `cd` command. The path is worked out in the browser from the page's own address and never written into the file: that would put the author's home folder in it, and break when the course is moved.
+- The module page says "code exercise" beside each coding practice's time (T69).
 - Steps are numbered 1 to N across the stages, matching the tests' `Step N`. Each shows its test command under its text.
 - "Build it yourself" gives one card per requirement. Hints stay available, closed. (A list of the requirements above the cards was tried and only repeated them.)
 - `README.md` has the task, `run`, steps, commands and review prompt, for reading inside the editor. It has no hints, answers or solutions, and points to `practice.html` for them.
