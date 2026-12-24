@@ -53,6 +53,6 @@ Open an issue before you start on any of these, so we can agree on the approach 
 - Work on a branch, one change per pull request.
 - `node --test` and `npx tsc --noEmit` pass.
 - If you changed how videos look, run `node scripts/stills.ts` and `node scripts/lint.ts` on an example and attach a before-and-after still.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<optional scope>): <imperative summary>`, at most 72 characters, for example `fix(renderer): keep labels inside the safe area`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<optional scope>): <imperative summary>`, at most 72 characters, for example `fix(renderer): keep labels inside the safe area`. The pull request's title follows the same format and describes the whole branch, not its last commit.
 
 By contributing, you agree that your work is released under the project's [MIT licence](LICENSE).
