@@ -91,6 +91,7 @@ The full rule table, with citations, is in [claude/SPEC.md](claude/SPEC.md#desig
   - Types: `feat` (new capability), `fix` (bug fix), `refactor` (no behaviour change), `test`, `docs` (including `claude/` planning files), `build` (dependencies, `package.json`, tsconfig), `ci`, `perf`, `chore` (anything else).
   - Scopes are optional and name the area: `renderer`, `scripts`, `skill`, `deps`, `spec`.
   - Breaking changes (for example to the storyboard schema) take a `!` after the type or scope and a `BREAKING CHANGE:` footer.
+- A pull request's title is also its merge commit's title. Write it for the whole branch, in the same format: say what changed overall and list every task id. Never copy the last commit's title or keep Git's default. Example: `feat: sync pictures to the voice, add a Setup page (T67, T68)`.
 - One task per commit where possible. Keep unrelated changes, such as a rule change and a feature, in separate commits.
 
 ## Ask first

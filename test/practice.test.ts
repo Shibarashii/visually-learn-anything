@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Practice } from "../renderer/src/practice.ts";
-import { practiceHtml, readme, reviewPrompt } from "../scripts/practice.ts";
+import { folderOf, practiceHtml, readme, reviewPrompt } from "../scripts/practice.ts";
 import { check } from "../scripts/validate-practice.ts";
 
 // The committed DNS practice is the valid fixture; each test breaks exactly one rule (claude/specs/practice.md).
@@ -161,7 +161,7 @@ test("the coding page has its stages in order, and each step its test", () => {
     const step = page.slice(page.indexOf(`id="step-${s.id}"`));
     assert.match(step, new RegExp(`^[^]*?<h3[^>]*>${i + 1}\\. [^]*?<span class="cmd">${s.test}</span></code></pre></figure><details><summary>Hint 1`));
   });
-  assert.doesNotMatch(page.replace(`<script>${THEME_SCRIPT}</script>`, "").replace(`<script>${PROGRESS_SCRIPT}</script>`, ""), /<script/i);
+  assert.equal(page.match(/<script/g)!.length, 3, "the theme and progress scripts, and the folder box's");
 });
 
 test("the README has the steps, commands and review prompt, and gives nothing away", () => {
@@ -185,4 +185,21 @@ test("sources are numbered in the order the page cites them", () => {
     const first = [...new Set([...out.matchAll(/aria-label="Source (\d+)"/g)].map((m) => Number(m[1])))];
     assert.deepEqual(first, first.map((_, i) => i + 1), path);
   }
+});
+
+test("a coding practice's page opens its exercise folder (T69)", () => {
+  assert.deepEqual(folderOf("file:///home/ada/My%20course/01-a/practice.html#step-x"), {
+    path: "/home/ada/My course/01-a/exercise", vscode: "vscode://file/home/ada/My%20course/01-a/exercise/", cd: "cd '/home/ada/My course/01-a/exercise'",
+  });
+  assert.deepEqual(folderOf("file:///C:/Users/Ada/course/practice.html"), {
+    path: "C:\\Users\\Ada\\course\\exercise", vscode: "vscode://file/C:/Users/Ada/course/exercise/", cd: 'cd "C:\\Users\\Ada\\course\\exercise"',
+  });
+  assert.equal(folderOf("file:///a/it's/practice.html").cd, "cd '/a/it'\\''s/exercise'");
+  const page = practiceHtml(coding());
+  assert.match(page, /<h3 id="folder">Your exercise folder<\/h3>[\s\S]*<a href="exercise\/">[\s\S]*<div id="folder-here" hidden>/);
+  const ids = [...page.matchAll(/\be\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.equal(ids.length, 5);
+  assert.match(practiceHtml(coding(), undefined, [], "01-a/02-b"), /<p id="folder-away">In the course's folder, it's at <code>01-a\/02-b\/exercise<\/code>/);
+  for (const id of ids) assert.ok(page.includes(`id="${id}"`), id);
+  assert.doesNotMatch(html(), /Your exercise folder/);
 });

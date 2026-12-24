@@ -913,6 +913,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: tests for the checks, the page and its links; a course without `setup` builds unchanged; the containers course has guides for Docker and Python, looked at in the browser; a button that's gone from its page is reported.
   - Size: M · Depends on: T52, T64
 
+- [x] **T69: Open a coding practice's folder from its page** (the user's request, 2026-12-24)
+  - Description: the page only said to open the `exercise` folder "next to this page", so learners had to find it themselves. It now has a box with an "Open in VS Code" button, the full path and a `cd` command ([specs/coding-practice.md](specs/coding-practice.md), "The page and README"); module pages label coding practices.
+  - Acceptance: tests for the box, its script on Linux, Mac and Windows paths, and pages without a project; tried in the browser on the containers course.
+  - Size: S · Depends on: T60
+  - Done 2026-12-24. Tried from disk in headless Chrome and in the app's preview (the fallback). Not clicked through to VS Code, and not tried on Windows or Mac.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)
