@@ -8,7 +8,10 @@ import { Course } from "../renderer/src/course.ts";
 import type { PlannedModule } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
 import { outlineMd } from "../scripts/outline.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, earlyTerms, finalFolder, finalFrame, finalKey, finalStart, glossaryHtml, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, starts, trail, videoHtml } from "../scripts/module.ts";
+import { Practice } from "../renderer/src/practice.ts";
+import { practiceHtml } from "../scripts/practice.ts";
+import { readShots, shotKey } from "../scripts/shots.ts";
+import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, earlyTerms, finalFolder, finalFrame, finalKey, finalStart, glossaryHtml, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, setupHtml, starts, trail, videoHtml } from "../scripts/module.ts";
 import { page, siteHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
@@ -393,4 +396,42 @@ test("a reading or quiz that uses a glossary word taught later gets a note, unle
   assert.deepEqual(earlyTerms(m, "check", quiz("What does a request carry?")), [], "taught earlier, and ids and sources aren't text");
   assert.deepEqual(earlyTerms(m, "quiz", quiz("Which resolver answers?")), [], "taught by then");
   assert.deepEqual(earlyTerms(m, "check", { terms: [{ term: "Resolver" }], sections: [{ blocks: [{ text: "The resolver answers." }] }] }), [], "explained in the reading's own terms");
+});
+
+test("the Setup page: a guide per system, in order, all closed, linked from the course, module and practice pages (rule 21)", () => {
+  const c = course();
+  assert.doesNotMatch(courseHtml(c, [undefined], false) + indexHtml(c, c.modules[0], lengths), /setup\.html/);
+  c.learner.system = "Linux <any>";
+  const guide = (os: "windows" | "mac" | "linux", name: string) => ({ os, name, download: { label: `Get dig for ${name}`, source: "rfc-1034" }, install: [{ text: "Install it.", code: "$ sudo pkg <dig>", terminal: true as const, sources: ["rfc-1034"] }], check: { code: "dig -v", see: "A version." }, trouble: [{ if: "Not found", fix: [{ text: "Install it again.", sources: ["rfc-1034"] }] }] });
+  const picture = { url: "https://example.com/get", click: "Get <dig>", credit: "CC0" };
+  c.setup = [{ id: "dig", name: "dig", why: "Looks up `names`.", from: "one-request", guides: [guide("windows", "Windows"), guide("mac", "Mac"), guide("linux", "Linux <any>")] }];
+  c.setup[0].guides[0].install.push({ text: "Click Get <dig>.", sources: ["rfc-1034"], picture } as any);
+  const html = setupHtml(c, new Map([[shotKey("windows", picture), { date: "2026-12-24", file: "setup/a.png", src: "data:image/png;base64,AA==" }]]));
+  assert.deepEqual([...html.matchAll(/<details class="guide"( open)?><summary>([^<]*)/g)].map((m) => [m[2], !!m[1]]), [["Windows", false], ["Mac", false], ["Linux &lt;any&gt;", false]]);
+  assert.match(html, /<p class="get"><a href="https:\/\/www\.rfc-editor[^>]*>Get dig for Windows<\/a> <span class="meta">www\.rfc-editor\.org/);
+  assert.match(html, /<section id="tool-dig"[\s\S]*Module 1: One request, end to end[\s\S]*pkg &lt;dig&gt;[\s\S]*You should see:<\/strong> A version\.[\s\S]*<summary>Not found<\/summary>/);
+  assert.match(html, /<a href="setup\/a\.png"><img src="data:image\/png;base64,AA==" alt="[^"]*Get &lt;dig&gt;[^"]*"><\/a><figcaption>[^\n]*example\.com<\/a>, 2026-12-24\. CC0/);
+  assert.match(html, /img-src data:/);
+  assert.match(html, /<li id="source-1"><a href="https:\/\/www\.rfc-editor/);
+  assert.match(courseHtml(c, [undefined], false), /<a href="setup\.html#tool-dig">dig<\/a>/);
+  c.modules[0].lessons[1].items.push({ id: "try", kind: "practice", title: "Try dig", objectives: ["dns"], tools: ["dig"] });
+  assert.match(indexHtml(c, c.modules[0], [...lengths, { minutes: 10, text: "10 min" }]), /<a href="\.\.\/setup\.html#tool-dig">dig<\/a>/);
+  const p = Practice.parse(JSON.parse(readFileSync("examples/dns/practice.json", "utf8")));
+  assert.match(practiceHtml(p, undefined, [{ label: "dig", href: "../../../setup.html#tool-dig" }]), /<h2>Before you start<\/h2><p>This practice uses <a href="\.\.\/\.\.\/\.\.\/setup\.html#tool-dig">dig<\/a>/);
+});
+
+test("a Setup page's screenshots: found by what they show, the newest wins, a changed button is missing again (rule 21)", () => {
+  const c = course();
+  const root = mkdtempSync(join(tmpdir(), "vla-shots-"));
+  try {
+    const picture = { url: "https://example.com/get", click: "Get dig", credit: "CC0" };
+    c.setup = [{ id: "dig", name: "dig", why: "w", from: "one-request", guides: [{ os: "mac", name: "Mac", download: { label: "Get", source: "rfc-1034" }, install: [{ text: "Click Get dig.", sources: ["rfc-1034"], picture }], check: { code: "dig", see: "x" } }] }];
+    assert.deepEqual(readShots(root, c).missing, [picture]);
+    mkdirSync(join(root, "setup"));
+    for (const date of ["2026-01-02", "2026-12-24"]) writeFileSync(join(root, "setup", `${shotKey("mac", picture)}-${date}.png`), date);
+    const { shots, missing } = readShots(root, c);
+    assert.deepEqual([missing.length, shots.get(shotKey("mac", picture))!.date], [0, "2026-12-24"]);
+    picture.click = "Get dig now";
+    assert.equal(readShots(root, c).missing.length, 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

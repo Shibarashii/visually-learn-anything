@@ -157,6 +157,16 @@ Each rule cites the row above it comes from. Defaults without a source are marke
     - **An item uses only what earlier items taught,** or explains the word in the same sentence. That covers readings, checks, quizzes, worked examples and check-yourself questions. `module.ts check` notes a reading or quiz that uses a glossary word taught later; whether it's explained there is judged in review.
     - **A detail that a later item or module teaches stays there.** A reading adds the full code, a comparison or a worked case at this item's level, not the next level down. In a course's first module, internals, limits and rare options are left out unless an objective names them.
     - **Code matches the videos:** the same file, names and commands.
+21. **One Setup page for the course's tools** (4C/ID: how-to information is given just in time). Added 2026-12-24, T68, at the user's request: the practices only checked that a tool was there, and never showed how to install it. The page is written, not a video: the learner copies commands from it, and install steps change. Guides for every system and pictures added the same day, at the user's request.
+    - **Each tool says** what it's for and the module that first needs it, then has a guide per system: a clear link to the official place to get it, how to install it, a command or two that prove it works, with what they should see, and what to do about the problems they're likely to meet.
+    - **Only when needed:** a tool joins the page when the first module that uses it is built, never all on day one.
+    - **Windows, Mac and Linux, always, from the most used to the least:** Windows, Mac, Ubuntu, Debian, Arch-based, then others (the user's choice, 2026-12-24). Every guide starts closed (the user's choice): the page is written ahead and can't know who's reading it. The course asks for the learner's own system (`learner.system`), so that it always has a guide. `other` links to the official guide for any system left out.
+    - **Windows and Mac guides are for people who don't use a terminal much** (the user's choice). They show a picture wherever there's something to find and click, and say how to open a terminal before the first command.
+    - **A picture shows the whole page, with a box around what to click** (signaling and spatial contiguity: Mayer, SPEC), so the learner recognises the site and sees where on it to look. `scripts/shots.ts` takes it from the live page, as that system's browser sees it, and finds the link or button by its text; when that text is gone, it fails instead of marking the wrong place. For an installer's own screens, it uses the official docs' pictures where they have them, with a box set by hand. The step names the button too. A command is text to copy, never a picture.
+    - **Credit every picture:** its page, owner, licence and date are under it. Installer pictures come only from pages with an open licence. A download page without one may be shown in a learner's own course, which stays on their computer, but not in one that's committed or published.
+    - **Safe and cited:** practice.md rule 9 holds. Every install step and fix cites an official page, and a step that gives a program more power over the computer says so, with the safer choice.
+    - **Tried for real where possible:** the author runs the check commands on their own system, and says in the report which guides and steps they couldn't try.
+    - It lives in `course.json` as `setup`, isn't an item, and doesn't count in the progress. Older courses without one build unchanged.
 
 ## How it works
 
@@ -287,7 +297,7 @@ vla-out/<course-slug>/
 
 A module in `course.json` is checked by `scripts/validate-course.ts`. A module has `lessons`, each with its `items` in the order the learner takes them, then the module `quiz`.
 
-- **Item fields:** `id`, `kind` (`video`, `reading`, `practice` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default). A practice may have `shownIn`, the id of the video or reading before it that shows its task (T64). A quiz inside a lesson is that lesson's **check**.
+- **Item fields:** `id`, `kind` (`video`, `reading`, `practice` or `quiz`), `title`, `objectives`, and for videos and readings a `role`: `epitome` or `elaboration` (the default). A practice may have `shownIn`, the id of the video or reading before it that shows its task (T64), and `tools`, the ids of the Setup page's tools it uses (rule 21): its page then links to them. A quiz inside a lesson is that lesson's **check**.
 - **Lesson fields:** `id`, `title`, `items`. **Module quiz:** `id`, `title`, `objectives`.
 - **Planned in two runs** (rule 17, ADR 0017): the course plan gives a module its `id`, `title`, `objectives`, `placement`, rough `hours` and, when the subject needs more time than the learner has, `core: true` on the core path. The module's own run adds `lessons` and `quiz`, together. Until then the module is *not planned*: the validator checks its objectives and hours only, and `module.ts init` refuses it.
 - **Titles:** an item's title becomes its storyboard's `lesson.topic` or its reading's title. A video title has at most 9 words, the intro card's cap (ADR 0012).
@@ -304,7 +314,7 @@ A module in `course.json` is checked by `scripts/validate-course.ts`. A module h
   - Items name only their own module's objectives.
   - Every objective names an existing outcome, and every outcome is served by at least one objective.
 - **Ids and sources:** module, objective, outcome and source ids are kebab-case and unique across the course. Lesson ids are unique within their module, and so are item ids, the module quiz's included. Sources are `https://` URLs (rule 12).
-- **Learner:** the storyboard's `Learner` (`prior`, `goal`), imported, plus optional `hours` and `purpose` from the intake. Both become required at the course level (T28g).
+- **Learner:** the storyboard's `Learner` (`prior`, `goal`), imported, plus optional `hours` and `purpose` from the intake, which become required at the course level (T28g), and `system`, which every tool then has a guide for (rule 21).
 
 ### How each item gets its context (T28f)
 

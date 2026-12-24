@@ -1,8 +1,9 @@
 // Checks a course.json outline against claude/specs/curriculum.md ("Module" → "The outline"): ids, sources,
 // item order and alignment. Simple-to-complex order within a module is judged in review.
 // Usage: node scripts/validate-course.ts <course.json>   → exit 0 if valid, 1 with one line per problem
-import { Course, isPlanned, teaches } from "../renderer/src/course.ts";
+import { Course, isPlanned, setupSteps, teaches } from "../renderer/src/course.ts";
 import type { Item } from "../renderer/src/course.ts";
+import { frameErrors } from "../renderer/src/code.ts";
 import { readJson } from "./page.ts";
 
 // Rule 16 as revised 2026-12-21 (ADR 0017): the subject sets how many modules and lessons, so only floors remain.
@@ -131,6 +132,33 @@ export const check = (input: unknown): string[] => {
       if (!items.has(t.item)) errors.push(`${at}: "${t.item}" isn't a video or reading of this module`);
       for (const s of t.sources) if (!course.sources.some((c) => c.id === s)) errors.push(`${at}: unknown source "${s}"`);
     }
+  }
+  // The Setup page (rule 21): every step cited, and no practice using a tool the page doesn't have yet.
+  const order = course.modules.map((m) => m.id);
+  unique((course.setup ?? []).map((t) => t.id), "tool ");
+  for (const t of course.setup ?? []) {
+    const at = `[setup] tool "${t.id}"`;
+    if (!order.includes(t.from)) errors.push(`${at}: \`from\` names no module: "${t.from}"`);
+    for (const os of ["windows", "mac", "linux"]) if (!t.guides.some((g) => g.os === os)) errors.push(`${at}: no guide for ${os}; every tool has Windows, Mac and Linux (rule 21)`);
+    const systems = t.guides.map((g) => ["windows", "mac", "linux"].indexOf(g.os));
+    if (systems.some((s, i) => s < (systems[i - 1] ?? 0))) errors.push(`${at}: guides go from the most used system to the least: Windows, Mac, then Linux (rule 21)`);
+    const names = t.guides.map((g) => g.name);
+    if (new Set(names).size < names.length) errors.push(`${at}: two guides have the same name`);
+    if (course.learner.system && !names.includes(course.learner.system)) errors.push(`${at}: no guide named "${course.learner.system}", the learner's \`system\` (rule 21)`);
+    const cited = [...t.guides.flatMap((g) => [g.download.source, ...setupSteps(g).flatMap((s) => s.sources)]), ...(t.other ? [t.other.source] : [])];
+    for (const s of new Set(cited)) if (!course.sources.some((c) => c.id === s)) errors.push(`${at}: unknown source "${s}"`);
+    for (const g of t.guides) for (const s of setupSteps(g)) {
+      const where = `tool "${t.id}" on ${g.name}, "${s.text.slice(0, 40)}"`;
+      errors.push(...frameErrors(where, s));
+      if (!s.picture) continue;
+      if (!s.picture.url.startsWith("https://")) errors.push(`[setup] ${where}: a picture shows a public https:// page`);
+      if (!s.text.includes(s.picture.click.replace(/…$/, ""))) errors.push(`[setup] ${where}: name what to click in the text too, "${s.picture.click}", for anyone who can't see the picture`);
+    }
+  }
+  for (const m of course.modules) for (const i of (m.lessons ?? []).flatMap((l) => l.items)) if (i.kind === "practice") for (const id of i.tools ?? []) {
+    const tool = course.setup?.find((t) => t.id === id);
+    if (!tool) errors.push(`[setup] practice "${i.id}" uses "${id}", which isn't in the course's \`setup\` (rule 21)`);
+    else if (order.indexOf(tool.from) > order.indexOf(m.id)) errors.push(`[setup] practice "${i.id}" uses "${id}" in module "${m.id}", before the module its \`from\` names`);
   }
   for (const o of course.outcomes) if (!served.has(o.id)) errors.push(`[alignment] outcome "${o.id}" has no module objective`);
 

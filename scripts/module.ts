@@ -10,18 +10,19 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { isFramed, type CodeFrame } from "../renderer/src/code.ts";
-import { isPlanned, itemGoal, teaches } from "../renderer/src/course.ts";
+import { isPlanned, itemGoal, setupSteps, teaches } from "../renderer/src/course.ts";
 import { Practice } from "../renderer/src/practice.ts";
-import type { Course, Item, Lesson, Module, PlannedModule } from "../renderer/src/course.ts";
+import type { Course, Guide, Item, Lesson, Module, PlannedModule, SetupStep, Tool } from "../renderer/src/course.ts";
 import { Quiz } from "../renderer/src/quiz.ts";
-import { Reading, readingMinutes } from "../renderer/src/reading.ts";
+import { inlineRuns, Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import { captionCues } from "./captions.ts";
 import { practiceHtml } from "./practice.ts";
 import { quizHtml } from "./quiz.ts";
 import { readingHtml, renderFigures } from "./reading.ts";
-import { countBar, doneAttr, escapeHtml as esc, icon, page, readJson, TICK, type Frame } from "./page.ts";
+import { CODE_CSS, codeBlock, countBar, doneAttr, escapeHtml as esc, icon, page, readJson, TICK, type Frame } from "./page.ts";
 import type { Crumb } from "./page.ts";
+import { readShots, shotKey, type Shots } from "./shots.ts";
 import { check } from "./validate-course.ts";
 import { check as checkPractice } from "./validate-practice.ts";
 import { check as checkQuiz } from "./validate-quiz.ts";
@@ -228,6 +229,65 @@ export const moduleFrame = (course: Course, m: PlannedModule, from: string, here
   };
 };
 
+// The Setup page (curriculum rule 21), beside course.json, and links to its tools from a folder of the course.
+const SETUP = "setup.html";
+const toolLinks = (course: Course, ids: string[], from: string) => (course.setup ?? []).filter((t) => ids.includes(t.id))
+  .map((t) => ({ label: t.name, href: `${posix.relative(from, SETUP)}#tool-${t.id}` }));
+const toolsOf = (p: Placed) => (p.item.kind === "practice" ? p.item.tools ?? [] : []);
+const linkList = (links: { label: string; href: string }[]) => links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(", ");
+
+export const setupHtml = (course: Course, shots: Shots) => {
+  const tools = course.setup!;
+  const cited = [...new Set(tools.flatMap((t) => t.guides.flatMap((g) => [g.download.source, ...setupSteps(g).flatMap((s) => s.sources)]).concat(t.other ? [t.other.source] : [])))];
+  const source = (id: string) => course.sources.find((s) => s.id === id)!;
+  const inline = (s: string) => inlineRuns(s).runs.map((r) => (r.kind === "code" ? `<code>${esc(r.value)}</code>` : r.kind === "bold" ? `<strong>${esc(r.value)}</strong>` : esc(r.value))).join("");
+  const step = (g: Guide) => (s: SetupStep) => {
+    const cites = `<sup>${s.sources.map((id) => { const n = cited.indexOf(id) + 1; return `<a href="#source-${n}" aria-label="Source ${n}">[${n}]</a>`; }).join("")}</sup>`;
+    const p = s.picture;
+    const shot = p && shots.get(shotKey(g.os, p))!;
+    return `<p>${inline(s.text)}${cites}</p>${s.code ? codeBlock(s.code, s) : ""}${p && shot ? `<figure class="shot"><a href="${esc(shot.file)}"><img src="${shot.src}" alt="${esc(`${p.image ? "The installer" : "The web page"}, with a red box around "${p.click}". Open it full size.`)}"></a><figcaption>Click what's in the red box. Picture from <a href="${esc(p.url)}" rel="noreferrer">${esc(new URL(p.url).hostname)}</a>, ${esc(shot.date)}. ${esc(p.credit)}</figcaption></figure>` : ""}`;
+  };
+  const guide = (g: Guide) => {
+    const from = source(g.download.source);
+    return `<details class="guide"><summary>${esc(g.name)}</summary>
+<p class="get"><a href="${esc(from.url)}" rel="noreferrer">${esc(g.download.label)}</a> <span class="meta">${esc(new URL(from.url).hostname)}</span></p>
+<h4>Install it</h4>
+<ol class="install">${g.install.map((s) => `<li>${step(g)(s)}</li>`).join("\n")}</ol>
+<h4>Check that it works</h4>
+${codeBlock(g.check.code, { terminal: true })}
+<p><strong>You should see:</strong> ${inline(g.check.see)}</p>
+${g.trouble ? `<h4>If something goes wrong</h4>\n${g.trouble.map((t) => `<details><summary>${inline(t.if)}</summary>${t.fix.map(step(g)).join("")}</details>`).join("\n")}` : ""}</details>`;
+  };
+  const section = (t: Tool) => {
+    const at = course.modules.findIndex((m) => m.id === t.from);
+    return `<section id="tool-${esc(t.id)}" aria-labelledby="h-${esc(t.id)}"><h2 id="h-${esc(t.id)}">${esc(t.name)}</h2>
+<p>${inline(t.why)}</p>
+<p class="meta">You need it from Module ${at + 1}: ${esc(course.modules[at].title)}</p>
+<h3>Choose your system</h3>
+${t.guides.map(guide).join("\n")}
+${t.other ? `<p>${inline(t.other.text)} <a href="${esc(source(t.other.source).url)}" rel="noreferrer">${esc(source(t.other.source).title)}</a></p>` : ""}</section>`;
+  };
+  const one = course.modules.length === 1; // no course page, so the trail goes through its module
+  return page({
+    title: `Setup · ${course.title}`,
+    dataImages: shots.size > 0,
+    frame: { trail: [one ? { href: `${moduleFolder(course, course.modules[0])}/index.html`, label: course.modules[0].title } : { href: "index.html", label: course.title }, { href: SETUP, label: "Setup" }] },
+    css: `${LAYOUT_CSS}${CODE_CSS}${TRANSCRIPT_CSS}
+section{border-top:1px solid var(--rule);margin-top:2.5rem} h3{margin:1.8rem 0 .6rem} h4{font-size:1.05rem;margin:1.6rem 0 .6rem} pre,figure.code{margin:.6rem 0 1rem}
+.guide>summary{font-size:1.1rem} .guide details{background:var(--background)}
+.get{margin:1rem 0} .get a{display:inline-block;padding:.6rem 1rem;margin-right:.5rem;border:2px solid var(--accent);border-radius:10px;font-weight:600;text-decoration:none} .get a:hover{text-decoration:underline}
+.shot{margin:.6rem 0 1.2rem} .shot img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:10px} .shot figcaption{font-size:.88rem;color:var(--textDim);margin-top:.4rem}
+.install{padding-left:1.4rem} .install li{margin:.8rem 0} .install p{margin:0 0 .4rem} details p{margin:.8rem 0 .4rem}
+sup{line-height:0} sup a{text-decoration:none;font-weight:600;font-size:.85em} .sources li{margin:.3rem 0;overflow-wrap:anywhere}`,
+    body: `<h1>Set up your tools</h1>
+<p>Install each tool when you reach the module that needs it, not all at once. Later modules may add more tools here.</p>
+<ul>${tools.map((t) => `<li><a href="#tool-${esc(t.id)}">${esc(t.name)}</a>, from Module ${course.modules.findIndex((m) => m.id === t.from) + 1}</li>`).join("")}</ul>
+${tools.map(section).join("\n")}
+<h2>Sources</h2>
+<ol class="sources">${cited.map((id, i) => `<li id="source-${i + 1}"><a href="${esc(source(id).url)}" rel="noreferrer">${esc(source(id).title)}</a></li>`).join("")}</ol>`,
+  });
+};
+
 // The module page: the lessons as cards of item rows, beside the module sidebar.
 export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) => {
   const placed = moduleItems(m);
@@ -235,6 +295,7 @@ export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) =
   const detail = (p: Placed) => `${kindLabel(p.item)}${teaches(p.item) && p.item.role === "epitome" ? ", the overview" : ""} · ${lengths[placed.indexOf(p)].text}`;
   const rows = (ps: Placed[]) => `<ol class="rows">${ps.map((p) => row(`${p.dir}/${PAGE[p.item.kind]}`, p.item.kind, p.item.title, detail(p), doneKey(course, m, p.item))).join("\n")}</ol>`;
   const quiz = placed.at(-1)!;
+  const tools = toolLinks(course, placed.flatMap(toolsOf), moduleFolder(course, m));
   return page({
     title: `${m.title} · ${course.title}`,
     css: LAYOUT_CSS,
@@ -242,7 +303,7 @@ export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) =
     body: `<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
 <p class="stats">${timeByKind(placed, lengths).map(esc).join('<span aria-hidden="true">·</span>')}</p>
-${m.intro ? `<p>${esc(m.intro.why)}</p>\n${m.intro.needs ? `<p><strong>You'll need:</strong> ${esc(m.intro.needs)}</p>\n` : ""}` : ""}${m.glossary ? `<p>Met a word you don't know? Look it up in the <a href="${GLOSSARY}">glossary</a>.</p>\n` : ""}<h2>What you'll learn</h2>
+${m.intro ? `<p>${esc(m.intro.why)}</p>\n${m.intro.needs ? `<p><strong>You'll need:</strong> ${esc(m.intro.needs)}</p>\n` : ""}` : ""}${m.glossary ? `<p>Met a word you don't know? Look it up in the <a href="${GLOSSARY}">glossary</a>.</p>\n` : ""}${tools.length ? `<p><strong>Tools for the practices:</strong> ${linkList(tools)}. Each link shows how to set it up.</p>\n` : ""}<h2>What you'll learn</h2>
 ${goals(m.objectives.map((o) => o.text))}
 <p class="meta">${m.placement === "review" ? "Your pre-quiz showed you know this already, so there's no overview: each lesson, then the quiz." : `Take them in this order: ${teaches(placed[0].item) && placed[0].item.role === "epitome" ? "the overview first" : "the basics first, then the overview"}, then each lesson with its check, then the module quiz.`}</p>
 ${m.lessons.map((l, k) => `<section class="card"><h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
@@ -298,14 +359,17 @@ ${keys[i].length ? `${countBar(keys[i], `Module ${i + 1} progress`)}\n` : ""}</s
   const { intro } = course;
   const used = new Set(welcome?.video.scenes.flatMap((s) => s.beats.flatMap((b) => b.sources ?? [])));
   const cited = [...new Map([...(intro?.sources.map((id) => course.sources.find((s) => s.id === id)!) ?? []), ...(welcome?.lesson.sources.filter((s) => used.has(s.id)) ?? [])].map((s) => [s.url, s])).values()];
+  const setup = course.setup ? `<h3>Set up your tools</h3>
+<p>The practices use tools on your own computer: ${linkList(toolLinks(course, course.setup.map((t) => t.id), "."))}. The <a href="${SETUP}">Setup page</a> shows how to install and check each one. Install it when you reach the module that needs it.</p>
+` : "";
   const start = intro ? `<h2>Start here</h2>
 ${welcome ? `${player(welcome, `${WELCOME}/video.mp4`)}\n${transcript(welcome)}\n` : ""}<p>${esc(intro.why)}</p>
 <p class="meta">Sources: ${cited.map((s) => `<a href="${esc(s.url)}">${esc(s.title)}</a>`).join(", ")}</p>
 <h3>Before you start, you need</h3>
 <ul>${intro.needs.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
-<h3>How the course works</h3>
+${setup}<h3>How the course works</h3>
 <p>Take the modules in order. Each lesson is a few short videos, sometimes with a reading to study at your own pace, and ends with a quick check. Each module ends with a quiz that points you back to anything worth another look.</p>
-` : "";
+` : setup;
   const list = intro
     ? intro.parts.map((p) => `<h2>${esc(p.title)}</h2>\n<p>${esc(p.text)}</p>\n${p.modules.map((id) => card(course.modules.find((m) => m.id === id)!)).join("\n")}`).join("\n")
     : `<h2>There are ${course.modules.length} modules in this course</h2>\n${course.modules.map(card).join("\n")}`;
@@ -385,12 +449,23 @@ const moduleInfo = (root: string, course: Course, m: Module): ModuleInfo => {
   return { minutes: moduleMinutes(lengths), counts: timeByKind(placed, lengths).filter((t) => t.endsWith("quizzes") || t.endsWith("quiz")) };
 };
 
-const writeCoursePage = (root: string, course: Course) => {
-  if (course.modules.length < 2) return;
+// The course page and the Setup page. A Setup page missing a screenshot isn't written; the rest still is.
+const writeCoursePage = (root: string, course: Course): string[] => {
+  const errors: string[] = [];
+  if (course.setup) {
+    const { shots, missing } = readShots(root, course);
+    if (missing.length) errors.push(`${SETUP}: no screenshot yet of ${missing.map((p) => `"${p.click}"`).join(", ")}; run node scripts/shots.ts <course.json>`);
+    else {
+      writeFileSync(join(root, SETUP), setupHtml(course, shots));
+      console.log(`Wrote ${join(root, SETUP)}`);
+    }
+  }
+  if (course.modules.length < 2) return errors;
   const built = course.modules.map((m) => moduleInfo(root, course, m));
   const welcome = existsSync(join(root, WELCOME, "video.mp4")) ? Storyboard.parse(JSON.parse(readFileSync(join(root, WELCOME, "storyboard.json"), "utf8"))) : undefined;
   writeFileSync(join(root, "index.html"), courseHtml(course, built, existsSync(join(root, finalFolder(course), "quiz.html")), welcome));
   console.log(`Wrote ${join(root, "index.html")}`);
+  return errors;
 };
 
 // Glossary words a reading or quiz uses before the item that teaches them (rule 20). Notes, not errors: a word may be
@@ -479,7 +554,7 @@ export const indexModule = (root: string, course: Course, m: PlannedModule): str
     switch (p.item.kind) {
       case "video": return videoHtml(course, m, lengths, i, Storyboard.parse(json(p)));
       case "quiz": return quizHtml(Quiz.parse(json(p)), moduleFrame(course, m, p.dir, p));
-      case "practice": return practiceHtml(Practice.parse(json(p)), moduleFrame(course, m, p.dir, p));
+      case "practice": return practiceHtml(Practice.parse(json(p)), moduleFrame(course, m, p.dir, p), toolLinks(course, toolsOf(p), `${moduleFolder(course, m)}/${p.dir}`));
       case "reading": return readingHtml(Reading.parse(json(p)), figures.get(p)!, moduleFrame(course, m, p.dir, p));
     }
   };
@@ -525,7 +600,7 @@ export const indexAll = (root: string, course: Course): string[] => {
   }
   if (existsSync(join(root, finalFolder(course), "quiz.html"))) errors.push(...indexFinal(root, course).map((e) => `${finalFolder(course)}: ${e}`));
   else console.log(`skipped ${finalFolder(course)}: not built yet`);
-  writeCoursePage(root, course);
+  errors.push(...writeCoursePage(root, course));
   return errors;
 };
 
@@ -557,7 +632,7 @@ if (import.meta.main) {
       write(rel, file);
     } else {
       fail(indexFinal(root, course));
-      writeCoursePage(root, course);
+      fail(writeCoursePage(root, course));
     }
   } else {
     const found = course.modules.find((x) => x.id === moduleId);
@@ -573,7 +648,7 @@ if (import.meta.main) {
     } else if (command === "init") for (const { path: rel, file } of starts(course, m)) write(rel, file);
     else {
       fail(indexModule(root, course, m));
-      writeCoursePage(root, course);
+      fail(writeCoursePage(root, course));
     }
   }
 }

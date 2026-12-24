@@ -1,6 +1,7 @@
 // The only definition of the course outline format (ADR 0013, claude/specs/curriculum.md). Each item's own file
 // (storyboard, reading, quiz) is made from it later; ordering and alignment rules live in scripts/validate-course.ts.
 import { z } from "zod";
+import { frameFields } from "./code.ts";
 import { Learner } from "./storyboard.ts";
 
 const id = z.string().min(1);
@@ -14,7 +15,8 @@ export const Item = z.discriminatedUnion("kind", [
   z.object({ ...common, kind: z.literal("quiz") }),
   // The learner does the task, after the items that show it (claude/specs/practice.md). Strict: it has no `role`,
   // since a practice is never the epitome. `shownIn`: the video or reading before it that shows the task.
-  z.object({ ...common, kind: z.literal("practice"), shownIn: id.optional() }).strict(),
+  // `tools`: what it uses from the course's `setup`, so its page can link there.
+  z.object({ ...common, kind: z.literal("practice"), shownIn: id.optional(), tools: z.array(id).min(1).optional() }).strict(),
 ]);
 
 // A lesson: about 30 minutes on 1–2 objectives, its items in order, closed by a quiz item, its check
@@ -36,6 +38,34 @@ export const CourseIntro = z.object({
 
 // One word in a module's glossary (curriculum rule 19), in plain words, with the video or reading that teaches it.
 export const Term = z.object({ term: text, text, item: id, sources: z.array(id).min(1) }).strict();
+
+// A step on the Setup page (curriculum rule 21). `picture`: a web page, taken whole by scripts/shots.ts with a box drawn
+// around what to click. `click`: that link or button's exact text ("Download Python 3…" matches one that goes on, with a
+// version). `image`: instead, a picture on that page, such as an installer's screen: its file name, and the box as
+// [left, top, width, height] in the picture's own pixels, set by hand. `credit`: whose page it is, and its licence.
+export const SetupStep = z.object({
+  text, code: text.optional(), ...frameFields, sources: z.array(id).min(1),
+  picture: z.object({
+    url: z.url(), click: text, credit: text,
+    image: z.object({ file: text, box: z.tuple([z.number(), z.number(), z.number(), z.number()]) }).strict().optional(),
+  }).strict().optional(),
+}).strict();
+// How to set up a tool on one system. `download`: the official page to get it from, a source.
+export const Guide = z.object({
+  os: z.enum(["windows", "mac", "linux"]),
+  name: text, // "Windows", "Ubuntu"
+  download: z.object({ label: text, source: id }).strict(),
+  install: z.array(SetupStep).min(1),
+  check: z.object({ code: text, see: text }).strict(), // commands that prove it works, and what they show
+  trouble: z.array(z.object({ if: text, fix: z.array(SetupStep).min(1) }).strict()).optional(),
+}).strict();
+export const Tool = z.object({
+  id, name: text,
+  why: text, // what it's for
+  from: id, // the module that first needs it
+  guides: z.array(Guide).min(3),
+  other: z.object({ text, source: id }).strict().optional(), // for any system without a guide
+}).strict();
 
 export const Module = z.object({
   id,
@@ -60,14 +90,19 @@ export const Course = z.object({
   title: text,
   // The intake's answers. `hours` and `purpose` become required at the course level (T28g).
   // `in-depth` exists only at the course level: its items get `use` (`itemGoal`), plus mistakes and variations (rule 16).
-  learner: Learner.extend({ goal: z.enum(["gist", "use", "in-depth"]), hours: z.number().positive().optional(), purpose: text.optional() }),
+  learner: Learner.extend({ goal: z.enum(["gist", "use", "in-depth"]), hours: z.number().positive().optional(), purpose: text.optional(), system: text.optional() }),
   outcomes: z.array(z.object({ id, text })).min(1),
   intro: CourseIntro.optional(),
+  setup: z.array(Tool).min(1).optional(),
   sources: z.array(z.object({ id, title: text, url: z.url() })),
   modules: z.array(Module).min(1),
 });
 
 export type Item = z.infer<typeof Item>;
+export type Tool = z.infer<typeof Tool>;
+export type Guide = z.infer<typeof Guide>;
+export type SetupStep = z.infer<typeof SetupStep>;
+export const setupSteps = (g: Guide) => [...g.install, ...(g.trouble ?? []).flatMap((t) => t.fix)];
 // Videos and readings teach an objective; a practice applies one already taught, and a quiz checks it.
 export const teaches = (i: Item): i is Extract<Item, { kind: "video" | "reading" }> => i.kind === "video" || i.kind === "reading";
 export type PlannedModule = Module & { lessons: Lesson[]; quiz: NonNullable<Module["quiz"]> };

@@ -90,6 +90,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.jso
 
 Show `outline.md` in chat: modules with placement, rough hours and objectives, the core path when there is one, and the sources. Say that each module's lessons are planned, and shown for approval, when its turn comes (rule 13). In one AskUserQuestion call, ask the learner to:
 - approve it or ask for changes, including moving a module between `teach` and `review` (a module moved back to `teach` needs its overview item again);
+- say **which system** they'll work on, only when the course will use tools on their own computer: Windows, Mac or Linux (which one). Save it as `learner.system`; the Setup page covers all three, and always has a guide for theirs (rule 21);
 - choose **narrated** (costs one ElevenLabs run per video) or **silent preview** (muted videos with captions, free, narratable later). With no ElevenLabs key, say narrated videos use the free local voice.
 
 Change, validate and regenerate `outline.md` until they approve. **Generate nothing before approval.**
@@ -122,6 +123,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.jso
 
 4. **The learner approves the plan** (rule 13): show this module's part of `outline.md`, each reading's trigger, each practice's why and each coding practice's trigger and language (ask whether they can write it, if the intake didn't say), the number of videos, and any objective the module planner added. Change and validate until they approve. **Build nothing before approval.**
 
+5. **Tools.** For each tool the module's practices use, or its readings' commands need, that the course's `setup` doesn't have yet, add it now (6a'). Ask for `learner.system` first if the intake didn't.
+
 Once they approve, start the module's files:
 
 ```bash
@@ -129,6 +132,31 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course
 ```
 
 This writes each item's file, in `NN-<lesson>/NN-<item>/` folders, with what the outline decides: a storyboard's `lesson`, a reading's header and its `fits` link to the overview, a practice's header and its `fits` link to the item that shows the task (the outline's `shownIn`), and a quiz's objectives with `revisit` links (a check: its own objectives; the module quiz from module 2 on: earlier modules' objectives too). It never overwrites a file that exists. **Don't edit those parts.** Fill in the rest. Each file starts with every course source and a quiz with every objective it might ask about: remove the ones the item doesn't use.
+
+### 6a'. The Setup page
+
+The course has one page that shows how to install its tools (rule 21), written from `setup` in `course.json` by `module.ts index`. The format is `Tool` in `${CLAUDE_PLUGIN_ROOT}/renderer/src/course.ts`. Add a tool with the first module that needs it, not before.
+
+- `why`: what it's for, in a sentence or two, with no word the course hasn't explained. `from`: the module's id.
+- `guides`: Windows, Mac and Linux, always, whatever the learner uses, in this order: Windows, Mac, Ubuntu, Debian, Arch-based, then others (one Linux guide per family whose steps differ). `name` the learner's own the same as `learner.system`.
+- Write the Windows and Mac guides for someone who doesn't use a terminal: one action per step, a picture wherever there's something to find and click, and a step that opens a terminal before the first command. `other` links to the official guide for the rest.
+- Each guide's `download`: a `label` such as "Download Docker Desktop for Windows" and the official page as its `source`, never a third-party site or a link straight to an installer file, which goes out of date.
+- `install`: numbered steps, commands verbatim, from the tool's official docs (or the system's own package docs) that you fetched and read now, not from memory: install steps change. Cite every step. Use the current way, never a deprecated one, and install the parts the course's commands need, such as a plugin.
+- `picture`, on a step where the learner has to find a link or button: the page's `url`, the exact text to `click` (end it with "…" when a version number follows; the step's text names it too) and a `credit` with the owner and licence. The script shows the whole page. For an installer's screens, look in the tool's official docs for pictures of them: give the page's `url`, the `image`'s file name and the `box` around the button, in the picture's own pixels. If there are none, describe the screens in words. Never a picture of a command.
+- An installer picture needs an open licence. A download page without one is fine in a learner's own course, but never in one that will be committed or published: say so in your report.
+- When a step gives a program or user more power over the computer, say what it allows and give the safer choice first. When a tool isn't free for everyone, say who has to pay.
+- `check`: commands that prove it works, not just that it's there, and what the learner should see.
+- `trouble`: the 1–4 problems a learner is most likely to meet on that system (permission, not running, an old version), each with its fix, cited. Quote the message they'll see.
+- Name the tools in each practice's `tools`; its page links to them. The practice's own `setup` then only checks the tool and prepares its task.
+- Run the `check` commands and any fix you can run safely on this computer. Never install, or change the learner's system settings, yourself. Say in your report which guides and steps you couldn't try.
+
+Then take the pictures, and look at each one: the box must be on the right button.
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/shots.ts" vla-out/<course-slug>/course.json
+```
+
+A `FAILED` line means the page changed: open it, and correct the step. Run it again when you build a later module, so old pictures are replaced.
 
 ### 6b. The videos, overview first
 
