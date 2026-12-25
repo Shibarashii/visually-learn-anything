@@ -4,6 +4,7 @@
 //                                                             course frame (specs/pages.md), then the course page
 //   node scripts/module.ts index <course.json> all           → every page of the course: each built module, the final quiz, the course page
 //   node scripts/module.ts check <course.json> <module-id>   → every validator on the module's files, in item order
+//   node scripts/module.ts questions <course.json> <module-id|final> → every question asked so far, up to and including that module
 //   node scripts/module.ts init|index <course.json> final    → the course's cumulative final quiz: start NN-final/quiz.json; its page
 // Paths are relative to the folder holding course.json: <NN-module>/<NN-lesson>/<NN-item>/, and the module quiz at
 // <NN-module>/<NN-quiz>/, numbered after the lessons (ADR 0016).
@@ -604,6 +605,34 @@ export const indexAll = (root: string, course: Course): string[] => {
   return errors;
 };
 
+// Every question the learner has met up to and including a module (all of them for the final quiz), so a new one can be
+// compared with the rest (rule 14, T70): each video's prompts and quiz items, each reading's worked-example and
+// check-yourself questions, each practice's `explain`, each check and module quiz. One line each, `where: question -> answer`.
+// Files not started, or still empty, have nothing to list. Files are read as they are, valid or not: this runs mid-writing.
+export const askedQuestions = (root: string, course: Course, upTo?: Module): string[] => {
+  const asked = (kind: Item["kind"], data: any): [string, string][] => {
+    switch (kind) {
+      case "video": return (data.video?.scenes ?? []).flatMap((s: any) => s.items ?? [s]).map((q: any) => [q.question, q.answer]);
+      case "reading": return (data.sections ?? []).flatMap((s: any) => s.blocks ?? []).map((b: any) => [b.check ?? b.explain, b.answer]);
+      case "practice": return [[data.explain, data.answer]];
+      case "quiz": return (data.questions ?? []).map((q: any) => [q.prompt,
+        q.options ? q.options.filter((o: any) => o.correct).map((o: any) => o.text).join(" + ") : q.accept ? q.accept.join(" / ") : [q.answer, q.unit].filter((x) => x !== undefined).join(" ")]);
+    }
+  };
+  const list = (rel: string, kind: Item["kind"]) => {
+    const file = join(root, rel, FILE[kind]);
+    if (!existsSync(file)) return [];
+    let data: unknown;
+    try { data = JSON.parse(readFileSync(file, "utf8")); } catch (e) { throw new Error(`Can't read ${file}: ${(e as Error).message}`); }
+    return asked(kind, data).filter(([q]) => q).map(([q, a]) => `${rel} (${KIND[kind].toLowerCase()}): ${q} -> ${a ?? ""}`.replace(/\s+/g, " "));
+  };
+  const modules = upTo ? course.modules.slice(0, course.modules.indexOf(upTo) + 1) : course.modules;
+  return [
+    ...modules.filter(isPlanned).flatMap((m) => moduleItems(m).flatMap(({ item, dir }) => list(`${moduleFolder(course, m)}/${dir}`, item.kind))),
+    ...(upTo ? [] : list(finalFolder(course), "quiz")),
+  ];
+};
+
 const fail = (errors: string[]) => {
   if (!errors.length) return;
   console.error(errors.join("\n"));
@@ -612,8 +641,8 @@ const fail = (errors: string[]) => {
 
 if (import.meta.main) {
   const [command, path, moduleId] = process.argv.slice(2);
-  const usage = "Usage: node scripts/module.ts init|index|check <path/to/course.json> <module-id|final>, or index <path/to/course.json> all";
-  const input = readJson(["init", "index", "check"].includes(command) ? path : undefined, usage);
+  const usage = "Usage: node scripts/module.ts init|index|check|questions <path/to/course.json> <module-id|final>, or index <path/to/course.json> all";
+  const input = readJson(["init", "index", "check", "questions"].includes(command) ? path : undefined, usage);
   fail(check(input));
   const course = input as Course;
   const root = dirname(path!);
@@ -627,7 +656,8 @@ if (import.meta.main) {
 
   if (command === "index" && moduleId === "all") fail(indexAll(root, course));
   else if (moduleId === "final") {
-    if (command === "init") {
+    if (command === "questions") console.log(askedQuestions(root, course).join("\n"));
+    else if (command === "init") {
       const { path: rel, file } = finalStart(course);
       write(rel, file);
     } else {
@@ -640,7 +670,8 @@ if (import.meta.main) {
     // Lessons come from the module's own planning run (rule 17), approved by the learner (rule 13).
     if (!isPlanned(found!)) fail([`Module "${moduleId}" isn't planned yet: plan its lessons and quiz in course.json first (curriculum rule 17)`]);
     const m = found as PlannedModule;
-    if (command === "check") {
+    if (command === "questions") console.log(askedQuestions(root, course, m).join("\n"));
+    else if (command === "check") {
       const { errors, notes } = checkModule(root, course, m);
       if (notes.length) console.error(notes.join("\n"));
       fail(errors);

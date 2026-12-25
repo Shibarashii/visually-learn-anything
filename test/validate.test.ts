@@ -848,6 +848,17 @@ test("timing (T67): a part first named in a later sentence arrives on a step, no
   assert.deepEqual(errorsFor(board, "timing"), []);
 });
 
+test("timing (T70): the limit is stricter on estimates than on a real voice, which may run slower", () => {
+  const board = withPump();
+  const beat = scene(board, "mechanism").beats[1];
+  beat.narration = "Watch the other side. The inlet valve swings open."; // 9 words: 3.6 s estimated, sentence 2 at about 1.5 s
+  assert.equal(errorsFor(board, "timing").length, 1);
+  beat.durationInSeconds = 3.3; // the same lead, now measured: about 1.4 s
+  assert.deepEqual(errorsFor(board, "timing"), []);
+  beat.durationInSeconds = 4.5;
+  assert.equal(errorsFor(board, "timing").length, 1);
+});
+
 test("arrow notes (T67): an arrow from a newer part back to an older one is reported, not failed", () => {
   const board = withPump();
   const pump = scene(board, "mechanism");

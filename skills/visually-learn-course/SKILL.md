@@ -239,13 +239,13 @@ Only prove an exercise you wrote in this run, never one from a course someone el
 
 Fill each lesson's check and the module quiz's `quiz.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/quiz.json`. It shows the format only.
 
-**First list what the videos already ask** (rule 14), so that no question repeats it. Use the module's folder, or the course's folder when a question looks back:
+**First list what the learner has already been asked** (rule 14), in this module and every earlier one, so that no question repeats it: the videos' prompts and quizzes, the readings' questions, each practice's `explain`, and the checks and module quizzes. Run it again as you go; it includes the questions you've just written:
 
 ```bash
-node -e 'for (const f of fs.globSync(process.argv[1] + "/**/storyboard.json").sort()) for (const s of JSON.parse(fs.readFileSync(f)).video.scenes) for (const q of s.items ?? [s]) if (q.question) console.log(`${f.split("/").at(-2)}: ${q.question} -> ${q.answer}`)' <folder>
+node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" questions vla-out/<course-slug>/course.json <module-id>
 ```
 
-- **Ask about a new case.** The same case with other numbers or names is still a repeat, and so is one from a video's worked example, a reading's check-yourself question or a practice. Change what happens, so that the learner has to think it through again.
+- **Ask about a new case.** The same case with other numbers or names is still a repeat, and so is one from a video's worked example, a reading's check-yourself question, a practice or an earlier module's quiz. Change what happens, so that the learner has to think it through again.
 - **A check has 3–5 questions** on objectives the module has taught so far, and never looks back at earlier modules. It's practice on the way: the same rules below, smaller.
 - **The module quiz has 5–10 questions.** Each checks one objective, at that objective's level. Ask the learner to predict, choose why or apply the idea to a new case, never to recall the video's wording.
 - **From module 2 on, about one in four looks back** (20–40%): questions on an earlier module's objective, marked `"review": true` (rule 9).
@@ -279,7 +279,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" check vla-out/<course-slug>/cours
 
 Then the review loop (curriculum rule 15), each pass a fresh subagent briefed as `${CLAUDE_PLUGIN_ROOT}/skills/visually-learn-course/references/teaching-critic.md` says:
 
-1. **Module review**, with this module's readings, practices, checks, quiz and video storyboards. Fix what it finds. Check the facts in any text it proposes before you use it.
+1. **Module review**, with this module's readings, practices, checks, quiz and video storyboards, and the output of step 6d's `module.ts questions`. Fix what it finds. Check the facts in any text it proposes before you use it.
 2. **Source check**, with the same files and the list of what you changed. Fix what it finds.
 3. **Second look**, at the changed items only: `module.ts check`, then the module review's checks on those items. At most two rounds in all. Put anything still open in the videos' `review.md`, with why.
 
@@ -319,7 +319,7 @@ After the last module, when the learner asks for it:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" init vla-out/<course-slug>/course.json final
 ```
 
-Fill `NN-final/quiz.json` by step 6d's rules: 10–15 questions, at least one on every module, look-alikes interleaved, no `review` marks. Remove the objectives you don't ask about. Give it step 6e's module review, with the final quiz and every module's storyboards. Then:
+Fill `NN-final/quiz.json` by step 6d's rules (`module.ts questions … final` lists the whole course's questions): 10–15 questions, at least one on every module, look-alikes interleaved, no `review` marks. Remove the objectives you don't ask about. Give it step 6e's module review, with the final quiz, every module's storyboards and that list. Then:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-quiz.ts" vla-out/<course-slug>/NN-final/quiz.json

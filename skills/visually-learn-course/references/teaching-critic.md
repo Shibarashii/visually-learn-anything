@@ -54,13 +54,13 @@ Item-writing flaws that code can see (option length, "all of the above", "always
 
 **When:** step 6e of the course skill, after the module's readings, practices and quizzes validate, before their pages are built.
 
-**Give it:** the paths of the module's `reading.json`, `practice.json`, `quiz.json` (each lesson's check and the module quiz) and each video's `storyboard.json`, in item order, each coding practice's `exercise/` and `solution/` folders, and `course.json` for its `setup`. Nothing else.
+**Give it:** the paths of the module's `reading.json`, `practice.json`, `quiz.json` (each lesson's check and the module quiz) and each video's `storyboard.json`, in item order, each coding practice's `exercise/` and `solution/` folders, and `course.json` for its `setup`. Also the output of `module.ts questions <course.json> <module-id>`: every question this and earlier modules ask, with its answer. Nothing else.
 
 > You are reviewing one module of a course: its videos, readings, practices, lesson checks and module quiz. Read every file at the paths given. In a `storyboard.json`, read only `lesson.objectives` and each scene's `role`, `question`, `answer` and beats' `narration`: ignore positions and drawing. In `quiz.json`, the right option has `"correct": true`; questions marked `"review": true` look back at an earlier module.
 >
 > Check each of these, and report only what fails:
 > 1. **Each question tests its objective at the objective's level.** For "explain" or "compare", the learner predicts, chooses why or applies the idea to a case the videos didn't show. A question answerable by recalling a sentence of narration fails.
-> 2. **No question repeats a video's `prompt` or `quiz` scene** (same case, same answer). The quiz must ask something new.
+> 2. **No question repeats one the learner has already met** (same case, same answer; other numbers or names are still the same case). Compare each check and module-quiz question with every other line of the question list: this module's videos, readings, practices and checks, and every earlier module's. The quiz must ask something new.
 > 3. **Each wrong option is a real misconception** a learner of this level might hold, not a joke or an obvious mismatch. One that nobody would pick fails.
 > 4. **No option gives the answer away** through its grammar, a word echoed from the stem, or being the only precise or hedged one.
 > 5. **Each reading adds to the videos:** it carries the worked example with real values, definitions and details the narration skips. A section that retells the narration in prose fails.

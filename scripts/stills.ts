@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { INTRO_FRAMES, Storyboard, beatFrames, totalFrames } from "../renderer/src/storyboard.ts";
 import { SETTLE_FRAMES, expandSteps } from "../renderer/src/motion.ts";
 
@@ -67,13 +67,14 @@ if (import.meta.main) {
   // Short beats can sample the same frame twice, so render each frame once and copy it to every name.
   const frames = [...new Set(shots.map((s) => s.frame))].sort((a, b) => a - b);
   const tmp = mkdtempSync(join(tmpdir(), "vla-frames-"));
-  // REMOTION_GEOMETRY makes each frame write what it drew (renderer/src/geometry.tsx); the CLI puts those
-  // artifacts in out/Lesson/geometry/ under that folder, so clear it first and move each file next to its PNG.
+  // REMOTION_GEOMETRY makes each frame write what it drew (renderer/src/geometry.tsx); the CLI always
+  // puts artifacts under out/Lesson/ in the plugin root, so each run gets a folder of its own there, named after its
+  // unique temp folder: several authors render at once (T70). Each file is then copied next to its PNG.
   const root = resolve(import.meta.dirname, "..");
-  const geometry = join(root, "out", "Lesson", "geometry");
-  rmSync(geometry, { recursive: true, force: true });
+  const run = basename(tmp);
+  const geometry = join(root, "out", "Lesson", "geometry", run);
   try {
-    const files = renderFrames(path, frames, tmp, scale ? [scale] : [], { REMOTION_GEOMETRY: "1" });
+    const files = renderFrames(path, frames, tmp, scale ? [scale] : [], { REMOTION_GEOMETRY: run });
     for (const { name, frame } of shots) {
       const file = files.get(frame);
       if (!file) throw new Error(`Remotion wrote no image for frame ${frame}`);

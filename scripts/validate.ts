@@ -140,12 +140,16 @@ const checkReveal = (scenes: Scene[], scene: Scene, fail: (rule: string, message
 // late in one long sentence isn't caught; the critic judges both.
 // An empty screen is worse than an early picture, so what the scene names first may open it.
 const MAX_LEAD = 1.5; // seconds: default, no source sets it; the short opener "First, the key term." passes
+// Before narration the leads are estimates and the real voice is often slower, so the limit is lower. Over 148 narrated
+// videos, 1.5 missed 11 of the 84 early pictures; 1.15 misses none and flags 29 that would have passed (T70).
+const MAX_ESTIMATED_LEAD = 1.15;
 const checkTiming = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void) => {
   const { parts, hidden } = drawingOf(scenes, scene);
   const shown = shownAfter(expandSteps(scene.beats), hidden);
   let [lit, idx]: [string[], number] = [[], 0];
   for (const [i, beat] of scene.beats.entries()) {
     const said = sentencesOf(beat);
+    const limit = beat.durationInSeconds === undefined ? MAX_ESTIMATED_LEAD : MAX_LEAD;
     let start = 0;
     for (const [k, piece] of expandSteps([beat]).entries()) {
       const now = litIds(piece.highlight);
@@ -157,7 +161,7 @@ const checkTiming = (scenes: Scene[], scene: Scene, fail: (rule: string, message
         const at = part?.label ? sentence(part) : -1;
         if (at === opening) continue;
         const lead = at < 0 ? 0 : said[at].start - start;
-        if (lead > MAX_LEAD) {
+        if (lead > limit) {
           const where = `scene "${scene.id}" beat ${i + 1}${k ? ` step ${k}` : ""}`;
           fail("timing", `${where}: "${id}" ${piece.show?.includes(id) ? "appears" : "lights"} ${lead.toFixed(1)} s before the narration gets to it, in sentence ${at + 1}; start the beat on what sentence 1 is about, and bring "${id}" in on a step (one step per later sentence, \`{}\` where nothing changes), or split the beat`);
         }
