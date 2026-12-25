@@ -919,6 +919,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T60
   - Done 2026-12-24. Tried from disk in headless Chrome and in the app's preview (the fallback). Not clicked through to VS Code, and not tried on Windows or Mac.
 
+- [x] **T70: Three faults from building module 3** (the user's request, 2026-12-25)
+  - Description: (1) `stills.ts` runs at the same time deleted each other's geometry; each run now writes to its own folder, and Remotion's bundle cache is off, because parallel runs also crashed on it. (2) Pictures that passed the `timing` check on estimates failed after narration; the limit is now 1.15 s before narration and still 1.5 s after. (3) Quiz questions repeated earlier cases; `module.ts questions` lists every question asked in this and earlier modules, for the author (step 6d) and the module review.
+  - Acceptance: tests for all three; three real `stills.ts` runs at once each give complete frames and geometry.
+  - Size: S · Depends on: T66, T67
+  - Done 2026-12-25. Tried on 148 narrated videos: the old limit missed 11 of 84 early pictures, the new one none, with 29 flags that would have passed. The list was run on module 3 of the containers course (361 questions). The review hasn't been tried with the list yet.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)

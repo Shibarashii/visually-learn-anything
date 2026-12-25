@@ -11,7 +11,7 @@ import { outlineMd } from "../scripts/outline.ts";
 import { Practice } from "../renderer/src/practice.ts";
 import { practiceHtml } from "../scripts/practice.ts";
 import { readShots, shotKey } from "../scripts/shots.ts";
-import { checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, earlyTerms, finalFolder, finalFrame, finalKey, finalStart, glossaryHtml, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, setupHtml, starts, trail, videoHtml } from "../scripts/module.ts";
+import { askedQuestions, checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, earlyTerms, finalFolder, finalFrame, finalKey, finalStart, glossaryHtml, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, setupHtml, starts, trail, videoHtml } from "../scripts/module.ts";
 import { page, siteHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
@@ -434,4 +434,43 @@ test("a Setup page's screenshots: found by what they show, the newest wins, a ch
     picture.click = "Get dig now";
     assert.equal(readShots(root, c).missing.length, 1);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("questions: everything asked in this and earlier modules, in order, with its answer (T70)", () => {
+  const c = course();
+  c.modules[0].lessons[1].items.push({ id: "do-it", kind: "practice", title: "Look up a name", objectives: ["dns"], shownIn: "dns" });
+  const later = structuredClone(c.modules[0]);
+  Object.assign(later, { id: "later", lessons: [], quiz: { ...later.quiz, id: "later-quiz" } });
+  c.modules.push(later);
+  const root = mkdtempSync(join(tmpdir(), "vla-questions-"));
+  const write = (rel: string, data: unknown) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), JSON.stringify(data)); };
+  try {
+    write("01-one-request/01-trip/01-overview/storyboard.json", { video: { scenes: [
+      { primitive: "illustration" }, { primitive: "prompt", question: "What comes\nfirst?", answer: "The name" }, { primitive: "quiz", items: [{ question: "Then?", answer: "The page" }] },
+    ] } });
+    write("01-one-request/01-trip/02-check/quiz.json", { questions: [
+      { type: "single", prompt: "Which one?", options: [{ text: "This", correct: true }, { text: "That" }] },
+      { type: "number", prompt: "How long?", answer: 0, unit: "s" }, { type: "exact", prompt: "Which record?", accept: ["A", "a"] },
+    ] });
+    write("01-one-request/02-finding/02-dns-reading/reading.json", { sections: [{ blocks: [{ text: "Skipped" }, { example: "e", explain: "Why step 2?", answer: "Because" }, { check: "Why cache?", answer: "Speed" }] }] });
+    write("01-one-request/02-finding/03-do-it/practice.json", { explain: "Why ask twice?", answer: "The cache" });
+    write("02-later/01-later-quiz/quiz.json", { questions: [] }); // started, not written
+    write("03-final/quiz.json", { questions: [{ type: "exact", prompt: "Last?", accept: ["Yes"] }] });
+    const first = [
+      "01-one-request/01-trip/01-overview (video): What comes first? -> The name",
+      "01-one-request/01-trip/01-overview (video): Then? -> The page",
+      "01-one-request/01-trip/02-check (quiz): Which one? -> This",
+      "01-one-request/01-trip/02-check (quiz): How long? -> 0 s",
+      "01-one-request/01-trip/02-check (quiz): Which record? -> A / a",
+      "01-one-request/02-finding/02-dns-reading (reading): Why step 2? -> Because",
+      "01-one-request/02-finding/02-dns-reading (reading): Why cache? -> Speed",
+      "01-one-request/02-finding/03-do-it (practice): Why ask twice? -> The cache",
+    ];
+    assert.deepEqual(askedQuestions(root, c, c.modules[1]), first, "a later module lists the earlier ones");
+    write("02-later/01-later-quiz/quiz.json", { questions: [{ type: "exact", prompt: "Later?", accept: ["Yes"] }] });
+    assert.deepEqual(askedQuestions(root, c, c.modules[0]), first, "an earlier module leaves out later ones");
+    assert.deepEqual(askedQuestions(root, c), [...first, "02-later/01-later-quiz (quiz): Later? -> Yes", "03-final (quiz): Last? -> Yes"], "the final quiz: everything");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

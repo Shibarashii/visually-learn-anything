@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Artifact, continueRender, delayRender, useCurrentFrame } from "remotion";
 import { theme } from "./theme.ts";
 
-// Review geometry (ADR 0006): when REMOTION_GEOMETRY=1, each rendered frame writes what it drew as
-// `geometry/<frame>.json`: every tagged element's box in video pixels, as laid out, with real font widths,
+// Review geometry (ADR 0006): when REMOTION_GEOMETRY names a run, each rendered frame writes what it drew as
+// `geometry/<run>/<frame>.json` (a folder per run, so parallel runs keep apart): every tagged element's box in video pixels, as laid out, with real font widths,
 // transforms and halo reach. `scripts/stills.ts` turns it on; normal renders never measure or write anything.
-export const GEOMETRY = process.env.REMOTION_GEOMETRY === "1";
+export const GEOMETRY = process.env.REMOTION_GEOMETRY;
 
 // Primitives tag what they draw: `data-geo="part|stroke|halo|label"`, `data-geo-id` (the storyboard id) and
 // `data-geo-pad`, how far ink reaches past the element's box (getBoundingClientRect leaves SVG strokes out).
@@ -85,7 +85,7 @@ const Measure: React.FC<{ frame: number }> = ({ frame }) => {
   useEffect(() => {
     if (content) continueRender(handle);
   }, [content, handle]);
-  return content ? <Artifact filename={`geometry/${frame}.json`} content={content} /> : null;
+  return content ? <Artifact filename={`geometry/${GEOMETRY}/${frame}.json`} content={content} /> : null;
 };
 
 export const Geometry: React.FC = () => {
