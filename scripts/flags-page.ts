@@ -33,14 +33,6 @@ const place = () => {
   return `"${text.length > 80 ? `${text.slice(0, 79)}…` : text}"`;
 };
 
-const button = (text: string, label: string, onclick: () => void) => {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = text;
-  b.setAttribute("aria-label", label);
-  b.onclick = onclick;
-  return b;
-};
 const render = () => {
   const all = flagged();
   const n = all.reduce((sum, i) => sum + i.flags.length, 0);
@@ -48,10 +40,11 @@ const render = () => {
   $("flag-list").hidden = !n;
   $("flag-copied").hidden = true;
   $("flag-list").querySelector("ul")!.replaceChildren(...all.flatMap(({ key, title, flags }) => flags.map((f, i) => {
-    const li = document.createElement("li");
-    const text = document.createElement("span");
-    text.textContent = `${title}, ${f.at}${f.note ? `: ${f.note}` : ""}`;
-    li.append(text, button("Delete", `Delete the flag on ${title}, ${f.at}`, () => {
+    const li = $<HTMLTemplateElement>("flag-row").content.firstElementChild!.cloneNode(true) as HTMLElement;
+    li.querySelector("span")!.textContent = `${title}, ${f.at}${f.note ? `: ${f.note}` : ""}`;
+    const remove = li.querySelector("button")!;
+    remove.setAttribute("aria-label", `Delete the flag on ${title}, ${f.at}`);
+    remove.onclick = () => {
       // Read again: another tab may have changed the list since it was drawn.
       const now = readFlags(store!.getItem(flagKey(key)));
       const at = now.findIndex((x) => x.at === f.at && x.note === f.note);
@@ -59,7 +52,7 @@ const render = () => {
       render();
       $("flag-said").textContent = "Flag deleted.";
       note.focus();
-    }));
+    };
     return li;
   })));
 };
