@@ -85,7 +85,12 @@ const STAGE = {
   build: { title: "Build it yourself", lead: "Now you decide how. Meet each requirement in your own way; any solution that passes its test is right." },
 } as const;
 const stageOf = (s: Step | undefined) => (s && !isWorked(s) ? s.stage : undefined);
-const COPY_FIRST = "You'll change the files in it directly, so copy the folder first if you may want to start over.";
+// The files the steps' solutions are in, so the learner knows where to write (coding-practice.md rule 12).
+const writeIn = (p: Practice) => {
+  const files = [...new Set(p.steps.flatMap((s) => s.solution.file ?? []))].map((f) => `\`${f}\``);
+  return `Write your code in ${files.length > 1 ? `${files.slice(0, -1).join(", ")} and ${files.at(-1)}` : files[0]}, and leave the other files as they are.`;
+};
+const COPY_FIRST = "You'll be changing the real files, so copy the folder first if you may want to start over.";
 
 // Where the page's own `exercise` folder is, from the page's file:// address: its path, a link that opens it in VS Code
 // (`vscode://file/<path>/` opens a folder) and a command to go there. Runs in the browser, so it uses nothing from here.
@@ -100,8 +105,9 @@ export const folderOf = (href: string) => {
 const FOLDER_SCRIPT = `const folderOf=${folderOf};
 if(location.protocol==="file:"){const f=folderOf(location.href),e=(id)=>document.getElementById(id);
 e("folder-vscode").href=f.vscode;e("folder-path").textContent=f.path;e("folder-cd").textContent=f.cd;e("folder-here").hidden=false;e("folder-away").hidden=true}`;
-const folderBox = (at?: string) => `<section class="folder" aria-labelledby="folder"><h3 id="folder">Your exercise folder</h3>
+const folderBox = (p: Practice, at?: string) => `<section class="folder" aria-labelledby="folder"><h3 id="folder">Your exercise folder</h3>
 <p>The code you'll work on is in the <code>exercise</code> folder, next to this page. <a href="exercise/">See its files</a></p>
+<p>${inline(writeIn(p))}</p>
 <p id="folder-away">${at ? `In the course's folder, it's at <code>${esc(at)}/exercise</code>. ` : ""}Open this page from your computer's file manager to get a button that opens the folder.</p>
 <div id="folder-here" hidden><p class="open"><a id="folder-vscode">Open in VS Code</a></p>
 <p>Using another editor? Open this folder in it: <code id="folder-path"></code></p>
@@ -121,6 +127,7 @@ export const readme = (p: Practice) => {
     `# ${md(p.title)}`,
     md(p.task),
     "Hints and the solution are in `../practice.html`. Run every command from inside this folder.",
+    writeIn(p),
     COPY_FIRST,
   ];
   if (p.setup?.length) parts.push("## Before you start", ...p.setup.flatMap((w) => [...(w.text ? [md(w.text)] : []), ...(w.code ? [block(w.terminal ? terminalLines(w.code).map((l) => l.text).join("\n") : w.code)] : [])]));
@@ -180,7 +187,7 @@ export const practiceHtml = (p: Practice, frame?: Frame, tools: { label: string;
   parts.push(`<h2>The task</h2><div class="task"><p>${inline(p.task)}</p></div>`);
   const { project } = p;
   const toolLine = tools.length ? `<p>This practice uses ${tools.map((t) => `<a href="${esc(t.href)}">${esc(t.label)}</a>`).join(" and ")}. If you haven't set ${tools.length > 1 ? "them" : "it"} up yet, do that first.</p>` : "";
-  if (p.setup?.length || project || toolLine) parts.push(`<h2>Before you start</h2>${toolLine}${(p.setup ?? []).map(work).join("")}${project ? folderBox(at) : ""}`);
+  if (p.setup?.length || project || toolLine) parts.push(`<h2>Before you start</h2>${toolLine}${(p.setup ?? []).map(work).join("")}${project ? folderBox(p, at) : ""}`);
   if (project) {
     parts.push(`<h2>Run it</h2><p>${inline(project.run.text)}</p>${command("Decide on your answer, then run it:", project.run.code)}${details("Compare with what happens", `<p>${inline(project.run.answer)}</p>`)}`);
     p.steps.forEach((s, i) => {

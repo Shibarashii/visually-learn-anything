@@ -1,9 +1,10 @@
 // Proves a coding practice works before the learner gets it (claude/specs/coding-practice.md rule 8). On temporary
 // copies: the starter runs and each step's test fails with its "Step N: " message; with solution/ copied over it,
-// everything passes. It runs the exercise's code, so use it only on one you wrote, and before the learner starts.
+// everything passes. The folder's top level is checked too (rule 12). It runs the exercise's code, so use it only on
+// one you wrote, and before the learner starts.
 // Usage: node scripts/check-exercise.ts <practice.json>   → exit 0 if proven, 1 with one line per problem
 import { spawn } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { isWorked, Practice } from "../renderer/src/practice.ts";
@@ -12,6 +13,24 @@ import { check } from "./validate-practice.ts";
 
 const TIMEOUT_MS = 60_000;
 const BUILD_OUTPUT = new Set(["__pycache__", "node_modules", "target"]);
+
+// Files a language needs at the top of its project.
+const MANIFEST = /^(package(-lock)?\.json|tsconfig\.json|Cargo\.(toml|lock))$/;
+
+// Rule 12: the top of exercise/ holds what the learner edits or runs. `solution/` holds the files they edit.
+const layout = (p: Practice, dir: string): string[] => {
+  const names = (folder: string) => readdirSync(join(dir, folder), { withFileTypes: true }).filter((f) => f.isFile()).map((f) => f.name);
+  const top = names("exercise");
+  if (top.includes("go.mod")) return []; // a Go package is one folder, tests and helpers included
+  const theirs = new Set(["README.md", ...names("solution"), ...p.project!.run.code.split(" ").map((a) => a.replace(/^\.\//, ""))]);
+  const errors = top.filter((f) => !theirs.has(f) && !MANIFEST.test(f) && !f.startsWith("."))
+    .map((f) => `[layout] exercise/${f}: the learner doesn't edit or run it, so it goes in tests/ or given/ (rule 12)`);
+  const tests = join(dir, "exercise", "tests");
+  if (existsSync(tests) && readdirSync(tests).some((f) => f.endsWith(".py")) && !existsSync(join(tests, "__init__.py"))) {
+    errors.push("[layout] exercise/tests/ needs an empty __init__.py, or `python3 -m unittest` finds no tests");
+  }
+  return errors;
+};
 
 type Result = { ok: boolean; output: string };
 
@@ -47,7 +66,7 @@ const tail = (output: string) => output.trim().split("\n").slice(-12).map((l) =>
 // `dir` holds practice.json, exercise/ and solution/. Returns the problems, empty when the exercise is proven.
 export const prove = async (p: Practice, dir: string, { timeout = TIMEOUT_MS, log = (_: string) => {} } = {}): Promise<string[]> => {
   if (!p.project) return ["[project] this practice has no `project`, so there is nothing to run"];
-  const errors: string[] = [];
+  const errors = layout(p, dir);
   const temp = mkdtempSync(join(tmpdir(), "vla-exercise-"));
   const copy = (from: string, to: string) => cpSync(join(dir, from), join(temp, to), { recursive: true, filter: (f) => !BUILD_OUTPUT.has(basename(f)) });
   const on = (folder: string, command: string) => {
