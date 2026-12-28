@@ -4,6 +4,8 @@
 // embedded as a data: URI, so the page stays one offline file.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+import { join } from "node:path";
 import { icons as ph } from "@iconify-json/ph";
 import { isFramed, langOf, terminalLines, type CodeFrame, type Lang } from "../renderer/src/code.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
@@ -93,6 +95,37 @@ const b=document.getElementById("mark"),i=document.querySelector("main").dataset
 document.vlaDone=(on=true)=>{const k=document.querySelector("main").dataset.item;if(!k)return;try{on?s.setItem(k,"1"):s.removeItem(k)}catch{}paint()};
 addEventListener("DOMContentLoaded",paint);addEventListener("pageshow",e=>{if(e.persisted)paint()});addEventListener("storage",paint)}`;
 
+// Page scripts written as TypeScript files here: types stripped, imports dropped (they only point at each other and at
+// types), joined into one module script.
+export const inlineScript = (...files: string[]) => files
+  .map((f) => stripTypeScriptTypes(readFileSync(join(import.meta.dirname, f), "utf8")))
+  .map((code) => code.replace(/^\s*import\s[^;]*;\s*$/gm, ""))
+  .join("\n");
+
+// "Something's off here" (specs/pages.md, "flags"), on every page that is an item. Outside <main>, so no page kind's
+// CSS reaches it; hidden until its script finds it can store a flag.
+export const flagScript = () => inlineScript("flags.ts", "flags-page.ts");
+const FLAGS = `<button id="flag" type="button" hidden aria-haspopup="dialog">${icon("flag")}<span>Something's off here<span id="flag-count"></span></span></button>
+<p id="flag-saved" class="vh" role="status"></p>
+<dialog id="flags" aria-labelledby="flags-title">
+<h1 id="flags-title">Something's off here</h1>
+<form>
+<p id="flag-at"></p>
+<label for="flag-note">What's wrong? (optional)</label>
+<input id="flag-note" type="text" maxlength="300" autocomplete="off" autofocus aria-describedby="flag-at">
+<p class="flag-actions"><button type="submit">Save flag</button><button id="flag-close" type="button">Close</button></p>
+</form>
+<p id="flag-said" role="status"></p>
+<section id="flag-list" aria-labelledby="flag-list-title" hidden>
+<h2 id="flag-list-title">Your flags</h2>
+<ul></ul>
+<button id="flag-copy" type="button">Copy flags</button>
+<textarea id="flag-copied" readonly rows="4" aria-label="Flags to copy" hidden></textarea>
+</section>
+<p class="flag-how">Flags stay in this browser. Copy them and paste them into your chat with Claude.</p>
+</dialog>
+`;
+
 const vars = (c: Record<string, string>) => Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(";");
 
 // Three tiers (specs/pages.md, "Style isolation"). The fonts and colour tokens are unlayered. The shell's element
@@ -165,11 +198,34 @@ const CHROME_CSS = `
 #mark .ic{width:20px;height:20px;flex:none;opacity:.35}
 #mark[aria-pressed=true]{background:var(--accent);color:var(--surface)}#mark[aria-pressed=true] .ic{opacity:1}
 #mark:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#flag{box-sizing:border-box;position:fixed;z-index:1;right:1rem;bottom:1rem;display:inline-flex;gap:.5rem;align-items:center;min-height:44px;min-width:44px;margin:0;padding:.5rem 1rem;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:500 .9rem/1.2 ${FONT_STACK};cursor:pointer}
+#flag:hover{border-color:var(--accent)}
+#flag .ic{width:20px;height:20px;flex:none;color:var(--accent)}
+html:has(#flag){scroll-padding-bottom:5rem}
+#flags{box-sizing:border-box;width:min(32rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;padding:1.25rem 1.5rem;border:1px solid var(--line);border-radius:14px;background:var(--background);color:var(--text);font:400 1rem/1.5 ${FONT_STACK};overscroll-behavior:contain}
+#flags::backdrop{background:rgb(0 0 0/.5);overflow:hidden;overscroll-behavior:contain}
+#flags h1{margin:0 0 .5rem;font-size:1.3rem;line-height:1.3;font-weight:600}
+#flags h2{margin:0 0 .4rem;font-size:1rem;font-weight:600}
+#flags p{margin:0 0 .75rem;padding:0;overflow-wrap:anywhere}
+#flags label{display:block;margin:0 0 .3rem;font-weight:500}
+#flags :is(input,textarea){box-sizing:border-box;display:block;width:100%;min-height:44px;margin:0 0 .75rem;padding:.5rem .65rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:400 1rem/1.4 ${FONT_STACK}}
+#flags button{box-sizing:border-box;min-height:44px;margin:0;padding:.5rem 1.1rem;border:1.5px solid var(--accent);border-radius:999px;background:none;color:var(--accent);font:600 .95rem/1.2 ${FONT_STACK};cursor:pointer}
+#flags button[type=submit]{background:var(--accent);color:var(--background)}
+.flag-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#flag-list{margin:0 0 1rem;padding:.75rem 0 0;border-top:1px solid var(--rule)}
+#flag-list ul{list-style:none;margin:0 0 .75rem;padding:0}
+#flag-list li{display:flex;gap:.75rem;align-items:center;justify-content:space-between;margin:0;padding:.35rem 0}
+#flag-list li span{min-width:0;overflow-wrap:anywhere}
+#flag-list li button{flex:none;padding:.4rem .8rem;border-color:var(--line);font-size:.85rem}
+#flag-copied{margin:.75rem 0 0}
+#flags .flag-how{margin:0;font-size:.88rem;color:var(--textDim)}
+:is(#flag,#flags :is(input,textarea,button)):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:48rem){#flag{padding:.5rem;justify-content:center}#flag>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 :is(.site,.side,.skip) :focus-visible,.skip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (max-width:56rem){.with-side{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;max-height:none;scrollbar-gutter:auto;order:2;border-top:1px solid var(--rule)}}
 @media (max-width:48rem){.crumbs{order:1;flex-basis:100%}.crumbs a{max-inline-size:9rem}}
 @media (forced-colors:active){.crumbs a[aria-current],.side a[aria-current=page]{text-decoration:underline}}
-@media print{.crumbs,.theme,.side,.skip,.mark{display:none}.with-side{display:block}.bar{max-width:none;padding:0}}
+@media print{.crumbs,.theme,.side,.skip,.mark,#flag{display:none}.with-side{display:block}.bar{max-width:none;padding:0}}
 `;
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -182,7 +238,7 @@ const hash = (s: string) => `'sha256-${createHash("sha256").update(s).digest("ba
 export const page = ({ title, css, body, script, dataImages = false, media = false, frame = {} }: { title: string; css: string; body: string; script?: string; dataImages?: boolean; media?: boolean; frame?: Frame }) => {
   const style = `${TOKENS_CSS}${BASE_CSS}${CHROME_CSS}@layer page{${css}}\n`;
   const csp = [
-    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)} ${hash(PROGRESS_SCRIPT)}${frame.side ? ` ${hash(SIDE_SCRIPT)}` : ""}${script ? ` ${hash(script)}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
+    "default-src 'none'", `style-src ${hash(style)}`, "font-src data:", `script-src ${hash(THEME_SCRIPT)} ${hash(PROGRESS_SCRIPT)}${frame.side ? ` ${hash(SIDE_SCRIPT)}` : ""}${script ? ` ${hash(script)}` : ""}${frame.item ? ` ${hash(flagScript())}` : ""}`, dataImages ? "img-src data:" : "", media ? "media-src 'self' data:" : "",
     "base-uri 'none'", "form-action 'none'",
   ].filter(Boolean).join("; ");
   return `<!doctype html>
@@ -204,7 +260,7 @@ ${frame.side ? `${sidebar(frame.side)}\n<script>${SIDE_SCRIPT}</script>\n` : ""}
 ${body}
 ${frame.mark ? `${MARK}\n` : ""}</main>
 </div>
-${script ? `<script type="module">${script}</script>\n` : ""}</body>
+${script ? `<script type="module">${script}</script>\n` : ""}${frame.item ? `${FLAGS}<script type="module">${flagScript()}</script>\n` : ""}</body>
 </html>
 `;
 };

@@ -158,6 +158,7 @@ Written by `scripts/quiz.ts <quiz.json> [out.html]` (default: `quiz.html` beside
   m1-b …: 1/3 (below 80%)
   Missed: ttl-seconds, …
   ```
+  In a course, the module's flags follow when there are any ([pages.md](pages.md), `flags`, T71).
 - **Keyboard:** everything works with Tab, Space, Enter and the arrow keys, in native control order.
 - **Storage:** none. Reloading the page starts fresh.
 

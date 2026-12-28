@@ -44,6 +44,8 @@ node scripts/module.ts init|index <course.json> <module-id|final>  # start a mod
 node scripts/module.ts index <course.json> all  # rebuild every page of a course (after a change to the page code)
 node scripts/module.ts check <course.json> <module-id>   # every validator on one module's files, then look-back
 node scripts/module.ts questions <course.json> <module-id|final>  # every question asked up to and including that module, with answers
+node scripts/faults.ts add <course.json> <module-id|final> <finder>   # log faults from stdin, one a line: item | at | type | check | text (claude/specs/curriculum.md)
+node scripts/faults.ts summary <course.json> <module-id|final>  # a module's faults in a few lines, against earlier modules
 node scripts/placement.ts <course.json>         # mark prequiz.json from learner.json; set module placements
 node scripts/outline.ts <course.json>           # writes outline.md for approval (minutes, videos, narration cost)
 node scripts/shots.ts <course.json>              # takes the Setup page's screenshots, boxes drawn (network)

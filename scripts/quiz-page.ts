@@ -152,7 +152,11 @@ form.addEventListener("submit", (event) => {
   // A pass marks the quiz done in the course's progress (pages.md); a lower score never un-marks an earlier pass.
   if (passed(marked)) (document as Document & { vlaDone?: () => void }).vlaDone?.();
   document.getElementById("retry")!.addEventListener("click", () => { render(true); form.querySelector("input")?.focus(); });
-  document.getElementById("copy")!.addEventListener("click", () => copy(summary(quiz, marked)));
+  document.getElementById("copy")!.addEventListener("click", () => {
+    // In a course, the module's flags go along (pages.md, "flags").
+    const flags = (document as Document & { vlaFlags?: () => string }).vlaFlags?.();
+    copy(summary(quiz, marked) + (flags ? `\n\n${flags}` : ""));
+  });
   status.textContent = `Marked: ${marked.score} out of ${marked.total}.`;
   result.querySelector("h2")!.focus();
 });

@@ -142,6 +142,8 @@ Claude asks about your prior knowledge and your goal, then works through researc
 
 Claude asks about you and how much time you have, offers a short pre-quiz to skip what you already know, and shows an outline (modules, minutes, number of videos and narration cost) for you to approve before anything is generated. It then builds one module per run: a few lessons of about 30 minutes each, with the videos and readings each objective needs, a hands-on practice where you should do the task yourself, and a short check at the end, then a self-marking module quiz. Take the module, paste the quiz's results back into the chat, and ask for the next module when you're ready. Everything lands in `./vla-out/<course>/`; open its `index.html` to start. The pages work offline.
 
+See something wrong? Press **Something's off here** on any page. It saves the video's time, or your place on the page, with an optional note. Your flags stay in your browser until you copy them: they're added to the module quiz's **Copy results**, or use **Copy flags** in the same window. Paste them into the chat and Claude fixes them.
+
 ## Costs and first run
 
 - **Narration** is the only part that can cost money, and only with ElevenLabs; the local voice is free. A 2–3 minute video is about 2,000 characters of ElevenLabs text. Claude tells you the count before narrating, and unchanged sentences are cached, so re-renders after small edits cost little.

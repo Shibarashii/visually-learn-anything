@@ -925,6 +925,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T66, T67
   - Done 2026-12-25. Tried on 148 narrated videos: the old limit missed 11 of 84 early pictures, the new one none, with 29 flags that would have passed. The list was run on module 3 of the containers course (361 questions). The review hasn't been tried with the list yet.
 
+- [x] **T71: A fault log, and a "Something's off here" button** (the user's request, 2026-12-28)
+  - Description: a course's faults go in `faults.jsonl`, added in batches by `scripts/faults.ts` and summed up in a few lines, so a repeated fault becomes a proposal for a check ([specs/curriculum.md](specs/curriculum.md), "Learning from faults"). Every item page has a button that saves the place and an optional note; the learner copies the flags into the chat ([specs/pages.md](specs/pages.md), `flags`). The course skill logs, sums up, proposes, and handles pasted flags.
+  - Acceptance: tests for adding, the summary and the flags' text; the button tried from disk in a real browser on a video page and a quiz page, copied text included.
+  - Size: M · Depends on: T48
+  - Done 2026-12-28. Tried on a copy of the containers course, opened from disk in headless Chrome: a video, a reading, a practice and two module quizzes, with the keyboard, in light, dark and phone width; the flags made on three pages all reached the quiz's copied text. Not tried in Firefox or Safari, nor with a screen reader. The skill's new steps haven't been run; the next module is the first.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)

@@ -1,11 +1,10 @@
 // Writes a self-contained, self-marking quiz page from a quiz.json (claude/specs/quiz.md, "The page").
 // Usage: node scripts/quiz.ts <quiz.json> [out.html]   → default: quiz.html beside the input
 // One file, no network (scripts/page.ts). The marking code is the same quiz-mark.ts the tests use.
-import { readFileSync, writeFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Quiz } from "../renderer/src/quiz.ts";
-import { escapeHtml, page, readJson, type Frame } from "./page.ts";
+import { escapeHtml, inlineScript, page, readJson, type Frame } from "./page.ts";
 import { check } from "./validate-quiz.ts";
 
 const CSS = `
@@ -48,15 +47,9 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;margin-top:.75rem;backg
 #status{min-height:1.5em;font-weight:600}
 `;
 
-// quiz-mark.ts then quiz-page.ts, types stripped, imports dropped (they only point at each other and at types).
-const pageScript = () => ["quiz-mark.ts", "quiz-page.ts"]
-  .map((f) => stripTypeScriptTypes(readFileSync(join(import.meta.dirname, f), "utf8")))
-  .map((code) => code.replace(/^\s*import\s[^;]*;\s*$/gm, ""))
-  .join("\n");
-
 // `frame` places the quiz in its course (specs/pages.md); built on its own, it has the bar alone.
 export const quizHtml = (quiz: Quiz, frame?: Frame) => {
-  const script = pageScript();
+  const script = inlineScript("quiz-mark.ts", "quiz-page.ts");
   // JSON inside <script type="application/json"> isn't run; escaping "<" keeps "</script>" in quiz text from ending it.
   const data = JSON.stringify(quiz).replace(/</g, "\\u003c");
   return page({
