@@ -8,6 +8,7 @@ Micro spec for the HTML pages of a course. Parent: [curriculum.md](curriculum.md
 |---|---|---|
 | `page-frame` (T47) | One shell for every page: bar, optional sidebar, `<main>`; style isolation; item pages rebuilt inside their course; `index all` | T46 (the bar) |
 | `progress` (T48) | What counts as done, "Mark as complete", module and course bars, check marks, kept in `localStorage` | `page-frame` |
+| `flags` (T72) | "Something's off here": the learner marks a fault, and copies the flags into the chat | `progress` (its keys) |
 
 Build order: `page-frame` → `progress`. Each is its own branch, review and merge.
 
@@ -47,6 +48,27 @@ Build order: `page-frame` → `progress`. Each is its own branch, review and mer
 - **Storage:** `localStorage`, one key per done item: `vla-done:<course title>:<module id>/<item id>` (`vla-done:<course title>:final` for the final quiz), value `1`. Kept per browser. No syncing, export or reset.
 - **Without JavaScript**, or with storage blocked: the bars, check marks and "Mark as complete" buttons stay `hidden`, and the pages work as before.
 - One shared script in `page.ts` (`PROGRESS_SCRIPT`), allowed by hash under the CSP like the theme script. It reads the item keys from `data-done` attributes the frame writes, so page builders pass no logic. The quiz page and the video page each tell it "this item is done" through one small call, `document.vlaDone()`: the frame names the page's own item on `<main data-item>`, so the call takes no key. Readings and practices gain this script, a change to reading.md and practice.md ("no JavaScript but the toggle").
+
+### `flags` (T72)
+
+A learner who notices a fault can say so in two presses, without leaving the page. Why: [curriculum.md](curriculum.md) → "Learning from faults".
+
+- **The button:** "Something's off here", fixed at the bottom right of every item page (video, reading, practice, check, module quiz, final quiz), so that pressing it never scrolls away from the fault. On narrow screens it shows only its icon, with the same name for screen readers. Pages that are no item don't have it.
+- **Where:** pressing it notes the place at that moment. On a video page that's the current time, and the video pauses; it plays on when the dialog closes. On other pages it's the last heading or question whose top is in the upper half of the window, or above it.
+- **The dialog** is a native modal `<dialog>`: the place, one optional line for a note (at most 300 characters, focused first), **Save flag** (or Enter), and **Close** (or Escape). Saving closes it, and the button shows the number of flags in this module.
+- **The list**, in the same dialog: every flag in this module, by item in the sidebar's order, each with **Delete**, then **Copy flags**. So the learner can copy without taking a quiz.
+- **The copied text** is one line a flag, the item named by its module and item id. A line break in a note becomes a space, so a note can't pass for another line:
+
+  ```
+  Something's off (2):
+  - building-images/overview "The overview" at 1:23: the arrow points the wrong way
+  - building-images/quiz "Quiz: building images" at "3. What happens when…"
+  ```
+- **Copy results** on any quiz page adds the same text after the results, when there are flags. The final quiz belongs to no module, so it has only its own.
+- **Storage:** `localStorage`, one key per item, `vla-flags:<course title>:<module id>/<item id>`: the item's progress key with another prefix. The value is a JSON list of `{ "at", "note" }`; anything else in it is ignored. With storage blocked or without JavaScript, the button stays hidden.
+- **The note is untrusted text:** it goes into the page with `textContent` only, never as HTML.
+- `scripts/flags.ts` (the text, tested) and `scripts/flags-page.ts` (the page's behaviour), inlined like the quiz's scripts and allowed by hash under the same CSP.
+- **Known limit:** a browser that keeps a separate store for each local file (Open question 1) shows and copies only the flags made on that page.
 
 ## Tech stack
 
@@ -103,6 +125,7 @@ Conventions: CLAUDE.md (kebab-case ids, `.ts` imports, `import type`, no `enum`)
 - **Isolation (T47):** the toggle's rules (`.theme`) sit outside every `@layer` block, and every page kind's CSS sits inside `@layer page`. No rule in the quiz CSS has a selector that matches `button.theme` outside `main` (no bare `button`).
 - **Rebuild (T47):** `readingHtml` with a frame. `renderFigures(..., { cachedOnly: true })` throws on a missing figure and returns cached ones.
 - **Progress (T48):** every sidebar link and module row carries a `data-done` key in the `vla-done:<course>:<module>/<item>` form. The bars are `<progress>` elements, `hidden` without the script. The CSP holds the progress script's hash. Reading and practice pages have the "Mark as complete" button. The quiz page reports a pass only at or above `MASTERY` (a pure function, tested).
+- **Flags (T72):** the text for every kind of place, notes with line breaks, broken stored values; the button and dialog on item pages only; the script's hash in the CSP. The dialog itself is tried in a real browser.
 - Existing page tests are updated (the `withHeader` test goes).
 - **By hand:** rebuild `vla-out/ai-engineering-depth/` with `index all`. In the browser pane, at desktop and phone widths, in light and dark, check a course, module, video, quiz, reading and practice page: the same bar and sidebar, and the toggle a 44px circle. For T48, also mark items done and watch the bars and check marks update across pages.
 

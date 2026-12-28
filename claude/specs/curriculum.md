@@ -407,6 +407,52 @@ The course page, the module pages and the video pages share the layout learners 
 - **The bar (T46, the user's request 2026-12-22):** every page from the shared shell has the same bar across the top, at one width: the lockup, a breadcrumb trail and the theme toggle. In a course the trail is course › module › this page (`<nav aria-label="Breadcrumbs">`, an `<ol>`, separators drawn in CSS, the last link `aria-current="page"`), and the lockup links to the course page; a page outside a course shows the lockup and toggle only. Quiz, reading and practice pages are built before their course page, so `module.ts index` rebuilds them with the bar (T47). On narrow screens the trail moves to its own row and long ancestor names are cut with an ellipsis; the current page's name is never cut.
 - **Light and dark (T45, the user's request 2026-12-22):** every page from the shared shell (course, module, video, quiz, reading, practice) has a toggle in the brand header. The learner's pick is kept in `localStorage` and wins over `prefers-color-scheme` on every page; with no pick, the page follows the system. It's a small inline script allowed by hash under the CSP; without JavaScript the button stays hidden and the page follows the system as before.
 
+## Learning from faults (T72)
+
+Added 2026-12-28, at the user's request. How the plugin improves between modules; it's about how courses are made, not a teaching rule, so it cites no research. The reason is a precedent: the learner once saw a picture ahead of the voice, and the `timing` check made from that found 153 cases in 53 of 58 videos.
+
+### The fault log
+
+`faults.jsonl`, beside `course.json`: one JSON object per line, one line per fault, only ever added to. `scripts/faults.ts` holds the format.
+
+| Field | What it holds |
+|---|---|
+| `module`, `item` | The module's id (or `final`) and the item's id; `-` for the module as a whole |
+| `at` | The place: `scene/beat`, a question's id, a step's id; `-` for the item as a whole |
+| `type` | One of the types below |
+| `by` | Who found it: `validator`, `frames` (looking at stills, lint included), `critic`, `mute-test`, `teaching-review` (second looks included), `source-check` (commands tried for real included), `learner` |
+| `check` | The existing check that should have caught it (`timing`, `lint`, `critic`…), or `none`; `unknown` for old counts made by hand |
+| `text` | What was wrong, in one short line: at most 160 characters |
+| `n` | Only when one line stands for several of the same fault, or for a count made by hand |
+
+**Types**, from what modules 2 and 3 of the containers course recorded, kept few so that counts mean something:
+
+| Type | The fault |
+|---|---|
+| `mismatch` | The voice names a value, edit or part that the picture doesn't show, or shows wrongly (an arrow that points back) |
+| `gives-away` | A picture or wording shows a question's answer |
+| `highlight` | The wrong part is lit, or only one of two that belong together |
+| `timing` | The picture is ahead of the voice, or behind it |
+| `layout` | Overlap, crowding, size, off-centre |
+| `repeat` | A question repeats one already asked |
+| `question` | Any other fault in a question, its options or its feedback |
+| `fact` | Wrong, contradicted elsewhere, or not in its source; a command that doesn't work |
+| `wording` | Unclear, or a word used before it's taught |
+| `format` | Breaks a format limit: length, number of words, ids, missing fields |
+| `other` | None of these. If it grows, the list needs a new type |
+
+- **`faults.ts add <course.json> <module-id|final> <finder>`** reads a batch from standard input, one fault a line: `item | at | type | check | text`. `type x3` sets `n`. A mistake in any line adds nothing, so a batch is never half in. Plain lines, because a reviewer's list is then a few words a fault. Logging and reviewing a module should cost well under 1% of its tokens.
+- **`faults.ts summary <course.json> <module-id|final>`** prints a few lines: the reviewers' notes per video (`critic` and `mute-test`) for every logged module up to this one, which is how we judge whether this helps; this module's faults by finder and by type, each with the rate per video in this module and in the earlier ones; the videos with the most faults; what no check covers; and the most common type. That one leaves out faults the validator found, because a check for them already exists.
+- It replaces the tables counted by hand in `hand-fixes.md`.
+
+### From a repeated fault to a check
+
+After a module is built, the course skill runs the summary, names the most common type and proposes one change: an automatic check if code can detect the fault, otherwise a clearer instruction. **It never changes the plugin during a course run.** A proposed check is first tried on the videos that already exist, and the user sees what it finds and its false alarms; it's added only once they approve.
+
+### The learner's flags
+
+Every item page has a "Something's off here" button ([pages.md](pages.md), `flags`). The learner pastes their flags into the chat, with the module quiz's results or alone. Claude finds the scene and beat from the time, fixes the fault and logs it with `learner` as the finder.
+
 ## Specialization
 
 **Not built this phase.** An ordered list of courses with prerequisites, opening with an overview and ending with a capstone. The overview course is rule 1 one level up, with its three conditions: it teaches the whole field simply rather than surveying the later courses, it anchors on what the learner knows, and a learner whose pre-quiz shows they know it skips it. Its file format waits until one course works end to end (ADR 0013, Consequences).
