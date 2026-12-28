@@ -55,7 +55,7 @@ A learner who notices a fault can say so in two presses, without leaving the pag
 
 - **The button:** "Something's off here", fixed at the bottom right of every item page (video, reading, practice, check, module quiz, final quiz), so that pressing it never scrolls away from the fault. On narrow screens it shows only its icon, with the same name for screen readers. Pages that are no item don't have it.
 - **Where:** pressing it notes the place at that moment. On a video page that's the current time, and the video pauses; it plays on when the dialog closes. On other pages it's the last heading or question whose top is in the upper half of the window, or above it.
-- **The dialog** is a native modal `<dialog>`: the place, one optional line for a note (at most 300 characters, focused first), **Save flag** (or Enter), and **Close** (or Escape). Saving closes it, and the button shows the number of flags in this module.
+- **The dialog** is a native modal `<dialog>`: the place, a text area for an optional note (at most 300 characters, focused first; Shift+Enter starts a new line), **Save flag** (or Enter), and **Close** (or Escape). Saving closes it, and the button shows the number of flags in this module.
 - **The list**, in the same dialog: every flag in this module, by item in the sidebar's order, each with **Delete**, then **Copy flags**. So the learner can copy without taking a quiz.
 - **The copied text** is one line a flag, the item named by its module and item id. A line break in a note becomes a space, so a note can't pass for another line:
 
