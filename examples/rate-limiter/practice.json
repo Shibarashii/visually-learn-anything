@@ -28,14 +28,14 @@
     {
       "id": "lower-the-limit", "stage": "change", "objectives": ["limiter"],
       "text": "Lower the default limit from 5 requests to 3.",
-      "test": "python3 -m unittest test_step_1",
+      "test": "python3 -m unittest tests.test_step_1",
       "hints": [{ "text": "Look at where a `Limiter` is created, not at `allow`." }],
       "solution": { "text": "The default value of `limit` is used when nobody passes one.", "code": "def __init__(self, limit=3):", "file": "limiter.py", "sources": ["python-classes"] }
     },
     {
       "id": "forget-old", "stage": "complete", "objectives": ["limiter"],
       "text": "Forget old requests: make `forget_old(now)` drop every request made 60 seconds ago or more.",
-      "test": "python3 -m unittest test_step_2",
+      "test": "python3 -m unittest tests.test_step_2",
       "hints": [
         { "text": "Which times in `self.times` still matter at `now`?" },
         { "text": "Build a new list that keeps a time `t` only while `now - t` is under 60.", "sources": ["python-comprehensions"] }
@@ -45,7 +45,7 @@
     {
       "id": "wait-time", "stage": "complete", "objectives": ["limiter"],
       "text": "Say how long to wait: make `wait_time(now)` return the seconds until the next request would be allowed, or 0 if one would be allowed now.",
-      "test": "python3 -m unittest test_step_3",
+      "test": "python3 -m unittest tests.test_step_3",
       "hints": [
         { "text": "A place opens up when the oldest request is forgotten." },
         { "text": "Forget old requests first. If there's still no room, the oldest time is `self.times[0]`, and it's forgotten 60 seconds after it was made." }
@@ -55,7 +55,7 @@
     {
       "id": "limit-per-user", "stage": "build", "objectives": ["limiter"],
       "text": "Give each user a separate limit: a class `UserLimiter` in `limiter.py`, created with `UserLimiter()`, whose `allow(user, now)` allows 3 requests a minute for each user name.",
-      "test": "python3 -m unittest test_step_4",
+      "test": "python3 -m unittest tests.test_step_4",
       "hints": [
         { "text": "You already have a class that limits one stream of requests. How many of them do you need?" },
         { "text": "Keep a dictionary from user name to `Limiter`, and create a user's limiter the first time you see that user.", "sources": ["python-dict"] }
@@ -69,7 +69,7 @@
     {
       "id": "wait-per-user", "stage": "build", "objectives": ["limiter"],
       "text": "Tell each user how long to wait: `UserLimiter` has a `wait_time(user, now)` that returns that user's own wait in seconds, and 0 for a user it hasn't seen.",
-      "test": "python3 -m unittest test_step_5",
+      "test": "python3 -m unittest tests.test_step_5",
       "hints": [{ "text": "The user's own `Limiter` already knows the answer." }],
       "solution": { "code": "def wait_time(self, user, now):\n    return self.limiter_for(user).wait_time(now)", "file": "limiter.py" }
     }

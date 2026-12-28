@@ -925,6 +925,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T66, T67
   - Done 2026-12-25. Tried on 148 narrated videos: the old limit missed 11 of 84 early pictures, the new one none, with 29 flags that would have passed. The list was run on module 3 of the containers course (361 questions). The review hasn't been tried with the list yet.
 
+- [x] **T71: Tidier exercise folders** (user's request, 2026-12-28; coding-practice.md rule 12)
+  - Description: the top of `exercise/` holds only what the learner edits or runs, plus the README. Tests move to `tests/` and helper files to `given/`. The README and page name the files to edit.
+  - Acceptance: `check-exercise.ts` fails on a test or helper at the top; the rate limiter example and the containers course's three exercises moved and proven.
+  - Size: S · Depends on: T60, T69
+  - Done 2026-12-28. The three course exercises were moved with no step done in any of them. The skill's new wording hasn't been tried on a new exercise yet.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)
