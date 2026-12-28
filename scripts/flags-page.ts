@@ -7,7 +7,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const main = document.querySelector("main")!;
 const open = $<HTMLButtonElement>("flag");
 const dialog = $<HTMLDialogElement>("flags");
-const note = $<HTMLInputElement>("flag-note");
+const note = $<HTMLTextAreaElement>("flag-note");
 const video = document.querySelector("video");
 const own = main.dataset.item!;
 let store: Storage | undefined;
@@ -90,6 +90,12 @@ if (store) {
     render();
     dialog.close();
     $("flag-saved").textContent = `Flag saved at ${at}.`;
+  };
+  // Enter saves, so a flag stays two presses; Shift+Enter starts a new line, and an input method keeps its Enter.
+  note.onkeydown = (e) => {
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    note.form!.requestSubmit();
   };
   $("flag-close").onclick = () => dialog.close();
   dialog.onclose = () => { if (playing) video!.play().catch(() => {}); };

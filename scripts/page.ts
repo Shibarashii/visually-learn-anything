@@ -112,7 +112,7 @@ const FLAGS = `<button id="flag" type="button" hidden aria-haspopup="dialog">${i
 <form>
 <p id="flag-at"></p>
 <label for="flag-note">What's wrong? (optional)</label>
-<input id="flag-note" type="text" maxlength="300" autocomplete="off" autofocus aria-describedby="flag-at">
+<textarea id="flag-note" rows="3" maxlength="300" autofocus aria-describedby="flag-at"></textarea>
 <p class="flag-actions"><button type="submit">Save flag</button><button id="flag-close" type="button">Close</button></p>
 </form>
 <p id="flag-said" role="status"></p>
@@ -208,7 +208,7 @@ html:has(#flag){scroll-padding-bottom:5rem}
 #flags h2{margin:0 0 .4rem;font-size:1rem;font-weight:600}
 #flags p{margin:0 0 .75rem;padding:0;overflow-wrap:anywhere}
 #flags label{display:block;margin:0 0 .3rem;font-weight:500}
-#flags :is(input,textarea){box-sizing:border-box;display:block;width:100%;min-height:44px;margin:0 0 .75rem;padding:.5rem .65rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:400 1rem/1.4 ${FONT_STACK}}
+#flags textarea{resize:vertical;box-sizing:border-box;display:block;width:100%;min-height:44px;margin:0 0 .75rem;padding:.5rem .65rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:400 1rem/1.4 ${FONT_STACK}}
 #flags button{box-sizing:border-box;min-height:44px;margin:0;padding:.5rem 1.1rem;border:1.5px solid var(--accent);border-radius:999px;background:none;color:var(--accent);font:600 .95rem/1.2 ${FONT_STACK};cursor:pointer}
 #flags button[type=submit]{background:var(--accent);color:var(--background)}
 .flag-actions{display:flex;flex-wrap:wrap;gap:.5rem}
@@ -219,7 +219,7 @@ html:has(#flag){scroll-padding-bottom:5rem}
 #flag-list li button{flex:none;padding:.4rem .8rem;border-color:var(--line);font-size:.85rem}
 #flag-copied{margin:.75rem 0 0}
 #flags .flag-how{margin:0;font-size:.88rem;color:var(--textDim)}
-:is(#flag,#flags :is(input,textarea,button)):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:is(#flag,#flags :is(textarea,button)):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (max-width:48rem){#flag{padding:.5rem;justify-content:center}#flag>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 :is(.site,.side,.skip) :focus-visible,.skip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (max-width:56rem){.with-side{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;max-height:none;scrollbar-gutter:auto;order:2;border-top:1px solid var(--rule)}}
