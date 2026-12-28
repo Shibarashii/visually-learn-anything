@@ -108,17 +108,18 @@ export const flagScript = () => inlineScript("flags.ts", "flags-page.ts");
 const FLAGS = `<button id="flag" type="button" hidden aria-haspopup="dialog">${icon("flag")}<span>Something's off here<span id="flag-count"></span></span></button>
 <p id="flag-saved" class="vh" role="status"></p>
 <dialog id="flags" aria-labelledby="flags-title">
-<h1 id="flags-title">Something's off here</h1>
+<div class="flag-top"><h1 id="flags-title">Something's off here</h1><button id="flag-close" type="button" aria-label="Close">${icon("x")}</button></div>
 <form>
 <p id="flag-at"></p>
 <label for="flag-note">What's wrong? (optional)</label>
 <textarea id="flag-note" rows="3" maxlength="300" autofocus aria-describedby="flag-at"></textarea>
-<p class="flag-actions"><button type="submit">Save flag</button><button id="flag-close" type="button">Close</button></p>
+<p><button type="submit">Save flag</button></p>
 </form>
 <p id="flag-said" role="status"></p>
 <section id="flag-list" aria-labelledby="flag-list-title" hidden>
 <h2 id="flag-list-title">Your flags</h2>
 <ul></ul>
+<template id="flag-row"><li><span></span><button type="button">${icon("trash")}Delete</button></li></template>
 <button id="flag-copy" type="button">Copy flags</button>
 <textarea id="flag-copied" readonly rows="4" aria-label="Flags to copy" hidden></textarea>
 </section>
@@ -204,19 +205,24 @@ const CHROME_CSS = `
 html:has(#flag){scroll-padding-bottom:5rem}
 #flags{box-sizing:border-box;width:min(32rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;padding:1.25rem 1.5rem;border:1px solid var(--line);border-radius:14px;background:var(--background);color:var(--text);font:400 1rem/1.5 ${FONT_STACK};overscroll-behavior:contain}
 #flags::backdrop{background:rgb(0 0 0/.5);overflow:hidden;overscroll-behavior:contain}
-#flags h1{margin:0 0 .5rem;font-size:1.3rem;line-height:1.3;font-weight:600}
+.flag-top{display:flex;gap:1rem;align-items:center;justify-content:space-between;margin:-.5rem -.75rem .25rem 0}
+#flags h1{margin:0;font-size:1.3rem;line-height:1.3;font-weight:600}
 #flags h2{margin:0 0 .4rem;font-size:1rem;font-weight:600}
 #flags p{margin:0 0 .75rem;padding:0;overflow-wrap:anywhere}
 #flags label{display:block;margin:0 0 .3rem;font-weight:500}
 #flags textarea{resize:vertical;box-sizing:border-box;display:block;width:100%;min-height:44px;margin:0 0 .75rem;padding:.5rem .65rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:400 1rem/1.4 ${FONT_STACK}}
 #flags button{box-sizing:border-box;min-height:44px;margin:0;padding:.5rem 1.1rem;border:1.5px solid var(--accent);border-radius:999px;background:none;color:var(--accent);font:600 .95rem/1.2 ${FONT_STACK};cursor:pointer}
 #flags button[type=submit]{background:var(--accent);color:var(--background)}
-.flag-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#flags #flag-close{display:grid;place-items:center;flex:none;width:44px;padding:0;border-color:transparent;color:var(--textDim)}
+#flags #flag-close:hover{background:var(--surface);border-color:var(--line);color:var(--text)}
+#flags .ic{display:block;width:20px;height:20px;flex:none}
 #flag-list{margin:0 0 1rem;padding:.75rem 0 0;border-top:1px solid var(--rule)}
 #flag-list ul{list-style:none;margin:0 0 .75rem;padding:0}
 #flag-list li{display:flex;gap:.75rem;align-items:center;justify-content:space-between;margin:0;padding:.35rem 0}
 #flag-list li span{min-width:0;overflow-wrap:anywhere}
-#flag-list li button{flex:none;padding:.4rem .8rem;border-color:var(--line);font-size:.85rem}
+#flags li button{display:inline-flex;gap:.35rem;align-items:center;flex:none;padding:.4rem .8rem;border-color:transparent;color:var(--wrong);font-size:.85rem}
+#flags li button:hover{background:var(--wrongTint);border-color:var(--wrong)}
+#flags li .ic{width:18px;height:18px}
 #flag-copied{margin:.75rem 0 0}
 #flags .flag-how{margin:0;font-size:.88rem;color:var(--textDim)}
 :is(#flag,#flags :is(textarea,button)):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
