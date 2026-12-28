@@ -97,6 +97,7 @@ These add to practice.md's rules. Where they differ, these win for a practice wi
 9. **The learner's code is theirs.** After hand-over, nothing in this project changes or deletes a file in `exercise/`, except the generated `README.md`.
 10. **Tests decide; an LLM advises** (Silva & Costa). No page or prompt asks an assistant for a grade.
 11. **Only the language's own tools** (**default**). The language ships with a test runner: Python `unittest`, Node `node:test`, Rust `cargo test`, Go `go test`. Setup cites its official docs (practice.md rule 9). If the author's machine doesn't have the language, the exercise can't be proven, so it isn't made.
+12. **The top of `exercise/` holds only what the learner uses** (**default**, the user's decision, 2026-12-28): the files they edit, the program they run, `README.md`, and files the language needs there (`package.json`, `Cargo.toml`). Tests go in `tests/`, and code they only read or call goes in `given/`. The README and the page name the files to edit. Go is the exception: its tests and helper files stay beside the code, because a Go package is one folder.
 
 ## Folder layout
 
@@ -106,16 +107,20 @@ These add to practice.md's rules. Where they differ, these win for a practice wi
   practice.html        the page (generated)
   exercise/            what the learner opens in their editor
     README.md          task, steps and commands, no solutions (generated)
-    limiter.py         starter code
+    limiter.py         starter code: the learner writes here
     demo.py            the program for "Run"
-    test_step_1.py     one test file per step
-    …
+    given/             code the learner reads or calls but doesn't edit (only if there is any)
+    tests/
+      __init__.py      empty; without it `python3 -m unittest` finds no tests
+      test_step_1.py   one test file per step
+      …
   solution/            only the files that differ from the starter
     limiter.py
 ```
 
 - Code lives in real files, so it can be run, highlighted and tested as it is.
 - `solution/` sits beside `exercise/`, not inside it, so the learner doesn't open it by accident.
+- Python code imports a helper as `from given.cluster import Cluster`, and a step's test is run as `python3 -m unittest tests.test_step_1`. Both work because commands run from inside `exercise/`.
 - JavaScript and TypeScript tests are named `step-1.check.js`, not `.test.js`, and are run by name. Node's runner finds `.test.js` files anywhere below it, `vla-out/` included, so a learner's unfinished exercise would fail this repo's own `node --test` (confirmed 2026-12-23).
 
 ## Format
@@ -137,14 +142,14 @@ Two additions to `renderer/src/practice.ts`, both optional, so every existing pr
     {
       "id": "lower-the-limit", "stage": "change", "objectives": ["m2-a"],
       "text": "Lower the default limit from 5 requests to 3.",
-      "test": "python3 -m unittest test_step_1",
+      "test": "python3 -m unittest tests.test_step_1",
       "hints": [{ "text": "The limit is set where the limiter is created." }],
       "solution": { "code": "def __init__(self, limit=3):", "file": "limiter.py" }
     },
     {
       "id": "forget-old", "stage": "complete", "objectives": ["m2-a"],
       "text": "Forget old requests: `forget_old(now)` drops every request made 60 seconds ago or more.",
-      "test": "python3 -m unittest test_step_2",
+      "test": "python3 -m unittest tests.test_step_2",
       "hints": [
         { "text": "Which of the saved times still matter at `now`?" },
         { "text": "Keep a time only while `now - t` is under 60." }
@@ -184,7 +189,8 @@ npx tsc --noEmit                                    # type check
 **`check-exercise.ts`** works on temporary copies, prints each command before running it, and stops any that takes over 60 seconds. It passes when:
 1. on the starter, `run` succeeds;
 2. on the starter, every step's test fails, and its output contains that step's `Step N: `. A crash or a missing import fails this check, because it doesn't print the message;
-3. on the starter with `solution/` copied over it, `run`, every step's test and `project.test` succeed.
+3. on the starter with `solution/` copied over it, `run`, every step's test and `project.test` succeed;
+4. nothing at the top of `exercise/` breaks rule 12, and Python's `tests/` has its `__init__.py`. Files the learner edits are the ones in `solution/`. This is checked here and not in `validate-practice.ts`, which also runs when a page is rebuilt: by then the learner may have added files of their own, and older exercises keep their flat folder.
 
 It is its own command, not part of `module.ts check` or `index`: once the learner has started, their code is no longer the starter, and rebuilding a page must not run their code. It must also remove `NODE_TEST_CONTEXT` from the environment it passes on. With it set, a nested `node --test` reports success for a failing test (confirmed 2026-12-23).
 
@@ -200,6 +206,7 @@ It can't prove that a step's test doesn't depend on a later step. The author che
 - The module page says "code exercise" beside each coding practice's time (T69).
 - Steps are numbered 1 to N across the stages, matching the tests' `Step N`. Each shows its test command under its text.
 - "Build it yourself" gives one card per requirement. Hints stay available, closed. (A list of the requirements above the cards was tried and only repeated them.)
+- The README and the folder box say which files to write in, taken from the steps' solutions, and to leave the others as they are (rule 12).
 - `README.md` has the task, `run`, steps, commands and review prompt, for reading inside the editor. It has no hints, answers or solutions, and points to `practice.html` for them.
 
 **The review prompt** is generated text that the learner copies. It works in Claude Code or any assistant that can read the folder:
@@ -242,7 +249,7 @@ if (!output.includes(`Step ${n}: `)) {
 ## Testing strategy
 
 - **Validator:** one failing case per check above; every existing practice still passes.
-- **`check-exercise.ts`:** small Node exercises written to a temporary folder. A good one passes. These fail: a crashing starter, a test that already passes on the starter, a failure without `Step N: `, a solution that fails a test, and a command that runs too long. The source folder is unchanged afterwards.
+- **`check-exercise.ts`:** small Node exercises written to a temporary folder. A good one passes. These fail: a crashing starter, a test that already passes on the starter, a failure without `Step N: `, a solution that fails a test, a command that runs too long, and a test or helper file at the top of the folder. The source folder is unchanged afterwards.
 - **Page and README:** stages in order, step numbers match, no solution text in the README, everything escaped, no added `<script>`; a practice without a `project` gives the same page as before.
 - **The example:** validates in `node --test`, and is proven with `check-exercise.ts` when Python is installed (skipped, and reported as skipped, when it isn't).
 - **By hand:** do the example from start to finish in an editor, including one wrong answer and one review.

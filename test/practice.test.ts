@@ -175,6 +175,10 @@ test("the README has the steps, commands and review prompt, and gives nothing aw
   });
   assert.ok(!text.includes(p.project.run.answer) && !text.includes(p.answer));
   assert.ok(text.includes(reviewPrompt(Practice.parse(p))));
+  assert.ok(text.includes("Write your code in `limiter.py`, and leave the other files as they are."));
+  const two = coding();
+  two.steps[1].solution.file = "users.py";
+  assert.ok(readme(Practice.parse(two)).includes("Write your code in `limiter.py` and `users.py`,"));
   p.task = "a <b>tag</b> and a_b_c, but `x_y`";
   assert.ok(readme(Practice.parse(p)).includes("a \\<b\\>tag\\</b\\> and a\\_b\\_c, but `x_y`"));
 });
@@ -199,6 +203,7 @@ test("a coding practice's page opens its exercise folder (T69)", () => {
   assert.match(page, /<h3 id="folder">Your exercise folder<\/h3>[\s\S]*<a href="exercise\/">[\s\S]*<div id="folder-here" hidden>/);
   const ids = [...page.matchAll(/\be\("([^"]+)"\)/g)].map((m) => m[1]);
   assert.equal(ids.length, 5);
+  assert.match(page, /<p>Write your code in <code>limiter\.py<\/code>, and leave the other files as they are\.<\/p>/);
   assert.match(practiceHtml(coding(), undefined, [], "01-a/02-b"), /<p id="folder-away">In the course's folder, it's at <code>01-a\/02-b\/exercise<\/code>/);
   for (const id of ids) assert.ok(page.includes(`id="${id}"`), id);
   assert.doesNotMatch(html(), /Your exercise folder/);

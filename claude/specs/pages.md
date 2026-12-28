@@ -8,7 +8,7 @@ Micro spec for the HTML pages of a course. Parent: [curriculum.md](curriculum.md
 |---|---|---|
 | `page-frame` (T47) | One shell for every page: bar, optional sidebar, `<main>`; style isolation; item pages rebuilt inside their course; `index all` | T46 (the bar) |
 | `progress` (T48) | What counts as done, "Mark as complete", module and course bars, check marks, kept in `localStorage` | `page-frame` |
-| `flags` (T71) | "Something's off here": the learner marks a fault, and copies the flags into the chat | `progress` (its keys) |
+| `flags` (T72) | "Something's off here": the learner marks a fault, and copies the flags into the chat | `progress` (its keys) |
 
 Build order: `page-frame` → `progress`. Each is its own branch, review and merge.
 
@@ -49,7 +49,7 @@ Build order: `page-frame` → `progress`. Each is its own branch, review and mer
 - **Without JavaScript**, or with storage blocked: the bars, check marks and "Mark as complete" buttons stay `hidden`, and the pages work as before.
 - One shared script in `page.ts` (`PROGRESS_SCRIPT`), allowed by hash under the CSP like the theme script. It reads the item keys from `data-done` attributes the frame writes, so page builders pass no logic. The quiz page and the video page each tell it "this item is done" through one small call, `document.vlaDone()`: the frame names the page's own item on `<main data-item>`, so the call takes no key. Readings and practices gain this script, a change to reading.md and practice.md ("no JavaScript but the toggle").
 
-### `flags` (T71)
+### `flags` (T72)
 
 A learner who notices a fault can say so in two presses, without leaving the page. Why: [curriculum.md](curriculum.md) → "Learning from faults".
 
@@ -125,7 +125,7 @@ Conventions: CLAUDE.md (kebab-case ids, `.ts` imports, `import type`, no `enum`)
 - **Isolation (T47):** the toggle's rules (`.theme`) sit outside every `@layer` block, and every page kind's CSS sits inside `@layer page`. No rule in the quiz CSS has a selector that matches `button.theme` outside `main` (no bare `button`).
 - **Rebuild (T47):** `readingHtml` with a frame. `renderFigures(..., { cachedOnly: true })` throws on a missing figure and returns cached ones.
 - **Progress (T48):** every sidebar link and module row carries a `data-done` key in the `vla-done:<course>:<module>/<item>` form. The bars are `<progress>` elements, `hidden` without the script. The CSP holds the progress script's hash. Reading and practice pages have the "Mark as complete" button. The quiz page reports a pass only at or above `MASTERY` (a pure function, tested).
-- **Flags (T71):** the text for every kind of place, notes with line breaks, broken stored values; the button and dialog on item pages only; the script's hash in the CSP. The dialog itself is tried in a real browser.
+- **Flags (T72):** the text for every kind of place, notes with line breaks, broken stored values; the button and dialog on item pages only; the script's hash in the CSP. The dialog itself is tried in a real browser.
 - Existing page tests are updated (the `withHeader` test goes).
 - **By hand:** rebuild `vla-out/ai-engineering-depth/` with `index all`. In the browser pane, at desktop and phone widths, in light and dark, check a course, module, video, quiz, reading and practice page: the same bar and sidebar, and the toggle a 44px circle. For T48, also mark items done and watch the bars and check marks update across pages.
 

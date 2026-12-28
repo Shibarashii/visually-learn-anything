@@ -407,7 +407,7 @@ The course page, the module pages and the video pages share the layout learners 
 - **The bar (T46, the user's request 2026-12-22):** every page from the shared shell has the same bar across the top, at one width: the lockup, a breadcrumb trail and the theme toggle. In a course the trail is course › module › this page (`<nav aria-label="Breadcrumbs">`, an `<ol>`, separators drawn in CSS, the last link `aria-current="page"`), and the lockup links to the course page; a page outside a course shows the lockup and toggle only. Quiz, reading and practice pages are built before their course page, so `module.ts index` rebuilds them with the bar (T47). On narrow screens the trail moves to its own row and long ancestor names are cut with an ellipsis; the current page's name is never cut.
 - **Light and dark (T45, the user's request 2026-12-22):** every page from the shared shell (course, module, video, quiz, reading, practice) has a toggle in the brand header. The learner's pick is kept in `localStorage` and wins over `prefers-color-scheme` on every page; with no pick, the page follows the system. It's a small inline script allowed by hash under the CSP; without JavaScript the button stays hidden and the page follows the system as before.
 
-## Learning from faults (T71)
+## Learning from faults (T72)
 
 Added 2026-12-28, at the user's request. How the plugin improves between modules; it's about how courses are made, not a teaching rule, so it cites no research. The reason is a precedent: the learner once saw a picture ahead of the voice, and the `timing` check made from that found 153 cases in 53 of 58 videos.
 
