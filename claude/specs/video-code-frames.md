@@ -1,6 +1,6 @@
 # Code frames in videos: a terminal and an editor (micro spec)
 
-**Status:** **PROPOSED** · 2026-12-29, waiting for the user. Changes the storyboard schema. Extends [code-frames.md](code-frames.md), whose rules 1–6 apply here too. Nothing is built.
+**Status:** **APPROVED** · 2026-12-29 by the user, with the storyboard schema change. Built in T76–T77. Extends [code-frames.md](code-frames.md), whose rules 1–6 apply here too.
 
 ## Objective
 
@@ -21,7 +21,7 @@ No new primitive. One new shape, `terminal`, and three optional fields on the ex
 
 - **`terminal`**: the panel, a fixed size from the start so the drawing beside it never moves.
 - **`in`**: this text is an entry in that terminal. It needs no `x`, `y` or `size`. Each entry stays a part with its own id, so `show`, `hide`, `highlight`, `steps` and a later scene's `drawing.from` work on it as they do now.
-- **`file`** or **`lang`**: the editor frame, coloured by language, with the same names and languages as on pages (`renderer/src/code.ts`). At most one of them, and not with `in`. `numbers` counts from 1, so use it only when the panel shows the file from its first line.
+- **`file`** or **`lang`**: the editor frame, coloured by language, with the same names and languages as on pages (`renderer/src/code.ts`). At most one of them, and not with `in` or `plain`. To point at a line, use `run`, as in any code panel. `numbers` counts from 1, so use it only when the panel shows the file from its first line.
 
 An entry's `$ ` lines are commands and its other lines are output (`terminalLines`, as on pages, except that an entry with no `$ ` is all output).
 
@@ -30,14 +30,14 @@ An entry's `$ ` lines are commands and its other lines are output (`terminalLine
 1. **History.** Entries stack in the order they're shown. A new one lands under the last. Two shown together go in the order of the parts list.
 2. **Full.** When the next entry doesn't fit, the oldest rows slide out at the top, as in a real terminal. An entry taller than the panel is an error.
 3. **`hide`** removes an entry and closes the gap. Hiding all of them is `clear`.
-4. **Highlight.** The entry gets the code band across the panel and a blue bar at its left edge, not a halo. Lighting one row means giving it its own entry (the `Exited (0)` row).
+4. **Highlight.** An entry must be fully in view when it's lit; the validator fails one that has slid out. It gets the code band across the panel and a blue bar at its left edge, not a halo. Lighting one row means giving it its own entry (the `Exited (0)` row).
 5. **Fading.** The terminal stays at full strength while any entry in it is lit, so the history stays readable. Otherwise it fades like any part.
 6. **Colour.** Commands are bold in the text colour, `$` and output in `textDim` (4.5:1). A lit entry's output turns full text colour. Output is never syntax-tinted: today "from" in "Hello from Docker" is purple.
 7. **No typing animation.** An entry appears whole, as the narration says it.
 
 ## Sharing the frame
 
-The canvas is 1600 wide. Terminal on the left, 820 wide (42 characters at 30px), and the picture in the remaining 740; the hello-world scene fits without moving its drawing. An editor for a short file needs about 580.
+The canvas is 1600 wide. Terminal on the left, 820 wide (43 characters at 30px), and the picture in the remaining 740; the hello-world scene fits without moving its drawing. An editor for a short file needs about 580.
 
 ## Limits
 
@@ -56,7 +56,7 @@ Lint measures the terminal as one code panel, so nothing may straddle it, and me
 
 They render as before: with no `terminal` shape and no `in`, `file` or `lang`, nothing changes. A test compares an old storyboard's drawing before and after. A video gets the new look only when someone edits its storyboard and renders again. Its narration doesn't change, so its saved audio is reused at no cost.
 
-## Tasks, once approved
+## Tasks
 
 1. **T76: The frames.** Schema, layout, drawing, validator, lint, tests, and the hello-world scene rendered from a copy.
 2. **T77: The video skill.** `SKILL.md` says when to use each frame, with a `[code]` note in `validate.ts` for a `text` shape starting with `$ ` that is outside a terminal.

@@ -872,3 +872,51 @@ test("arrow notes (T67): an arrow from a newer part back to an older one is repo
   pump.arrows = [["image", "container"]];
   assert.ok(!check(board).notes.some((n) => n.startsWith("[arrows]")));
 });
+
+test("terminal and editor frames: a good one passes, and each rule fails on its own (T76)", () => {
+  const board = (change: (s: any) => void = () => {}) => {
+    const b = validStoryboard();
+    const s: any = {
+      id: "mechanism", role: "demonstration", primitive: "illustration",
+      parts: [
+        { id: "term", shapes: [{ shape: "terminal", x: 20, y: 60, width: 820, rows: 6 }] },
+        { id: "run", shapes: [{ shape: "text", in: "term", text: "$ docker run hello-world" }] },
+        { id: "out", shapes: [{ shape: "text", in: "term", text: "Hello from Docker!\n..." }] },
+        { id: "file", shapes: [{ shape: "text", x: 900, y: 60, file: "compose.yaml", text: "services:\n  web:" }] },
+      ],
+      beats: [
+        { narration: "First, type the command.", show: ["run"], highlight: "run", sources: ["s1"] },
+        { narration: "Then the message comes back.", show: ["out"], highlight: "out", sources: ["s1"] },
+      ],
+    };
+    change(s);
+    (b.video.scenes as any[])[3] = s;
+    return b;
+  };
+  assert.deepEqual(validate(board()), []);
+  const fails = (rule: string, pattern: RegExp, change: (s: any) => void) => {
+    const errors = errorsFor(board(change), rule);
+    assert.equal(errors.length, 1, `${pattern}: ${validate(board(change)).join("\n")}`);
+    assert.match(errors[0], pattern);
+  };
+  const shape = (s: any, i: number) => s.parts[i].shapes[0];
+  fails("terminal", /not a terminal part/, (s) => { shape(s, 1).in = "file"; });
+  fails("terminal", /line 1 has 60 characters and "term" fits 43/, (s) => { shape(s, 2).text = "x".repeat(60); });
+  fails("terminal", /7 lines don't fit the 6 rows/, (s) => { shape(s, 2).text = "a\n".repeat(6) + "a"; s.beats[1].highlight = "run"; s.beats[1].hide = []; s.beats[1].highlight = undefined; });
+  fails("terminal", /runs off/, (s) => { shape(s, 0).y = 700; });
+  fails("terminal", /too small to read/, (s) => { shape(s, 0).size = 20; });
+  fails("terminal", /no label/, (s) => { s.parts[2].label = "message"; });
+  fails("terminal", /the terminal places it/, (s) => { s.beats[1].move = { out: { x: 5 } }; });
+  fails("terminal", /highlight it instead/, (s) => { s.beats[1].run = { out: 1 }; });
+  fails("terminal", /slid out of the top/, (s) => { shape(s, 2).text = "a\nb\nc\nd\ne\nf"; s.beats[1].highlight = "run"; });
+  fails("terminal", /while its terminal "term" is hidden/, (s) => { s.beats[1].hide = ["term"]; });
+  fails("code", /17 lines in an editor/, (s) => { shape(s, 3).text = "a:\n".repeat(16) + "b:"; shape(s, 3).size = 24; });
+  // The format itself: an entry has no place of its own, a panel does, and one look at a time.
+  for (const bad of [{ shape: "text", in: "term", text: "a", x: 1, y: 1 }, { shape: "text", text: "a" }, { shape: "text", x: 1, y: 1, text: "a", file: "a.py", plain: true }]) {
+    assert.ok(validate(board((s) => { s.parts[3].shapes = [bad]; })).length > 0, JSON.stringify(bad));
+  }
+  const notes = (change: (s: any) => void) => check(board(change)).notes.filter((n) => /^\[(code|highlight)\]/.test(n));
+  assert.deepEqual(notes(() => {}), []);
+  assert.match(notes((s) => { s.parts[3].shapes[0] = { shape: "text", x: 900, y: 60, text: "$ docker ps" }; })[0], /box of its own/);
+  assert.match(notes((s) => { shape(s, 0).rows = 8; shape(s, 2).text = "a\nb\nc\nd\ne\nf"; })[0], /6 terminal rows/);
+});

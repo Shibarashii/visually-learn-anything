@@ -956,6 +956,18 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Acceptance: tests for each language, frame and validator rule; unlabelled blocks and the videos' colouring are unchanged; the DNS and rate limiter examples labelled; checked in the browser.
   - Size: M · Depends on: T60
 
+- [x] **T76: A terminal and an editor in videos** (the user's flag and approval, 2026-12-29; storyboard schema change approved; [specs/video-code-frames.md](specs/video-code-frames.md))
+  - Description: a `terminal` shape keeps its history as beats go on; `text` shapes go `in` it, or take a `file` or `lang` for an editor frame. The validator checks fit, size, line length and that a lit entry is still in view.
+  - Acceptance: tests for order, sliding, reuse and each validator rule; old videos render the same; one hello-world scene rendered as video, from a copy.
+  - Size: M · Depends on: T62
+  - Done 2026-12-29. 211 frames of two older videos are byte-identical before and after. No course video was changed.
+
+- [x] **T77: The video skill uses them**
+  - Description: when to use each frame, and a `[code]` note for a command (`$ `) in a box of its own.
+  - Acceptance: the note's test.
+  - Size: S · Depends on: T76
+  - Done 2026-12-29. No storyboard has been written by the skill with the new wording yet. The note can't see a command written without its `$`, as in the course's older videos.
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.

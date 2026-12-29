@@ -1,7 +1,7 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
 import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, twoLines, type Box, type LabelItem, type LabelSide } from "./layout.ts";
-import { FPS, beatAt, beatFrames, beatSeconds, litIds, sentencesOf, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
+import { FPS, beatAt, beatFrames, beatSeconds, litIds, sentencesOf, terminalOf, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -91,6 +91,28 @@ export const shownAfter = (beats: Beat[], hidden: Iterable<string> = []) => {
   };
 };
 
+// A terminal's entries after beat `index`, in the order they were shown (claude/specs/video-code-frames.md); entries there
+// from the start, or shown together, go in the parts' order. One hidden and shown again goes to the end.
+export const entryOrder = (parts: Part[], beats: Beat[], terminal: string, index = beats.length - 1, hidden: Iterable<string> = []) => {
+  const ids = parts.filter((p) => terminalOf(p) === terminal).map((p) => p.id);
+  const shown = shownAfter(beats, hidden);
+  let order = ids.filter((id) => shown(id, -1));
+  for (let i = 0; i <= index; i++) {
+    order = order.filter((id) => shown(id, i));
+    order.push(...ids.filter((id) => shown(id, i) && !order.includes(id)));
+  }
+  return order;
+};
+// Each one's first row in the panel. The last row always shows, so a full terminal puts the oldest above row 0.
+export const entryRows = (parts: Part[], order: string[], rows: number): Record<string, number> => {
+  const at: Record<string, number> = {};
+  let next = 0;
+  for (const id of order) { at[id] = next; next += entryLength(parts.find((p) => p.id === id)); }
+  const scroll = Math.max(0, next - rows);
+  return Object.fromEntries(order.map((id) => [id, at[id] - scroll]));
+};
+export const entryLength = (part: Part | undefined) => (part?.shapes[0]?.shape === "text" ? part.shapes[0].text.split("\n").length : 0);
+
 // A part fades in on the beat that shows it and out on the beat that hides it, with the settle spring.
 export const partOpacity = (beats: Beat[], index: number, since: number, hidden: Iterable<string> = []) => {
   const shown = shownAfter(beats, hidden);
@@ -176,8 +198,12 @@ export const drawingOf = (scenes: Scene[], scene: Scene): Drawn => {
   const own = drawing?.parts ? arranged({ parts: drawing.parts, arrange: drawing.arrange }) : {};
   const start = { ...(reused ? arranged(reused) : {}), ...own };
   const end = reused ? posesAt(ended, ended.length - 1) : {};
+  // A reused terminal keeps its history in the order it ended with; entries draw inside it, so their own order is free.
+  const back = reused?.parts ?? [];
+  const history = back.filter((p) => p.shapes[0]?.shape === "terminal").flatMap((p) => entryOrder(back, ended, p.id));
+  const reusedParts = [...back.filter((p) => !history.includes(p.id)), ...history.map((id) => back.find((p) => p.id === id)!)];
   return {
-    parts: [...(reused?.parts ?? []), ...(drawing?.parts ?? [])],
+    parts: [...reusedParts, ...(drawing?.parts ?? [])],
     base: Object.fromEntries([...new Set([...Object.keys(start), ...Object.keys(end)])].map((id) => [id, addPoses(start[id], end[id])])),
     hidden: (reused?.parts ?? []).map((p) => p.id).filter((id) => !shown(id, ended.length - 1)),
     arrows: [...arrowsOf(reused), ...arrowsOf(drawing)],

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 export const LANGS = ["python", "javascript", "typescript", "json", "yaml", "dockerfile", "go", "rust"] as const;
 export type Lang = (typeof LANGS)[number];
+export const LANG_NAME: Record<Lang, string> = { python: "Python", javascript: "JavaScript", typescript: "TypeScript", json: "JSON", yaml: "YAML", dockerfile: "Dockerfile", go: "Go", rust: "Rust" };
 
 export const frameFields = {
   file: z.string().min(1).optional(), // the file's name or path; its ending gives the language
@@ -43,6 +44,10 @@ export const terminalLines = (code: string): TerminalLine[] => {
     return { kind, text: marked && kind === "command" ? line.slice(2) : line };
   });
 };
+
+// A video's terminal entry (claude/specs/video-code-frames.md) is part of a longer history: with no "$ " it's all output.
+export const entryLines = (text: string): TerminalLine[] =>
+  text.split("\n").some((l) => l.startsWith("$ ")) ? terminalLines(text) : text.split("\n").map((l) => ({ kind: "output", text: l }));
 
 export const frameErrors = (at: string, b: CodeFrame & { code?: string }): string[] => {
   const errors: string[] = [];

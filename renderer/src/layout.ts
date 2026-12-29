@@ -1,5 +1,6 @@
 // Left-to-right diagram layout for 3–7 node explainers. Pure so it can be unit tested.
 import { theme } from "./theme.ts";
+import { LANG_NAME, type Lang } from "./code.ts";
 import { artHeight, type Arrangement, type Shape } from "./storyboard.ts";
 export type Box = { x: number; y: number; width: number; height: number };
 
@@ -156,14 +157,34 @@ export const codeFontSize = (code: string) => {
 // A text block in a drawing (storyboard `text` shape): monospace lines on a padded panel, sized from the text.
 export const TEXT_SIZE = 36;
 // With `numbers`, a gutter as wide as the last line's number plus two columns holds right-aligned line numbers.
-export const textBlock = (s: { x: number; y: number; text: string; size?: number; numbers?: boolean; plain?: boolean }) => {
+// With a `file` or `lang` it's an editor: a bar on top holds the name's tab.
+export const FRAME = { bar: 54, icon: 34, iconGap: 12, padX: 22, padY: 16, titleSize: 26 };
+const tabWidth = (title: string) => 2 * FRAME.padX + FRAME.icon + FRAME.iconGap + [...title].length * MONO_EM_PER_CHAR * FRAME.titleSize;
+export const textBlock = (s: { x?: number; y?: number; text: string; size?: number; numbers?: boolean; plain?: boolean; file?: string; lang?: Lang }) => {
+  const [x, y] = [s.x ?? 0, s.y ?? 0]; // only a terminal's entry has none, and it's never drawn as a block
+  const title = s.file ?? (s.lang && LANG_NAME[s.lang]);
+  const [bar, tab] = title === undefined ? [0, 0] : [FRAME.bar, tabWidth(title)];
   const size = s.size ?? TEXT_SIZE;
   const lines = s.text.split("\n");
   const [pad, lineHeight] = [0.6 * size, CODE_LINE_HEIGHT * size];
   const columns = Math.max(...lines.map((l) => [...l].length));
   const digits = s.numbers ? String(lines.length).length : 0;
   const gutter = s.numbers ? (digits + 2) * MONO_EM_PER_CHAR * size : 0;
-  return { x: s.x, y: s.y, width: columns * MONO_EM_PER_CHAR * size + gutter + 2 * pad, height: lines.length * lineHeight + 2 * pad, lines, size, pad, lineHeight, gutter, digits, plain: Boolean(s.plain) };
+  return {
+    x, y, width: Math.max(columns * MONO_EM_PER_CHAR * size + gutter + 2 * pad, tab), height: bar + lines.length * lineHeight + 2 * pad,
+    lines, size, pad, lineHeight, gutter, digits, plain: Boolean(s.plain), title, bar, tab, top: y + bar + pad,
+  };
+};
+
+// A terminal's panel: a title bar, then `rows` rows. `columns` is how many characters fit on one.
+export const TERMINAL_SIZE = 30;
+export const terminalBlock = (s: { x: number; y: number; width: number; rows: number; size?: number }) => {
+  const size = s.size ?? TERMINAL_SIZE;
+  const lineHeight = CODE_LINE_HEIGHT * size;
+  return {
+    x: s.x, y: s.y, width: s.width, height: FRAME.bar + 2 * FRAME.padY + s.rows * lineHeight, size, lineHeight, rows: s.rows,
+    top: s.y + FRAME.bar + FRAME.padY, columns: Math.floor((s.width - 2 * FRAME.padX) / (MONO_EM_PER_CHAR * size) + 1e-6),
+  };
 };
 
 // A code trace's running line (T26c): a band across line `line` (from 1; fractional while it slides) and a pointer
@@ -171,7 +192,7 @@ export const textBlock = (s: { x: number; y: number; text: string; size?: number
 export const RUN_POINTER = 1.3;
 // A range [line, last] bands every line in it, with the pointer on its first.
 export const runMarks = (b: ReturnType<typeof textBlock>, line: number, last = line) => {
-  const [y, s] = [b.y + b.pad + (line - 0.5) * b.lineHeight, b.size];
+  const [y, s] = [b.top + (line - 0.5) * b.lineHeight, b.size];
   return {
     band: { x: b.x + 2, y: y - b.lineHeight / 2, width: b.width - 4, height: (last - line + 1) * b.lineHeight },
     pointer: `${b.x - RUN_POINTER * s},${y - 0.45 * s} ${b.x - 0.4 * s},${y} ${b.x - RUN_POINTER * s},${y + 0.45 * s}`,
@@ -375,7 +396,8 @@ export const tileBox = (shapes: Shape[], thingBox: (name: string) => [number, nu
         break;
       }
       case "grid": for (const c of layoutGrid(s)) { add(c.x, c.y); add(c.x + c.size, c.y + c.size); } break;
-      case "text": { const b = textBlock(s); add(b.x, b.y); add(b.x + b.width, b.y + b.height); break; }
+      case "terminal": { const b = terminalBlock(s); add(b.x, b.y); add(b.x + b.width, b.y + b.height); break; }
+      case "text": if (s.in === undefined) { const b = textBlock(s); add(b.x, b.y); add(b.x + b.width, b.y + b.height); break; }
     }
   }
   if (!xs.length) return undefined;
