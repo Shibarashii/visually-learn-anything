@@ -4,7 +4,7 @@
 // Usage: node scripts/lint.ts <storyboard.json> <frames-dir>   (the folder stills.ts wrote) → exit 1 with flags
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { LABEL_CLEAR, SAFE_AREA, boxGap as gap, crosses, labelSize } from "../renderer/src/layout.ts";
+import { LABEL_CLEAR, SAFE_AREA, boxGap as gap, crosses, labelSize, lineGap, type Segment } from "../renderer/src/layout.ts";
 import { Storyboard, litIds } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 import type { GeoBox } from "../renderer/src/geometry.tsx";
@@ -70,11 +70,12 @@ const frameFlags = ({ name, boxes: all }: Frame): Flag[] => {
     }
   }
   // A label reads as naming the part it sits closest to (ADR 0014; Imhof 1975), so one nearer another part is ambiguous.
-  // A part that holds the label or its own part (a container) doesn't count.
+  // A part that holds the label or its own part (a container) doesn't count. A label's own part may be just a line.
   for (const label of labels) {
-    const own = parts.filter((p) => p.id === label.id);
+    const own = [...parts, ...strokes].filter((p) => p.id === label.id);
     if (!own.length) continue;
-    const ownGap = Math.min(...own.map((p) => gap(label, p)));
+    const segments = (p: GeoBox): Segment[] => p.points!.slice(1).map((q, i) => [{ x: p.points![i][0], y: p.points![i][1] }, { x: q[0], y: q[1] }]);
+    const ownGap = Math.min(...own.map((p) => (p.kind === "stroke" && (p.points?.length ?? 0) > 1 ? lineGap(label, segments(p)) : gap(label, p))));
     for (const other of parts) {
       if (other.id === label.id || contains(other, label) || own.some((p) => contains(other, p))) continue;
       if (gap(label, other) < ownGap) flag("label-ambiguous", [label.id, other.id], `label "${label.id}" sits nearer part "${other.id}" than its own`);

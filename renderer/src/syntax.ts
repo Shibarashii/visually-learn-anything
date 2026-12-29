@@ -77,3 +77,15 @@ export const tokenize = (line: string, lang?: Lang): Token[] => {
   if (at < line.length) tokens.push({ text: line.slice(at), kind: "plain" });
   return tokens;
 };
+
+// A whole block's tokens, line by line; a string or comment over several lines is split at each.
+export const tokenLines = (code: string, lang?: Lang): Token[][] => {
+  const lines: Token[][] = [[]];
+  for (const t of tokenize(code, lang)) {
+    t.text.split("\n").forEach((text, i) => {
+      if (i) lines.push([]);
+      if (text) lines.at(-1)!.push({ ...t, text });
+    });
+  }
+  return lines;
+};

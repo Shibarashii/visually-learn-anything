@@ -949,12 +949,42 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T70, T72
   - Done 2026-12-29. `module.ts questions` already listed them all, so it's unchanged. Nothing has been written with the new wording yet; the next module's notes per video will show whether it helps.
 
+- [x] **T75: A line's label sits beside its line** (the user's flag, 2026-12-29: "the app network label is too far")
+  - Description: "app network" with its padding is 236px wide and the gap between the boxes its line joins is 220px, so no spot beside the line was clear and placement settled for the hint, below the boxes. Such a label now goes on two lines, when that puts it beside its own part and leaves no other label worse off. The `[label]` note missed it because it only reported labels with no clear place at all; `label-ambiguous` missed it because it skipped parts that are only a line. Both now catch it.
+  - Acceptance: tests for placement and lint; before and after frames of the course's "app network" drawings.
+  - Size: S · Depends on: T56
+  - Done 2026-12-29. Of 1,681 scenes on disk, 54 change, each by wrapping one label. "Network myapp_default" in the course's `wiring-mistakes` is too wide even on two lines; the validator now says so.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)
   - Description: code blocks say whether they're a file, data, a terminal or plain text, and are drawn and coloured to match, in light and dark. No JavaScript, no new dependency.
   - Acceptance: tests for each language, frame and validator rule; unlabelled blocks and the videos' colouring are unchanged; the DNS and rate limiter examples labelled; checked in the browser.
   - Size: M · Depends on: T60
+
+- [x] **T76: A terminal and an editor in videos** (the user's flag and approval, 2026-12-29; storyboard schema change approved; [specs/video-code-frames.md](specs/video-code-frames.md))
+  - Description: a `terminal` shape keeps its history as beats go on; `text` shapes go `in` it, or take a `file` or `lang` for an editor frame. The validator checks fit, size, line length and that a lit entry is still in view.
+  - Acceptance: tests for order, sliding, reuse and each validator rule; old videos render the same; one hello-world scene rendered as video, from a copy.
+  - Size: M · Depends on: T62
+  - Done 2026-12-29. 211 frames of two older videos are byte-identical before and after. No course video was changed.
+
+- [x] **T77: The video skill uses them**
+  - Description: when to use each frame, and a `[code]` note for a command (`$ `) in a box of its own.
+  - Acceptance: the note's test.
+  - Size: S · Depends on: T76
+  - Done 2026-12-29. No storyboard has been written by the skill with the new wording yet. The note can't see a command written without its `$`, as in the course's older videos.
+
+- [x] **T78: One command on one line, and a terminal across the bottom** (the user's flag and idea, 2026-12-29)
+  - Description: a video split a short `docker run` over five lines, and drew all but the first grey, like output, since each was its own entry. A continued command now stays bold across entries. The validator notes a split command that fits its panel on one line. The skill puts the terminal across the bottom first, and on the left for long output or a tall picture.
+  - Acceptance: tests; the flagged scene tried both ways from a copy.
+  - Size: S · Depends on: T76
+  - Done 2026-12-29. Of 47 other split commands in the course's videos, 35 fit on one line across the bottom. The skill hasn't picked an orientation in a real run yet.
+
+- [x] **T79: Light part of a command** (storyboard schema change approved by the user, 2026-12-29)
+  - Description: `marks` on a terminal entry name pieces of it, and `highlight` lights one inside the whole command, so a command needn't be split to be explained.
+  - Acceptance: tests for placing, fading and each validator rule; the flagged scene's options lit one by one.
+  - Size: S · Depends on: T76
+  - Done 2026-12-29.
 
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.

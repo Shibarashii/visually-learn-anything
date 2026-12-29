@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { frameErrors, langOf, terminalLines, type Lang } from "../renderer/src/code.ts";
-import { tokenize } from "../renderer/src/syntax.ts";
+import { entryLines, frameErrors, langOf, terminalLines, type Lang } from "../renderer/src/code.ts";
+import { tokenLines, tokenize } from "../renderer/src/syntax.ts";
 import { plainCode } from "../scripts/module.ts";
 import { CODE_CSS, codeBlock } from "../scripts/page.ts";
 import { check as checkReading } from "../scripts/validate-reading.ts";
@@ -117,4 +117,18 @@ test("module.ts check notes code blocks with no look, and only those", () => {
 
 test("printing from dark mode gives black on white, line numbers and plain boxes included", () => {
   assert.match(CODE_CSS, /@media print\{pre,code,[^{]*figure\.code ::before\{color:#000!important;background:#fff!important\}/);
+});
+
+test("a terminal entry: `$ ` lines are commands, and with none it's all output (T76)", () => {
+  assert.deepEqual(entryLines("$ docker ps\nIMAGE"), [{ kind: "command", text: "docker ps" }, { kind: "output", text: "IMAGE" }]);
+  assert.deepEqual(entryLines("$ docker run \\\n  nginx\nc122").map((l) => l.kind), ["command", "more", "output"]);
+  assert.deepEqual(entryLines("  -d \\\n  nginx\nc122", true).map((l) => l.kind), ["more", "more", "output"], "the entry before it ended mid-command (T78)");
+  assert.deepEqual(entryLines("Hello\n# not a comment").map((l) => l.kind), ["output", "output"]);
+});
+
+test("tokenLines: joins back to the code, and splits a comment that runs over lines (T76)", () => {
+  const code = "/* a\nb */\n\nconst x = 1";
+  const lines = tokenLines(code, "javascript");
+  assert.equal(lines.map((l) => l.map((t) => t.text).join("")).join("\n"), code);
+  assert.deepEqual([lines[0][0].kind, lines[1][0].kind], ["comment", "comment"]);
 });

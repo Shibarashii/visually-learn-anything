@@ -19,7 +19,7 @@
 **In scope:** readings and practices, the format fields, colouring, light and dark, print, the validators and the skill's instructions.
 
 **Out of scope for the first version:**
-- videos. They come next, with the same look; that changes the storyboard format and needs re-rendering;
+- videos. They come next, with the same look: see [video-code-frames.md](video-code-frames.md) (T76);
 - quizzes, which have no code blocks;
 - a whole IDE window with a file list (see Open questions);
 - a copy button, folding, or anything else that needs JavaScript;

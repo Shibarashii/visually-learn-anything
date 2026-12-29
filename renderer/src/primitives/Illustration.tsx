@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { LABEL_FONT, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox, holds, type Box } from "../layout.ts";
-import { HOME, runAt, dimBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { FRAME, LABEL_FONT, LABEL_LINE, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, markSpots, terminalBlock, textBlock, tileBox, holds, type Box } from "../layout.ts";
+import { HOME, runAt, dimBeats, drawingOf, enter, entryOrder, entryRows, expandSteps, historyLines, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
-import { tokenize } from "../syntax.ts";
-import { artHeight, beatAt, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
+import { langOf, type TerminalLine } from "../code.ts";
+import { tokenLines, tokenize, type Token } from "../syntax.ts";
+import { artHeight, beatAt, marksOf, terminalOf, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 // How far the halo reaches past a highlighted part's outline, in pixels: the tile's margin around a part, or the
@@ -60,15 +61,21 @@ const Art: React.FC<{ shape: Extract<Shape, { shape: "art" }>; paint: (p: Paint)
 // One line of a code panel, syntax-tinted in the theme's text colours (4.5:1 on the surface and on the code band);
 // a `plain` panel (T36) holds words, not code, so it skips the tint.
 // With a gutter, its number first, dim and right-aligned (textDim passes 4.5:1 on the surface and the band).
-const CodeLine: React.FC<{ b: ReturnType<typeof textBlock>; i: number; line: string }> = ({ b, i, line }) => (
+const codeTokens = (s: Extract<Shape, { shape: "text" }>, b: ReturnType<typeof textBlock>): Token[][] => {
+  const lang = langOf(s);
+  // A file whose language we don't know gets no colours (code-frames.md); a panel with no frame guesses, as it always has.
+  if (b.plain || (b.bar && !lang)) return b.lines.map((text) => [{ text, kind: "plain" }]);
+  return lang ? tokenLines(s.text, lang) : b.lines.map((line) => tokenize(line));
+};
+const CodeLine: React.FC<{ b: ReturnType<typeof textBlock>; i: number; tokens: Token[] }> = ({ b, i, tokens }) => (
   <>
     {b.digits > 0 && (
-      <tspan x={b.x + b.pad} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central" fill={theme.textDim}>
+      <tspan x={b.x + b.pad} y={b.top + (i + 0.5) * b.lineHeight} dominantBaseline="central" fill={theme.textDim}>
         {String(i + 1).padStart(b.digits)}
       </tspan>
     )}
-    <tspan x={b.x + b.pad + b.gutter} y={b.y + b.pad + (i + 0.5) * b.lineHeight} dominantBaseline="central">
-      {(b.plain ? [{ text: line, kind: "plain" as const }] : tokenize(line)).map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
+    <tspan x={b.x + b.pad + b.gutter} y={b.top + (i + 0.5) * b.lineHeight} dominantBaseline="central">
+      {tokens.map((t, j) => <tspan key={j} fill={t.kind === "plain" ? theme.text : theme.syntax[t.kind]}>{t.text}</tspan>)}
     </tspan>
   </>
 );
@@ -79,6 +86,7 @@ const Running: React.FC<{ shape: Shape; line: number; last: number; opacity: num
   if (shape.shape !== "text") return null;
   const b = textBlock(shape);
   const { band, pointer } = runMarks(b, line, last);
+  const tokens = codeTokens(shape, b);
   // Every line the band touches, even partly while it slides, is redrawn above it.
   const [first, end] = [Math.max(0, Math.floor(line - 1)), Math.min(b.lines.length - 1, Math.ceil(last - 1))];
   const lit = Array.from({ length: end - first + 1 }, (_, k) => first + k);
@@ -86,7 +94,7 @@ const Running: React.FC<{ shape: Shape; line: number; last: number; opacity: num
     <g opacity={opacity}>
       <rect {...band} fill={theme.codeHighlight} />
       <text style={{ fontFamily: theme.mono, fontSize: b.size, fontVariantLigatures: "none", whiteSpace: "pre" }}>
-        {lit.map((i) => <CodeLine key={i} b={b} i={i} line={b.lines[i]} />)}
+        {lit.map((i) => <CodeLine key={i} b={b} i={i} tokens={tokens[i]} />)}
       </text>
       <polygon points={pointer} fill={theme.text} />
     </g>
@@ -101,9 +109,76 @@ export const SchematicNote: React.FC = () => (
   </div>
 );
 
-const isCode = (part: Part) => part.shapes.length > 0 && part.shapes.every((s) => s.shape === "text");
+// The bar across the top of an editor or terminal: an icon and a name, in a tab for an editor.
+const FrameBar: React.FC<{ x: number; y: number; width: number; title: string; tab?: number }> = ({ x, y, width, title, tab = 0 }) => (
+  <>
+    <rect x={x + tab} y={y} width={width - tab} height={FRAME.bar} fill={theme.fill} />
+    {tab > 0 && tab < width && <line x1={x + tab} x2={x + tab} y1={y} y2={y + FRAME.bar} stroke={theme.line} strokeWidth={2} />}
+    <line x1={x + tab} x2={x + width} y1={y + FRAME.bar} y2={y + FRAME.bar} stroke={theme.line} strokeWidth={2} />
+    <Icon name={tab ? "file-code" : "terminal-window"} x={x + FRAME.padX} y={y + (FRAME.bar - FRAME.icon) / 2} size={FRAME.icon} color={theme.textDim} line={10} />
+    <text x={x + FRAME.padX + FRAME.icon + FRAME.iconGap} y={y + FRAME.bar / 2} dominantBaseline="central" fill={theme.text}
+      style={{ fontFamily: tab ? theme.mono : theme.font, fontSize: FRAME.titleSize, fontWeight: tab ? 400 : 600, fontVariantLigatures: "none", whiteSpace: "pre" }}>{title}</text>
+  </>
+);
+
+// A terminal and its history (claude/specs/video-code-frames.md). Commands are bold after a dim `$`; output is quieter,
+// at full text colour while lit. The lit entry gets the code band and a bar at its left edge.
+// A lit mark is a piece of a line: the same band, underlined.
+type Entry = { id: string; lines: TerminalLine[]; row: number; opacity: number; lit: number; marks: { row: number; column: number; length: number; lit: number }[] };
+const TerminalPanel: React.FC<{ shape: Extract<Shape, { shape: "terminal" }>; stroke: string; lit: number; entries: Entry[] }> = ({ shape, stroke, lit, entries }) => {
+  const clip = useId().replace(/[^\w-]/g, "");
+  const b = terminalBlock(shape);
+  const outline = { x: b.x, y: b.y, width: b.width, height: b.height, rx: 16 };
+  return (
+    <g>
+      <clipPath id={`${clip}-panel`}><rect {...outline} /></clipPath>
+      <clipPath id={`${clip}-rows`}><rect x={b.x} y={b.top} width={b.width} height={b.rows * b.lineHeight} /></clipPath>
+      <g clipPath={`url(#${clip}-panel)`}>
+        <rect {...outline} fill={theme.surface} />
+        <FrameBar x={b.x} y={b.y} width={b.width} title="Terminal" />
+        <g clipPath={`url(#${clip}-rows)`}>
+          {entries.map((e) => {
+            const [y, height] = [b.top + e.row * b.lineHeight, e.lines.length * b.lineHeight];
+            return (
+              <g key={e.id} opacity={e.opacity}>
+                <rect x={b.x} y={y} width={b.width} height={height} fill={theme.codeHighlight} opacity={e.lit} />
+                <rect x={b.x} y={y} width={8} height={height} fill={theme.accent} opacity={e.lit} />
+                {e.marks.filter((m) => m.lit > 0).map((m, i) => {
+                  const at = { x: b.x + FRAME.padX + (m.column - 0.25) * b.charWidth, width: (m.length + 0.5) * b.charWidth };
+                  const top = y + m.row * b.lineHeight;
+                  return (
+                    <g key={i} opacity={m.lit}>
+                      <rect {...at} y={top} height={b.lineHeight} fill={theme.codeHighlight} />
+                      <rect {...at} y={top + b.lineHeight - 5} height={5} fill={theme.accent} />
+                    </g>
+                  );
+                })}
+                <text style={{ fontFamily: theme.mono, fontSize: b.size, fontVariantLigatures: "none", whiteSpace: "pre" }}>
+                  {e.lines.map((l, i) => {
+                    const typed = l.kind === "command" || l.kind === "more";
+                    return (
+                      <tspan key={i} x={b.x + FRAME.padX} y={y + (i + 0.5) * b.lineHeight} dominantBaseline="central">
+                        {l.kind === "command" && <tspan fill={theme.textDim}>{"$ "}</tspan>}
+                        <tspan fontWeight={typed ? 700 : 400} fill={typed ? theme.text : interpolateColors(e.lit, [0, 1], [theme.textDim, theme.text])}>{l.text}</tspan>
+                      </tspan>
+                    );
+                  })}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      </g>
+      <rect {...outline} fill="none" stroke={interpolateColors(lit, [0, 1], [stroke, theme.accent])} strokeWidth={3} />
+    </g>
+  );
+};
+
+const isCode = (part: Part) => part.shapes.length > 0 && part.shapes.every((s) => s.shape === "text" || s.shape === "terminal");
 
 const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Paint) => string; grow?: number; lit?: number }> = ({ shape, ink, paint, grow = 0, lit = 0 }) => {
+  const clip = useId().replace(/[^\w-]/g, "");
+  if (shape.shape === "terminal") return null; // drawn by TerminalPanel, with its entries
   if (shape.shape === "thing") {
     // A kit thing, scaled into place; strokes keep their kit width (6px by default, like icons) at any size.
     const thing = kit.get(shape.name);
@@ -148,12 +223,22 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
     // The code primitive's look at drawing scale: a surface panel outlined in the part's line, monospace and syntax-tinted
     // in the theme's text colours (which pass 4.5:1 on the surface), so it reads as text, not as cells.
     const b = textBlock(shape);
+    const tokens = codeTokens(shape, b);
+    const rest = b.title !== undefined && !shape.stroke ? ink("line") : stroke; // an editor's edge matches a terminal's
+    const outline = lit ? interpolateColors(lit, [0, 1], [rest, theme.accent]) : rest;
     return (
       <g>
         <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={16} fill={grow ? stroke : interpolateColors(lit, [0, 1], [theme.surface, theme.codeHighlight])}
-          stroke={lit ? interpolateColors(lit, [0, 1], [stroke, theme.accent]) : stroke} strokeWidth={(shape.strokeWidth ?? 3) + grow} />
+          stroke={outline} strokeWidth={(shape.strokeWidth ?? 3) + grow} />
+        {b.title !== undefined && (
+          <>
+            <clipPath id={clip}><rect x={b.x} y={b.y} width={b.width} height={b.height} rx={16} /></clipPath>
+            <g clipPath={`url(#${clip})`}><FrameBar x={b.x} y={b.y} width={b.width} title={b.title} tab={b.tab} /></g>
+            <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={16} fill="none" stroke={outline} strokeWidth={shape.strokeWidth ?? 3} />
+          </>
+        )}
         <text x={b.x + b.pad} style={{ fontFamily: theme.mono, fontSize: b.size, fontVariantLigatures: "none", whiteSpace: "pre" }} fill={theme.text}>
-          {b.lines.map((line, i) => <CodeLine key={i} b={b} i={i} line={line} />)}
+          {tokens.map((line, i) => <CodeLine key={i} b={b} i={i} tokens={line} />)}
         </text>
       </g>
     );
@@ -176,9 +261,9 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
 const geo = (shape: Shape, id: string, grow?: number) => {
   const open = shape.shape === "line" || shape.shape === "polyline" || (shape.shape === "path" && (shape.fill ?? "none") === "none");
   if (grow !== undefined && open) return {};
-  const stroke = shape.shape === "thing" ? 6 : shape.shape === "icon" || shape.shape === "art" ? 0 : (shape.strokeWidth ?? (shape.shape === "grid" || shape.shape === "text" ? 3 : 4));
+  const stroke = shape.shape === "thing" ? 6 : shape.shape === "terminal" ? 3 : shape.shape === "icon" || shape.shape === "art" ? 0 : (shape.strokeWidth ?? (shape.shape === "grid" || shape.shape === "text" ? 3 : 4));
   // A code panel (`text`) is its own kind, so lint can hold it to a stricter rule than other parts (T26b).
-  const kind = grow !== undefined ? "halo" : open ? "stroke" : shape.shape === "text" ? "text" : "part";
+  const kind = grow !== undefined ? "halo" : open ? "stroke" : shape.shape === "text" || shape.shape === "terminal" ? "text" : "part";
   return { "data-geo": kind, "data-geo-id": id, "data-geo-pad": (stroke + (grow ?? 0)) / 2 };
 };
 
@@ -224,6 +309,20 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   const opacity = (id: string) => shownOpacity(id) * (poseOf(id).opacity ?? 1);
   // Where each part grows from when scaled (its pivot, or its box's centre).
   const centres = Object.fromEntries(parts.map((p) => [p.id, partCentre(p)]));
+  // A terminal's entries where they are now: sliding up as the history grows, fading in or out as they're shown or hidden.
+  const entriesOf = (part: Part): Entry[] => {
+    const [shape] = part.shapes;
+    if (shape?.shape !== "terminal") return [];
+    const [before, after] = [index - 1, index].map((i) => entryOrder(parts, beats, part.id, i, hidden));
+    const [was, now] = [before, after].map((order) => entryRows(parts, order, shape.rows));
+    const lines = { ...historyLines(parts, before), ...historyLines(parts, after) };
+    return parts.flatMap((p) => {
+      const [a, b, s] = [was[p.id] ?? now[p.id], now[p.id] ?? was[p.id], p.shapes[0]];
+      return a === undefined || s?.shape !== "text" ? [] : [{ id: p.id, lines: lines[p.id], row: a + (b - a) * t, opacity: shownOpacity(p.id), lit: focus(p.id), marks: markSpots(s.text, marksOf(p)).map((m) => ({ ...m, lit: focus(m.id) })) }];
+    });
+  };
+  // A terminal stays at full strength while any of its entries is lit, so the history stays readable.
+  const readableOf = (part: Part) => Math.max(readable(part.id), ...parts.filter((p) => terminalOf(p) === part.id).flatMap((p) => [p.id, ...Object.keys(marksOf(p))]).map(readable));
   const transformOf = (part: Part) => partTransform(poseOf(part.id), part.pivot, centres[part.id]);
   // Where a part's box is now, moved and scaled.
   const boxNow = (id: string): Box | undefined => {
@@ -275,9 +374,9 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
 
   // Labels placed by the renderer (ADR 0010): each beat's slot, in the part's coordinates, so it rides with the part.
   // A label that changes slot fades out at the old one and in at the new one; sliding would drag it across parts.
-  const plan = useMemo(() => labelPlan(parts, beats, base, hidden, arrows, Boolean(timeline)).at, [parts, written, base, hidden, arrows, timeline]);
+  const plan = useMemo(() => labelPlan(parts, beats, base, hidden, arrows, Boolean(timeline)), [parts, written, base, hidden, arrows, timeline]);
   const labelAt = (id: string): { at?: [number, number]; fade: number } => {
-    const [a, b] = [plan[index - 1]?.[id], plan[index]?.[id]];
+    const [a, b] = [plan.at[index - 1]?.[id], plan.at[index]?.[id]];
     if (!a || !b || (a[0] === b[0] && a[1] === b[1])) return { at: b ?? a, fade: 1 };
     return t < 0.5 ? { at: a, fade: 1 - 2 * t } : { at: b, fade: 2 * t - 1 };
   };
@@ -332,11 +431,12 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
           );
         })()}
         {parts.map((part, z) => {
+          if (terminalOf(part)) return null;
           const paint = paintFor(part.color);
           return (
             <Fragment key={part.id}>
-            <g transform={transformOf(part)} opacity={opacity(part.id) * (theme.fade + (1 - theme.fade) * readable(part.id))}>
-              {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}><ShapeEl shape={shape} ink={paint} paint={paint} lit={isCode(part) ? focus(part.id) : 0} /></g>)}
+            <g transform={transformOf(part)} opacity={opacity(part.id) * (theme.fade + (1 - theme.fade) * readableOf(part))}>
+              {part.shapes.map((shape, i) => <g key={i} {...geo(shape, part.id)}>{shape.shape === "terminal" ? <TerminalPanel shape={shape} stroke={paint("line")} lit={focus(part.id)} entries={entriesOf(part)} /> : <ShapeEl shape={shape} ink={paint} paint={paint} lit={isCode(part) ? focus(part.id) : 0} />}</g>)}
             </g>
             {glowInside(part, z)}
             </Fragment>
@@ -376,10 +476,12 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
               fontFamily: theme.font,
               fontSize: LABEL_FONT,
               fontWeight: 600,
-              whiteSpace: "nowrap",
+              whiteSpace: "pre", // breaks only where labelPlan put one
+              textAlign: "center",
+              ...(plan.text[part.id] && { lineHeight: `${LABEL_LINE}px` }),
             }}
           >
-            {part.label}
+            {plan.text[part.id] ?? part.label}
           </div>
         );
       })}
