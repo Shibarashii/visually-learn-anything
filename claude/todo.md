@@ -943,6 +943,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T54
   - Done 2026-12-29. The extended lesson (three more videos and a practice, with the objective reworded) passes on a copy; the course itself is unchanged. No planner or review has run with the new wording yet.
 
+- [x] **T74: Writing instructions for the most common faults** (the user's request, 2026-12-29)
+  - Description: module 4 of the containers course had 6.2 reviewer notes a video, against 6.0 in module 3, mostly picture and voice disagreeing. The video skill's step 4 now has the writer go through each scene beat by beat, explain or cut unmet words in commands and output, and run a retry after an error for real; the course skill's 6c' and 6d say the same for practices, and list the questions already asked before each practice's `explain`, check and quiz. Rules in [SPEC.md](SPEC.md) ("One example, told well"), [specs/curriculum.md](specs/curriculum.md) rules 14 and 20, and [specs/practice.md](specs/practice.md) rule 10. No new validator check.
+  - Acceptance: `module.ts questions` lists the videos' prompts and quizzes and the practices' `explain`; tests pass.
+  - Size: S · Depends on: T70, T72
+  - Done 2026-12-29. `module.ts questions` already listed them all, so it's unchanged. Nothing has been written with the new wording yet; the next module's notes per video will show whether it helps.
+
 - [x] **T75: A line's label sits beside its line** (the user's flag, 2026-12-29: "the app network label is too far")
   - Description: "app network" with its padding is 236px wide and the gap between the boxes its line joins is 220px, so no spot beside the line was clear and placement settled for the hint, below the boxes. Such a label now goes on two lines, when that puts it beside its own part and leaves no other label worse off. The `[label]` note missed it because it only reported labels with no clear place at all; `label-ambiguous` missed it because it skipped parts that are only a line. Both now catch it.
   - Acceptance: tests for placement and lint; before and after frames of the course's "app network" drawings.

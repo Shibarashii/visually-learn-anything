@@ -71,7 +71,7 @@ Write `vla-out/<slug>/storyboard.json`.
 - Work the first step slowly and in full. Then let the rest run in one beat's `steps`, one step at a time; never jump to the end. Show the working once for each new kind of result (the first negative, the first zero).
 - Never leave the picture: hook, prompts, recap and quiz get a `drawing` (`from` an earlier illustration), not a text screen.
 - Draw what the question is about. If a prompt or quiz asks about something the reused drawing lacks (a lost packet, a friend's phone), add it as the scene's own `drawing.parts` and `show` it on the beat that names it; `hide` a reused part that would give the answer away. Put the scene straight after the illustration it reuses when you can: the picture then stays on screen instead of fading in again.
-- A label that stays on screen must stay true as the picture changes. A result from a step you never show gets named as such ("learned weights").
+- A result from a step you never show gets named as such ("learned weights").
 - A part laid over a reused part hides it, so draw the hidden part again on top. A highlight only shows on a labelled or uncoloured part.
 
 | The mechanism… | Read first |
@@ -89,6 +89,8 @@ Write `vla-out/<slug>/storyboard.json`.
 **On-screen text:**
 - It comes only from `label`, `title`, `term`, `gloss`, `question`, `answer` and recap `points` fields.
 - Each piece is 12 words at most and never copies the narration. Prefer 1–4 words for a diagram label.
+- **Commands and their output:** explain every word or symbol the learner hasn't met in one phrase, or leave it out. Cut output with `...`; drop from a command what it runs without. Easy to miss: a backslash at a line's end, `:latest`, `0.0.0.0`, `daemon`, a `#` note beside a command.
+- **A retry after an error:** run the exact sequence for real first, failure included. A failed command can leave something behind (a container that holds the name), so the retry fails too. If you can't run it, don't show it as tried: say so in `review.md`.
 
 **Every factual beat cites:** add `sources` ids to each beat in key-terms, demonstration and recap scenes, and to every beat of a chart. Cite hook and activation beats too when they state facts.
 
@@ -132,6 +134,11 @@ Write `vla-out/<slug>/storyboard.json`.
 - **Colour means "which side".** `color` marks what belongs together (the client and its messages one hue, the server another), the same in every scene, 2–4 hues a lesson. Leave shared or abstract things uncoloured.
 - **Icons** (`icon` on a node, layer or panel) only for concrete things with a recognisable look.
 - **Prompts** have a question beat with `pauseSeconds` (4–6), then an answer beat; `answer` is a short phrase shown on that beat. A quiz has an ask beat and an answer beat per item.
+
+**Before moving on from a scene, go through it beat by beat.** Picture and voice disagreeing is the fault reviewers find most. At each sentence, list what is on screen and ask:
+- Is all of it, labels included, already true? Nothing is drawn before the sentence that downloads, creates or stops it, and every value, name or edit the voice mentions is there to see.
+- Does the scene open in the state the last one ended in? If not, the voice says what changed ("we've removed that container").
+- Is it a what-if? Then the voice says so ("suppose the server had crashed"), and the next scene goes back to what really happened.
 
 ## 5. Validate and self-review (before any money is spent)
 

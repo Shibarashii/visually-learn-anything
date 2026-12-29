@@ -230,9 +230,9 @@ Fill `practice.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/practice
 - **Fade backwards:** the first steps may be `"worked": true` (shown done). Never a worked step after one the learner does. A `none` learner's first practice on an objective works out about half; a later one, or a `some` learner's, at most one; an `expert`'s none.
 - **`expected`** says what success looks like with real values, and what may honestly differ (an address, a timestamp).
 - **2–5 `checks`** the learner can see in their own result, each with `ifNot` (the likely cause) and, when one step is to blame, its `step`.
-- **`explain` and `answer`** close the worked solution: a prompt to explain one step, and a model answer.
-- **Label code** in `setup` and solutions with `file`, `lang` or `terminal`, as in a reading (6c).
-- **Run every command and work every solution yourself** where you can, and say in `review.md` which you couldn't. `minutes` is your honest estimate, 10–45.
+- **`explain` and `answer`** close the worked solution: a prompt to explain one step, and a model answer. First list the questions already asked (the command in 6d), and ask a new one.
+- **Label code** in `setup` and solutions with `file`, `lang` or `terminal`, as in a reading (6c). Explain or cut unmet words in commands and output, as in the video skill's step 4.
+- **Run every command and work every solution yourself** where you can, in the learner's order, any error and its retry included (a failed command can leave something behind), and say in `review.md` which you couldn't. `minutes` is your honest estimate, 10–45.
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-practice.ts" <item-folder>/practice.json
@@ -256,7 +256,7 @@ Only prove an exercise you wrote in this run, never one from a course someone el
 
 Fill each lesson's check and the module quiz's `quiz.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/quiz.ts`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rag/quiz.json`. It shows the format only.
 
-**First list what the learner has already been asked** (rule 14), in this module and every earlier one, so that no question repeats it: the videos' prompts and quizzes, the readings' questions, each practice's `explain`, and the checks and module quizzes. Run it again as you go; it includes the questions you've just written:
+**Before each check and quiz, list what the learner has already been asked** (rule 14), in this module and every earlier one: the videos' prompts and quizzes, the readings' questions, each practice's `explain`, and the checks and module quizzes. Read this module's lines in full, and don't ask any of them again. Run it for every file; it includes the questions you've just written:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" questions vla-out/<course-slug>/course.json <module-id>
