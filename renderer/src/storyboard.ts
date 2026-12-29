@@ -100,12 +100,14 @@ export const Shape = z.discriminatedUnion("shape", [
   // aren't counted against the on-screen limit (the validator checks it fits and stays readable).
   // `numbers` puts line numbers in a gutter, for code the narration points into by line ("line four").
   // `file` or `lang` draws it as an editor, with a name tab and that language's colours. `in` makes it an entry in that
-  // terminal part instead, which places and sizes it (claude/specs/video-code-frames.md).
+  // terminal part instead, which places and sizes it (claude/specs/video-code-frames.md). `marks` names pieces of an
+  // entry, `{ "publish": "-p 8080:80" }`, so a beat's `highlight` can light one inside the whole command.
   z.object({
     shape: z.literal("text"), x: n.optional(), y: n.optional(), text, size: z.number().positive().optional(), numbers: z.boolean().optional(), plain: z.boolean().optional(),
-    in: id.optional(), file: text.optional(), lang: z.enum(LANGS).optional(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional(),
+    in: id.optional(), marks: z.record(id, text).optional(), file: text.optional(), lang: z.enum(LANGS).optional(), stroke: Paint.optional(), strokeWidth: z.number().positive().max(40).optional(),
   }).refine((s) => s.in !== undefined || (s.x !== undefined && s.y !== undefined), "needs x and y (only an entry `in` a terminal has none)")
-    .refine((s) => s.in === undefined || Object.keys(s).every((k) => ["shape", "in", "text"].includes(k)), "an entry `in` a terminal has only `text`; the terminal places and sizes it")
+    .refine((s) => s.in === undefined || Object.keys(s).every((k) => ["shape", "in", "text", "marks"].includes(k)), "an entry `in` a terminal has only `text` and `marks`; the terminal places and sizes it")
+    .refine((s) => s.marks === undefined || s.in !== undefined, "only an entry `in` a terminal has `marks`")
     .refine((s) => [s.file, s.lang, s.plain].filter(Boolean).length < 2, "use only one of `file`, `lang` and `plain`"),
   // A terminal, a fixed size from the start: entries (`text` shapes with `in`) stack in it in the order beats show them,
   // and the oldest rows slide out at the top when it's full.
@@ -183,6 +185,8 @@ export type Beat = z.infer<typeof Beat>;
 export type Shape = z.infer<typeof Shape>;
 // The terminal a part is an entry in, if it is one.
 export const terminalOf = (part: { shapes: Shape[] }) => { const [s] = part.shapes; return s?.shape === "text" ? s.in : undefined; };
+// The pieces of a terminal entry a highlight can name.
+export const marksOf = (part: { shapes: Shape[] }): Record<string, string> => { const [s] = part.shapes; return (s?.shape === "text" && s.marks) || {}; };
 export type Part = z.infer<typeof Part>;
 export type Arrangement = z.infer<typeof Arrangement>;
 export type Paint = z.infer<typeof Paint>;

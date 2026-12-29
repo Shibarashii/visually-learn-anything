@@ -182,10 +182,17 @@ export const terminalBlock = (s: { x: number; y: number; width: number; rows: nu
   const size = s.size ?? TERMINAL_SIZE;
   const lineHeight = CODE_LINE_HEIGHT * size;
   return {
-    x: s.x, y: s.y, width: s.width, height: FRAME.bar + 2 * FRAME.padY + s.rows * lineHeight, size, lineHeight, rows: s.rows,
+    charWidth: MONO_EM_PER_CHAR * size, x: s.x, y: s.y, width: s.width, height: FRAME.bar + 2 * FRAME.padY + s.rows * lineHeight, size, lineHeight, rows: s.rows,
     top: s.y + FRAME.bar + FRAME.padY, columns: Math.floor((s.width - 2 * FRAME.padX) / (MONO_EM_PER_CHAR * size) + 1e-6),
   };
 };
+
+// Where each of an entry's marks sits: its line and column. The validator checks each is there exactly once.
+export const markSpots = (text: string, marks: Record<string, string>) =>
+  Object.entries(marks).map(([id, mark]) => {
+    const before = text.slice(0, text.indexOf(mark)).split("\n");
+    return { id, row: before.length - 1, column: [...before.at(-1)!].length, length: [...mark].length };
+  });
 
 // A code trace's running line (T26c): a band across line `line` (from 1; fractional while it slides) and a pointer
 // left of the panel, in units of the panel's text size: 0.9 wide, 0.4 clear of the panel (RUN_POINTER in all).

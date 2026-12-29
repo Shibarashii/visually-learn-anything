@@ -1,6 +1,6 @@
 # Code frames in videos: a terminal and an editor (micro spec)
 
-**Status:** **APPROVED** · 2026-12-29 by the user, with the storyboard schema change. Built in T76–T77. Extends [code-frames.md](code-frames.md), whose rules 1–6 apply here too.
+**Status:** **APPROVED** · 2026-12-29 by the user, with the storyboard schema change. Built in T76–T77. Orientation, one-line commands and `marks` added the same day, also approved (T78–T79). Extends [code-frames.md](code-frames.md), whose rules 1–6 apply here too.
 
 ## Objective
 
@@ -21,9 +21,10 @@ No new primitive. One new shape, `terminal`, and three optional fields on the ex
 
 - **`terminal`**: the panel, a fixed size from the start so the drawing beside it never moves.
 - **`in`**: this text is an entry in that terminal. It needs no `x`, `y` or `size`. Each entry stays a part with its own id, so `show`, `hide`, `highlight`, `steps` and a later scene's `drawing.from` work on it as they do now.
+- **`marks`** on an entry names pieces of it, `{ "publish": "-p 8080:80" }`. A beat highlights one by its name, and the piece gets the band and a blue underline inside the whole command. Each must be in the entry exactly once, and its name can't be another part's.
 - **`file`** or **`lang`**: the editor frame, coloured by language, with the same names and languages as on pages (`renderer/src/code.ts`). At most one of them, and not with `in` or `plain`. To point at a line, use `run`, as in any code panel. `numbers` counts from 1, so use it only when the panel shows the file from its first line.
 
-An entry's `$ ` lines are commands and its other lines are output (`terminalLines`, as on pages, except that an entry with no `$ ` is all output).
+An entry's `$ ` lines are commands and its other lines are output. A command ending in `\` goes on to the next line, even when that line is the next entry's.
 
 ## Behaviour
 
@@ -37,7 +38,18 @@ An entry's `$ ` lines are commands and its other lines are output (`terminalLine
 
 ## Sharing the frame
 
-The canvas is 1600 wide. Terminal on the left, 820 wide (43 characters at 30px), and the picture in the remaining 740; the hello-world scene fits without moving its drawing. An editor for a short file needs about 580.
+The canvas is 1600×880. The writer picks the orientation by the longest command, the most rows on screen at once and the picture's shape:
+
+| Terminal | Size at 30px | Best for |
+|---|---|---|
+| **Across the bottom** (the first choice) | 1560 wide, 5 rows: 84 characters a line | Commands with options, short output, a wide picture above it (520 high) |
+| **On the left** | 820 wide, 16 rows: 43 characters a line | Long output or a long history, a tall picture (about 700 wide) |
+
+It stays in one place through a video unless a scene really needs the other. An editor for a short file needs about 580.
+
+## One command, one line
+
+Splitting a command to fit a narrow panel, or to explain it, hides that it's one command. It goes on one line if it fits, in a wider panel or smaller text if need be. Only a command too long for that is split, as people type it: `\` at each line's end, one option per line. The validator notes a split command that would fit its panel on one line, at 24px or more. `marks` light its options one at a time.
 
 ## Limits
 

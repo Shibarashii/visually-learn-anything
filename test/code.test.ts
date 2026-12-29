@@ -121,6 +121,8 @@ test("printing from dark mode gives black on white, line numbers and plain boxes
 
 test("a terminal entry: `$ ` lines are commands, and with none it's all output (T76)", () => {
   assert.deepEqual(entryLines("$ docker ps\nIMAGE"), [{ kind: "command", text: "docker ps" }, { kind: "output", text: "IMAGE" }]);
+  assert.deepEqual(entryLines("$ docker run \\\n  nginx\nc122").map((l) => l.kind), ["command", "more", "output"]);
+  assert.deepEqual(entryLines("  -d \\\n  nginx\nc122", true).map((l) => l.kind), ["more", "more", "output"], "the entry before it ended mid-command (T78)");
   assert.deepEqual(entryLines("Hello\n# not a comment").map((l) => l.kind), ["output", "output"]);
 });
 

@@ -1,8 +1,8 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { entryOrder, entryRows, SETTLE_FRAMES, addPoses, dimBeats, continues, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { markSpots, arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { entryOrder, entryRows, historyLines, SETTLE_FRAMES, addPoses, dimBeats, continues, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, sentencesOf, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -892,6 +892,16 @@ test("terminal: a later scene that reuses the drawing gets the history in the or
   const d = drawingOf([first, next] as any, next as any);
   assert.deepEqual(entryOrder(d.parts, next.beats as any, "term", 0, d.hidden), ["ps", "run", "out", "more"]);
   assert.equal(tileBox(entry("x", "$ ls").shapes as any, () => undefined), undefined, "an entry has no box of its own: the terminal does");
+});
+
+test("terminal: a command split over entries stays a command, and a mark is found by line and column (T78, T79)", () => {
+  const split = [terminal, entry("run", "$ docker run \\"), entry("flag", "  -d \\"), entry("image", "  nginx"), entry("out", "c122")] as any;
+  const kinds = Object.values(historyLines(split, ["run", "flag", "image", "out"])).flat().map((l) => l.kind);
+  assert.deepEqual(kinds, ["command", "more", "more", "output"]);
+  assert.deepEqual(markSpots("$ docker run \\\n  -p 8080:80 nginx", { publish: "-p 8080:80" }), [{ id: "publish", row: 1, column: 2, length: 10 }]);
+  const crowd = "abcde".split("").map((id) => ({ id, label: id, shapes: [{ shape: "rect", x: 0, y: 0, width: 9, height: 9 }] }));
+  const marked = { id: "run", shapes: [{ shape: "text", in: "term", text: "$ ls -a", marks: { all: "-a" } }] };
+  assert.deepEqual(dimBeats([...crowd, terminal, marked] as any, [{ narration: "x", highlight: "all" }] as any), [true], "a lit mark fades the rest, as its entry would");
 });
 
 test("text shape: an editor frame adds a tab bar above the code; without one, nothing moves", () => {

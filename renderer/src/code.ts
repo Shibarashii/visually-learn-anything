@@ -45,9 +45,15 @@ export const terminalLines = (code: string): TerminalLine[] => {
   });
 };
 
-// A video's terminal entry (claude/specs/video-code-frames.md) is part of a longer history: with no "$ " it's all output.
-export const entryLines = (text: string): TerminalLine[] =>
-  text.split("\n").some((l) => l.startsWith("$ ")) ? terminalLines(text) : text.split("\n").map((l) => ({ kind: "output", text: l }));
+// A video's terminal entry (claude/specs/video-code-frames.md) is part of a longer history: with no "$ " it's all output,
+// unless the entry before it ended mid-command, in a "\" (`continued`): then its first line is still that command.
+export const entryLines = (text: string, continued = false): TerminalLine[] =>
+  text.split("\n").map((line) => {
+    const kind = continued ? "more" : line.startsWith("$ ") ? "command" : "output";
+    continued = kind !== "output" && line.endsWith("\\");
+    return { kind, text: kind === "command" ? line.slice(2) : line };
+  });
+export const endsMidCommand = (lines: TerminalLine[]) => { const l = lines.at(-1); return !!l && l.kind !== "output" && l.text.endsWith("\\"); };
 
 export const frameErrors = (at: string, b: CodeFrame & { code?: string }): string[] => {
   const errors: string[] = [];
