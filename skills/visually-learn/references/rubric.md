@@ -9,6 +9,8 @@ Every rule comes from the sources in the project spec (`claude/SPEC.md`, "Design
 - [ ] **Graphics show the content:** each demonstration uses the graphic that fits (the table in SKILL.md step 4). Physical things and spatial layouts are drawn and moved, not boxed; things look like what they are, and messages show their contents.
 - [ ] **Colour codes:** each hue marks one side, the same in every scene; nothing is coloured for looks.
 - [ ] **Signaling:** the hook or activation previews what's coming; narration uses pointer words; each beat highlights what it's talking about: one thing, or the 2–3 parts that act as one. Nothing the narration describes arrives faded.
+- [ ] **The hook fits:** the learner can understand it from what they knew before the video; a question only for a problem they already know.
+- [ ] **Few new ideas:** about three new terms, commands, options or symbols at most, each command introduced and each option shown when its problem appears.
 - [ ] **Personalization:** conversational, second person ("your question…"), not formal or textbook-like.
 - [ ] **Temporal contiguity:** each highlight, token, move or `show` happens on the beat whose first words describe it, and answers appear on the beat that gives them. Scene-setting sits in its own beat before. In a beat about two things, the second arrives on a step with its own sentence (validator: `timing`).
 - [ ] **Arrows:** each reads true aloud as "A goes to B" or "A becomes B", and a pair of things points the same way everywhere (validator notes arrows back to an older part).
