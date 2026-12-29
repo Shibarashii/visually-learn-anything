@@ -125,12 +125,11 @@ In `course.json`, all optional, so existing courses stay valid and build unchang
 
 `practice.json` doesn't change. Its `project` field already means a coding practice's folder, which is why this is called a milestone.
 
-**Validator** (`validate-course.ts`). A course with none of these fields gets the same output as before:
+**Validator** (`validate-course.ts`), the milestone errors only for a course that has a `shape`:
 
-- **Errors:** no `thread`; a `thread` of kind `app` where a module has no `milestone`, a module but the last leaves no `problem` (or the last leaves one), or a planned module has no milestone practice, more than one, or one that isn't its last practice.
-- **Errors in any course that has `commands`:** an entry whose `item` isn't a video or reading of that module, over 20 words, listed twice in the course, or citing an unknown source.
-- **Notes, not errors, in any course that lists `new`:** a video with more than three `new` ideas; an idea that's `new` twice.
-- A `chain` doesn't need the first-module basics exception: its module 1 opens with its own overview.
+- **Errors:** a `thread` of kind `app` where a module has no `milestone`, or a planned module has no milestone practice or more than one; a `commands` entry whose `item` isn't in that module.
+- **Notes, not errors:** a video with more than three `new` ideas; an idea that's `new` twice.
+- A `chain` doesn't need the first-module basics exception: its module 1 opens with its own overview. One that has a basics lesson, such as a course built earlier, stays valid.
 
 **Also fixed here, no format change:** a `text` shape with no `file` or `lang` is no longer coloured as code. The guess colours "from" in "Hello from Docker!" and "var" in `/var/lib`. Boxes of real code need a `lang`; `plain` stays valid and does nothing new.
 

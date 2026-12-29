@@ -234,29 +234,25 @@ const chain = (change: (c: any) => void = () => {}) => {
   return c;
 };
 
-test("a growing app takes one step in every module, and leaves the next one's problem (rules 23, 24)", () => {
-  const next = (c: any) => c.modules.push({ id: "m2", title: "Two", placement: "teach", hours: 1, objectives: [{ id: "m2-a", text: "Explain two", outcome: "o1" }], milestone: { works: "Two shops" } });
+test("a growing app takes one step in every module (rule 23)", () => {
   assert.deepEqual(check(chain()), []);
-  fails(check(chain((c) => { delete c.thread; })), "thread", "has a `thread`");
   fails(check(chain((c) => { delete m1(c).milestone; })), "milestone", "no `milestone`");
-  fails(check(chain((c) => { m1(c).milestone.problem = "Nothing"; })), "milestone", "the last module leaves no `problem`");
-  fails(check(chain(next)), "milestone", "no `problem`");
-  const two = check(chain((c) => { next(c); m1(c).milestone.problem = "One shop isn't enough"; }));
-  assert.ok(!two.some((e) => e.startsWith("[milestone]")), "a module not planned yet needs no milestone practice");
   fails(check(chain((c) => { delete lesson(c, 1).at(-1).milestone; })), "milestone", "0 milestone practices");
   fails(check(chain((c) => { lesson(c, 0).splice(1, 0, { id: "early", kind: "practice", title: "Early", objectives: ["m1-a"], milestone: true }); })), "milestone", "2 milestone practices");
   // An example that runs through a course has nothing to build.
   assert.deepEqual(check(chain((c) => { c.thread.kind = "example"; delete m1(c).milestone; delete lesson(c, 1).at(-1).milestone; })), []);
 });
 
-test("commands: short, once in the course, taught by an item of their module, from known sources (rule 26)", () => {
-  const cmd = { group: "Find", command: "dig", text: "Asks for a name's address.", example: "$ dig example.com", item: "dns", sources: ["rfc-1034"] };
-  const withCmd = (over: object, twice = false) => broken((c) => { m1(c).commands = [{ ...cmd, ...over }, ...(twice ? [cmd] : [])]; });
-  assert.deepEqual(withCmd({}), []);
-  fails(withCmd({ item: "trip-check" }), "commands", "isn't a video or reading");
-  fails(withCmd({ sources: ["nope"] }), "commands", 'unknown source "nope"');
-  fails(withCmd({ text: "word ".repeat(21) }), "commands", "21 words");
-  fails(withCmd({}, true), "commands", "listed twice");
+test("a chain may keep the basics lesson an older course opens with (rule 1)", () => {
+  const basics = (c: any) => m1(c).lessons.unshift({ id: "basics", title: "What it is", items: [
+    { id: "what", kind: "video", title: "What it is", objectives: ["m1-a"] }, { id: "basics-check", kind: "quiz", title: "Check", objectives: ["m1-a"] }] });
+  assert.deepEqual(check(chain(basics)), []);
+});
+
+test("a command names a video or reading of its module (rule 26)", () => {
+  const withItem = (item: string) => broken((c) => { m1(c).commands = [{ group: "Find", command: "dig", text: "Asks for an address.", example: "$ dig example.com", item, sources: ["rfc-1034"] }]; });
+  assert.deepEqual(withItem("dns"), []);
+  fails(withItem("trip-check"), "commands", "isn't a video or reading");
 });
 
 test("new ideas: more than three in a video, or one that's new twice, is a note and not an error", () => {

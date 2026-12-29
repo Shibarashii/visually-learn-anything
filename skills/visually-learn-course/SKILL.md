@@ -253,7 +253,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-practice.ts" <item-folder>/practice
 ```
 
 **The milestone** (`"milestone": true` in the outline, rule 23) is the module's project: it takes the course's app one step further with what this module taught, and teaches nothing new. Every other practice uses a different small app, so the learner meets the skill in varied situations.
-- **Give the app's code**, unless the subject is writing code. Put it in a `start/` folder beside `practice.json`: the app as the milestone before should have left it. `setup` says to use that folder, or the learner's own.
+- **Give the app's code**, unless the subject is writing code. Put it in a `start/` folder beside `practice.json`: the app as the milestone before should have left it. `setup` says to use that folder, or the learner's own. When the milestone is a coding practice, its `exercise/` is that folder.
 - `expected` shows the module's `milestone.works`, and the last step lets the learner see its `problem` happen.
 - When there's nothing to add to the app (a module that looks inside a tool), they inspect the app instead.
 - Do it yourself from `start/`; the result, cleaned up, is the next milestone's `start/`.

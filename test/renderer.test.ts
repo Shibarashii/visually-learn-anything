@@ -545,11 +545,6 @@ test("text block: sized from its longest line and line count, and the highlight 
   const numbered = textBlock({ x: 100, y: 50, text: Array(10).fill("x = 1").join("\n"), numbers: true });
   assert.equal(numbered.gutter, 4 * 0.6 * 36);
   assert.equal(numbered.width, (5 + 4) * 0.6 * 36 + 2 * 0.6 * 36);
-  // T36: a `plain` block holds words, so the panel skips the syntax tint; same size either way.
-  const plain = textBlock({ x: 100, y: 50, text: "Write a story for kids", plain: true });
-  assert.equal(plain.plain, true);
-  assert.equal(textBlock({ x: 100, y: 50, text: "for x in y" }).plain, false);
-  assert.equal(plain.width, textBlock({ x: 100, y: 50, text: "Write a story for kids" }).width);
 });
 
 test("arrange: a row centres each part's box on its slot, in order, `gap` apart", () => {

@@ -70,7 +70,7 @@ This replaces the `practice` reading trigger in `skills/visually-learn-course/re
 
 A task done in code may be a **coding practice**, with a project and tests, only when one of its own triggers fires: [coding-practice.md](coding-practice.md), "When to choose a coding practice".
 
-Placement: after the items that demonstrate it and before the lesson's check. **Default:** at most one practice per lesson. Practice items on the same objective in later lessons vary the task (Merrill: a varied sequence of problems) and fade further (rule 5).
+Placement: after the items that demonstrate it and before the lesson's check. **Default:** at most one practice per lesson, plus the module's milestone in its last lesson (curriculum rule 23, [course-shape.md](course-shape.md)): the only practice that uses the course's growing app, starting from a ready `start/` folder. Practice items on the same objective in later lessons vary the task (Merrill: a varied sequence of problems) and fade further (rule 5).
 
 The planner returns it like any other item, with a `why` that goes to the learner at approval:
 
