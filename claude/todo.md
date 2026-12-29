@@ -937,6 +937,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: M · Depends on: T48
   - Done 2026-12-28. Tried on a copy of the containers course, opened from disk in headless Chrome: a video, a reading, a practice and two module quizzes, with the keyboard, in light, dark and phone width; the flags made on three pages all reached the quiz's copied text. Not tried in Firefox or Safari, nor with a screen reader. The skill's new steps haven't been run; the next module is the first.
 
+- [x] **T73: Use the main tool before looking inside it** (the user's request, 2026-12-29)
+  - Description: the containers course explained Docker but never had the learner run it: the first Docker exercise was finding a container's namespaces, with commands no item had shown. The basics lesson now ends with a first everyday use of the main tool ([specs/curriculum.md](specs/curriculum.md) rule 1), and a practice uses only commands already shown ([specs/practice.md](specs/practice.md) rule 2). The course skill, both planners and three reviews say so. No new validator check.
+  - Acceptance: the changed first lesson passes `validate-course.ts` on a copy of the containers course.
+  - Size: S · Depends on: T54
+  - Done 2026-12-29. The extended lesson (three more videos and a practice, with the objective reworded) passes on a copy; the course itself is unchanged. No planner or review has run with the new wording yet.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)

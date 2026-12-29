@@ -53,7 +53,7 @@ Plan the course only: **modules, no lessons** (rules 16–17). Lessons are plann
 
 1. **The foundations map.** List what a learner with this `purpose` must know to start, and which ideas need which. The map sets the course's size: as many modules as it needs, no cap. Don't trim it to fit `hours`.
 2. **Outcomes:** 3–5 for a course (1–2 for a single module), each a revised-Bloom verb plus knowledge: understand verbs for `gist`, apply verbs for `use`, apply and analyze verbs for `in-depth`.
-3. **Modules, simple to complex.** Module 1 is the course's overview: it teaches the whole subject at its simplest, anchored on an everyday example that fits the learner's `purpose` (rules 1 and 3). Each later module zooms into one theme of the map, prerequisites first.
+3. **Modules, simple to complex.** Module 1 is the course's overview: it teaches the whole subject at its simplest, anchored on an everyday example that fits the learner's `purpose` (rules 1 and 3). When the subject has a main tool the learner can run and their `goal` is `use` or `in-depth`, one of its objectives is using that tool ("Run…"), so they've used it before a later module looks inside it. Each later module zooms into one theme of the map, prerequisites first.
 4. **Each module:** `id`, `title`, 2–6 `objectives` (each serving an outcome) and its rough `hours`: about 30 minutes per lesson it will likely need, which is about one lesson per objective, more for `in-depth`. No `lessons`, no `quiz`.
 5. **The core path.** If the modules' hours add up to more than the learner's `hours`, mark the modules that fit with `"core": true`: module 1 first, then the ones later modules depend on. The rest go deeper when the learner has time. Never shrink the map to fit.
 6. **Introductions** (rule 18), once the modules are settled, for a course of more than one module. Write them for someone who knows none of the course's terms: say what a thing is when you name it.
@@ -226,7 +226,7 @@ Fill `practice.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/practice
 
 - **One whole, real task** at the objective's level, that ends in something the learner can see: an output, a value, a file. Not questions about one step: that's the check's job.
 - **Setup** says what to open or install, with the command verbatim, citing the tool's official docs. Free tools the learner's purpose already implies, or paper; no paid accounts, sign-ups or unofficial downloads.
-- **3–8 steps.** Each says *what* to do, not how. A learner's step has 1–3 `hints`, from a nudge to nearly the answer, and a `solution`.
+- **3–8 steps.** Each says *what* to do, not how. A learner's step has 1–3 `hints`, from a nudge to nearly the answer, and a `solution`. A command of the course's main tool that a step needs was shown in an earlier item; any other was too, or the step or setup gives it.
 - **Fade backwards:** the first steps may be `"worked": true` (shown done). Never a worked step after one the learner does. A `none` learner's first practice on an objective works out about half; a later one, or a `some` learner's, at most one; an `expert`'s none.
 - **`expected`** says what success looks like with real values, and what may honestly differ (an address, a timestamp).
 - **2–5 `checks`** the learner can see in their own result, each with `ifNot` (the likely cause) and, when one step is to blame, its `step`.
