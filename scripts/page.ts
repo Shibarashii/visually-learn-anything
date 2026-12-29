@@ -49,7 +49,7 @@ export const icon = (name: string) => `<svg class="ic" viewBox="0 0 256 256" ari
 // `done` is an item's progress key (specs/pages.md, "progress"); `item` on a frame is the page's own, and `mark`
 // ends the page with a "Mark as complete" button (readings and practices).
 export type SideLink = { label: string; href: string; icon?: string; current?: boolean; done?: string };
-export type Side = { label: string; top: SideLink; glossary?: SideLink; groups: { title: string; links: SideLink[] }[] };
+export type Side = { label: string; top: SideLink; glossary?: SideLink; commands?: SideLink; groups: { title: string; links: SideLink[] }[] };
 export type Frame = { trail?: Crumb[]; side?: Side; item?: string; mark?: boolean };
 // What the progress script shows on a done item; hidden until then, and without the script.
 export const TICK = `<span class="tick" hidden>${icon("check-circle")}<span class="vh">Completed</span></span>`;
@@ -62,7 +62,7 @@ const sideLink = (l: SideLink) => `<a href="${escapeHtml(l.href)}"${l.current ? 
 const keysOf = (side: Side) => side.groups.flatMap((g) => g.links.flatMap((l) => (l.done ? [l.done] : [])));
 export const sidebar = (side: Side) => `<nav class="side" aria-label="${escapeHtml(side.label)}">
 <p class="side-top">${sideLink(side.top)}</p>
-${keysOf(side).length ? `${countBar(keysOf(side), `${side.label} progress`)}\n` : ""}${side.glossary ? `<p class="side-glossary">${sideLink(side.glossary)}</p>\n` : ""}${side.groups.map((g) => `<details open><summary>${icon("caret-down")}<span>${escapeHtml(g.title)}</span></summary>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol></details>`).join("\n")}
+${keysOf(side).length ? `${countBar(keysOf(side), `${side.label} progress`)}\n` : ""}${[side.glossary, side.commands].map((l) => (l ? `<p class="side-glossary">${sideLink(l)}</p>\n` : "")).join("")}${side.groups.map((g) => `<details open><summary>${icon("caret-down")}<span>${escapeHtml(g.title)}</span></summary>\n<ol>${g.links.map((l) => `<li>${sideLink(l)}</li>`).join("")}</ol></details>`).join("\n")}
 </nav>`;
 
 // The light/dark toggle: the learner's pick, kept in localStorage for every page, wins over the system setting.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { markSpots, arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { entryOrder, entryRows, historyLines, SETTLE_FRAMES, addPoses, dimBeats, continues, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
-import { tokenize } from "../renderer/src/syntax.ts";
+import { panelTokens, tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, sentencesOf, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
 import { shotsFor } from "../scripts/stills.ts";
@@ -545,11 +545,6 @@ test("text block: sized from its longest line and line count, and the highlight 
   const numbered = textBlock({ x: 100, y: 50, text: Array(10).fill("x = 1").join("\n"), numbers: true });
   assert.equal(numbered.gutter, 4 * 0.6 * 36);
   assert.equal(numbered.width, (5 + 4) * 0.6 * 36 + 2 * 0.6 * 36);
-  // T36: a `plain` block holds words, so the panel skips the syntax tint; same size either way.
-  const plain = textBlock({ x: 100, y: 50, text: "Write a story for kids", plain: true });
-  assert.equal(plain.plain, true);
-  assert.equal(textBlock({ x: 100, y: 50, text: "for x in y" }).plain, false);
-  assert.equal(plain.width, textBlock({ x: 100, y: 50, text: "Write a story for kids" }).width);
 });
 
 test("arrange: a row centres each part's box on its slot, in order, `gap` apart", () => {
@@ -912,4 +907,9 @@ test("text shape: an editor frame adds a tab bar above the code; without one, no
   assert.equal(editor.top, 20 + editor.bar + editor.pad);
   assert.ok(editor.width >= editor.tab, "a short file is as wide as its tab");
   assert.equal(textBlock({ ...s, lang: "yaml" }).title, "YAML");
+});
+
+test("a drawing's text box is coloured only when its language is known (T80)", () => {
+  for (const line of ["Hello from Docker!", "/var/lib"]) assert.deepEqual(panelTokens(line), [[{ text: line, kind: "plain" }]]);
+  assert.deepEqual(panelTokens("a = 1\nfrom x import y", "python")[1][0], { text: "from", kind: "keyword" });
 });

@@ -11,7 +11,7 @@ import { outlineMd } from "../scripts/outline.ts";
 import { Practice } from "../renderer/src/practice.ts";
 import { practiceHtml } from "../scripts/practice.ts";
 import { readShots, shotKey } from "../scripts/shots.ts";
-import { askedQuestions, checkCheck, checkFinal, checkLookBack, checkModule, courseHtml, doneKey, earlyTerms, finalFolder, finalFrame, finalKey, finalStart, glossaryHtml, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, setupHtml, starts, trail, videoHtml } from "../scripts/module.ts";
+import { askedQuestions, checkCheck, checkFinal, checkLookBack, checkModule, commandsHtml, courseHtml, doneKey, earlyTerms, finalFolder, finalFrame, finalKey, finalStart, glossaryHtml, indexAll, indexHtml, indexModule, isBuilt, moduleFolder, moduleItems, setupHtml, starts, trail, videoHtml } from "../scripts/module.ts";
 import { page, siteHeader } from "../scripts/page.ts";
 import { readFileSync } from "node:fs";
 import { Storyboard } from "../renderer/src/storyboard.ts";
@@ -473,4 +473,26 @@ test("questions: everything asked in this and earlier modules, in order, with it
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("the Commands page: built modules' commands under their task, linked to where they're taught, from every page (rule 26)", () => {
+  const c = course();
+  assert.doesNotMatch(indexHtml(c, c.modules[0], lengths) + courseHtml(c, [undefined, undefined, undefined], false), /commands\.html/);
+  const cmd = { text: "Asks for a name's address.", example: "$ dig example.com\n93.184.215.14", item: "dns", sources: ["rfc-1034"] };
+  c.modules[0].commands = [
+    { ...cmd, group: "Find an address", command: "dig <name>", everyday: true },
+    { ...cmd, group: "Load a page", command: "curl", item: "overview" },
+    { ...cmd, group: "Find an address", command: "host" },
+  ];
+  const html = commandsHtml(c, () => true);
+  const main = html.slice(html.indexOf("<main"));
+  assert.equal(main.match(/<h2>Find an address<\/h2>/g)!.length, 1, "one heading per task");
+  assert.ok(main.indexOf("host</code>") < main.indexOf("Load a page"), "commands sit under their task");
+  assert.match(main, /<code>dig &lt;name&gt;<\/code> <span class="everyday">Everyday/);
+  assert.match(main, new RegExp(`href="${moduleFolder(c, c.modules[0])}/02-finding/01-dns/video\\.html">Video: How DNS finds a server`));
+  assert.doesNotMatch(commandsHtml(c, () => false), /class="command"/, "a module that isn't built adds nothing");
+  const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
+  assert.match(videoHtml(c, c.modules[0], lengths, 2, sb), /href="\.\.\/\.\.\/\.\.\/commands\.html"/);
+  assert.match(indexHtml(c, c.modules[0], lengths), /<p class="side-glossary"><a href="\.\.\/commands\.html"/);
+  assert.match(courseHtml(c, [undefined, undefined, undefined], false), /<a href="commands\.html">Commands page/);
 });

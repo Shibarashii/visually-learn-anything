@@ -73,7 +73,7 @@ The same optional fields go on a reading's `code` block and on a practice's `set
 
 ## Colouring
 
-`tokenize` in `renderer/src/syntax.ts` already colours code in videos. It gains an optional language: `tokenize(line, lang?)`. Without one it behaves exactly as today, so videos don't change.
+`tokenize` in `renderer/src/syntax.ts` already colours code in videos. It gains an optional language: `tokenize(line, lang?)`. Without one it behaves exactly as today, so videos don't change. *(Since T80 a video's box with no language isn't coloured at all; only the `code` primitive still guesses.)*
 
 With a language it also knows:
 - **names** in JSON and YAML (`"model":`, `replicas:`), a new token kind, `key`;

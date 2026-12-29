@@ -9,7 +9,7 @@ A Claude Code plugin that turns "how does X work?" into a short narrated explain
 
 Claude asks two questions about you, researches the topic from real sources, plans a lesson, and writes a storyboard. The plugin then checks the storyboard against evidence-based instructional design rules, narrates it and renders it. Every fact in the video cites a source you can follow.
 
-For a whole subject rather than one mechanism, a second command builds a course: modules of short lessons, each with videos, readings, hands-on practice and a self-marking check, big picture first.
+For a whole subject rather than one mechanism, a second command builds a course: modules of short lessons, each with videos, readings, hands-on practice and a self-marking check, in the order the subject's topics depend on each other.
 
 ## Contents
 

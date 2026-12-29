@@ -160,7 +160,7 @@ export const TEXT_SIZE = 36;
 // With a `file` or `lang` it's an editor: a bar on top holds the name's tab.
 export const FRAME = { bar: 54, icon: 34, iconGap: 12, padX: 22, padY: 16, titleSize: 26 };
 const tabWidth = (title: string) => 2 * FRAME.padX + FRAME.icon + FRAME.iconGap + [...title].length * MONO_EM_PER_CHAR * FRAME.titleSize;
-export const textBlock = (s: { x?: number; y?: number; text: string; size?: number; numbers?: boolean; plain?: boolean; file?: string; lang?: Lang }) => {
+export const textBlock = (s: { x?: number; y?: number; text: string; size?: number; numbers?: boolean; file?: string; lang?: Lang }) => {
   const [x, y] = [s.x ?? 0, s.y ?? 0]; // only a terminal's entry has none, and it's never drawn as a block
   const title = s.file ?? (s.lang && LANG_NAME[s.lang]);
   const [bar, tab] = title === undefined ? [0, 0] : [FRAME.bar, tabWidth(title)];
@@ -172,7 +172,7 @@ export const textBlock = (s: { x?: number; y?: number; text: string; size?: numb
   const gutter = s.numbers ? (digits + 2) * MONO_EM_PER_CHAR * size : 0;
   return {
     x, y, width: Math.max(columns * MONO_EM_PER_CHAR * size + gutter + 2 * pad, tab), height: bar + lines.length * lineHeight + 2 * pad,
-    lines, size, pad, lineHeight, gutter, digits, plain: Boolean(s.plain), title, bar, tab, top: y + bar + pad,
+    lines, size, pad, lineHeight, gutter, digits, title, bar, tab, top: y + bar + pad,
   };
 };
 

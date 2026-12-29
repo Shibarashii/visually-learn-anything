@@ -1,15 +1,16 @@
 ---
 name: visually-learn-course
-description: Turn a subject ("how the internet works") into a course of modules - each a few lessons of videos, readings and hands-on practice chosen per objective, a short check after each lesson and a self-marking module quiz - tailored to the learner by an intake and a pre-quiz, outlined from cited sources, approved by the learner, built big picture first, one module per run. Use when the user wants to learn a whole subject rather than one mechanism, asks for a course, module or curriculum, asks for the next module, or runs /visually-learn-course.
+description: Turn a subject ("how the internet works") into a course of modules - each a few lessons of videos, readings and hands-on practice chosen per objective, a short check after each lesson and a self-marking module quiz - tailored to the learner by an intake and a pre-quiz, outlined from cited sources, approved by the learner, ordered by how its topics depend on each other, one module per run. Use when the user wants to learn a whole subject rather than one mechanism, asks for a course, module or curriculum, asks for the next module, or runs /visually-learn-course.
 argument-hint: <subject, e.g. how the internet works>
 ---
 
 # Visually learn: a course
 
-Build a course on `$ARGUMENTS`: the big picture first, then its parts, with a check after every lesson and a quiz after every module. The rules and their sources are in `${CLAUDE_PLUGIN_ROOT}/claude/specs/curriculum.md`. The output goes in `./vla-out/<course-slug>/` in the user's working directory:
+Build a course on `$ARGUMENTS`, in the order its topics depend on each other, with something to do in every module (unless the learner only wants the gist), a check after every lesson and a quiz after every module. The rules and their sources are in `${CLAUDE_PLUGIN_ROOT}/claude/specs/curriculum.md`. The output goes in `./vla-out/<course-slug>/` in the user's working directory:
 
 ```
 course.json           the approved outline          outline.md     the same, for reading
+commands.html         the course's commands, by task (step 6d')
 prequiz.json          the pre-quiz                  learner.json   its answers and the placement
 index.html            the course page: the introduction, then the modules in order
 00-welcome/           the course's welcome video (step 5b)
@@ -53,10 +54,18 @@ Plan the course only: **modules, no lessons** (rules 16–17). Lessons are plann
 
 1. **The foundations map.** List what a learner with this `purpose` must know to start, and which ideas need which. The map sets the course's size: as many modules as it needs, no cap. Don't trim it to fit `hours`.
 2. **Outcomes:** 3–5 for a course (1–2 for a single module), each a revised-Bloom verb plus knowledge: understand verbs for `gist`, apply verbs for `use`, apply and analyze verbs for `in-depth`.
-3. **Modules, simple to complex.** Module 1 is the course's overview: it teaches the whole subject at its simplest, anchored on an everyday example that fits the learner's `purpose` (rules 1 and 3). When the subject has a main tool the learner can run and their `goal` is `use` or `in-depth`, one of its objectives is using that tool ("Run…"), so they've used it before a later module looks inside it. Each later module zooms into one theme of the map, prerequisites first.
-4. **Each module:** `id`, `title`, 2–6 `objectives` (each serving an outcome) and its rough `hours`: about 30 minutes per lesson it will likely need, which is about one lesson per objective, more for `in-depth`. No `lessons`, no `quiz`.
-5. **The core path.** If the modules' hours add up to more than the learner's `hours`, mark the modules that fit with `"core": true`: module 1 first, then the ones later modules depend on. The rest go deeper when the learner has time. Never shrink the map to fit.
-6. **Introductions** (rule 18), once the modules are settled, for a course of more than one module. Write them for someone who knows none of the course's terms: say what a thing is when you name it.
+3. **The shape and the thread** (rules 22–25; read `${CLAUDE_PLUGIN_ROOT}/claude/specs/course-shape.md` first, down to "Pacing"). For each pair of topics in the map, ask: can the learner do B without having done A?
+   - `shape.kind`: `chain` when most topics need the one before; `fields` when most can be learned in any order; `mixed` when there are separate fields, each a chain inside. `why` is one sentence naming the dependencies, and any neighbouring modules that could swap: a `chain` often has a few, and the learner should know that order is your choice. `instead` is the best alternative and its trade-off, in a sentence or two.
+   - `thread`: `app` when the learner's `goal` is `use` or `in-depth` and the subject makes something: one small app, whose code we give them, that every module takes a step further. Otherwise `example`: one concrete case followed throughout. Don't force a project onto a subject that makes nothing.
+   - The example shapes in the spec show the rules. Decide from this subject's own dependencies, never by copying them.
+4. **Modules, in the shape's order.**
+   - A `chain` has no tour: the welcome video gives the big picture and module 1 is the chain's first link. A later topic may be named early, never taught before what it needs. `fields` opens with a module that tours the fields; `mixed` with a short tour, then a run of modules per field.
+   - Every module of a `use` or `in-depth` course has an objective the learner does ("Run…", "Build…", "Fix…"), module 1 included. With a tool, they use it before a later module looks inside it.
+   - With an `app` thread, give each module its `milestone`: `works` (what the app does at its end, something the learner can see) and `problem` (what still goes wrong, which the next module solves). The last module has no `problem`.
+   - **Test the order:** swap two neighbouring modules (a `chain` breaks, `fields` doesn't); check that no module uses an idea taught later; say in one sentence why each follows the one before. Fix the order before going on.
+5. **Each module:** `id`, `title`, 2–6 `objectives` (each serving an outcome) and its rough `hours`: about 30 minutes per lesson it will likely need, which is about one lesson per objective, more for `in-depth`. No `lessons`, no `quiz`.
+6. **The core path.** If the modules' hours add up to more than the learner's `hours`, mark the modules that fit with `"core": true`: module 1 first, then the ones later modules depend on. The rest go deeper when the learner has time. Never shrink the map to fit.
+7. **Introductions** (rule 18), once the modules are settled, for a course of more than one module. Write them for someone who knows none of the course's terms: say what a thing is when you name it.
    - The course's `intro`: `why` (the problem, what the main tools are, the example the course follows; at most 80 words, citing `sources`), `needs` (what to know first) and `parts` (the course map: 2–5 named groups that list every module once, in order).
    - Each module's `intro`: `summary` (one sentence, at most 25 words, for the course page), `why` (the problem it solves and what the learner will do about it, at most 80 words) and `needs` (what to know first, and which module taught it; not for module 1).
 
@@ -89,7 +98,9 @@ It marks the answers and sets each module's placement (`review`: both its questi
 node "${CLAUDE_PLUGIN_ROOT}/scripts/outline.ts" vla-out/<course-slug>/course.json
 ```
 
-Show `outline.md` in chat: modules with placement, rough hours and objectives, the core path when there is one, and the sources. Say that each module's lessons are planned, and shown for approval, when its turn comes (rule 13). In one AskUserQuestion call, ask the learner to:
+Show `outline.md` in chat: how the course is ordered, why, and the best alternative with its trade-off; modules with placement, rough hours and objectives, the core path when there is one, and the sources. Say that each module's lessons are planned, and shown for approval, when its turn comes (rule 13). Say which parts of the order rest on research and which are your judgement (the table at the end of `course-shape.md`; choosing the shape is a judgement). If the learner wants another order, say what it would cost and what evidence there is against it, then do what they decide. Never call an idea better because they suggested it (rule 25).
+
+In one AskUserQuestion call, ask the learner to:
 - approve it or ask for changes, including moving a module between `teach` and `review` (a module moved back to `teach` needs its overview item again);
 - say **which system** they'll work on, only when the course will use tools on their own computer: Windows, Mac or Linux (which one). Save it as `learner.system`; the Setup page covers all three, and always has a guide for theirs (rule 21);
 - choose **narrated** (costs one ElevenLabs run per video) or **silent preview** (muted videos with captions, free, narratable later). With no ElevenLabs key, say narrated videos use the free local voice.
@@ -101,8 +112,8 @@ Change, validate and regenerate `outline.md` until they approve. **Generate noth
 Once the outline is approved, for a course of more than one module, make `vla-out/<course-slug>/00-welcome/` with the video skill's steps 4–7 (rule 18). It plays on the course page and shows the learner where they're going.
 
 - Write its `storyboard.json` yourself, with `"format": "welcome"` in `video`, `learner` `{ "prior": "none", "goal": "gist" }`, and only the course's `sources`.
-- 2–3 minutes, 4–6 scenes: the problem, one scene per part of the course map with the course's example travelling through it, then the map itself, drawn, naming the module numbers. No key terms, prompts or quiz.
-- Say what each main tool is for the first time you name it. Promise only what the modules' objectives cover.
+- 2–3 minutes, 4–6 scenes: the problem, one scene per part of the course map with the course's thread (its app or example) travelling through it, then the map itself, drawn, naming the module numbers. No key terms, prompts or quiz.
+- Say what each main tool is for the first time you name it. Promise only what the modules' objectives cover. In a `chain` it's the only big picture before module 1, so say what to take from it ("just notice that…"), not that it'll be explained later.
 - `module.ts index` puts it on the course page.
 
 ## 6. Plan, then build one module
@@ -179,6 +190,9 @@ A `FAILED` line means the page changed: open it, and correct the step. Run it ag
 
 For each video item, in order, follow the video skill's steps 3–5 (`${CLAUDE_PLUGIN_ROOT}/skills/visually-learn/SKILL.md`), with the item's folder in place of `vla-out/<slug>`. Its `lesson` is already written: keep it.
 
+- **The module opens with the problem the last one left** (its `milestone.problem`), one the learner has seen happen; module 1 opens with the problem the subject solves (rule 24). It ends with what now works and the new problem.
+- **At most the `new` ideas the plan lists** for that video, about three. If it needs another, change the plan, not just the video.
+- **Follow the course's thread** in the videos, so the learner builds the app they watch (rule 23).
 - **The overview** sets the module's picture: the drawing and the everyday example every later item refers back to.
 - **A deep dive zooms in, then out.** Its `activation` scene places its part in the overview ("this is the resolver box from the overview"), drawn as it looked there. Its last scenes put the part back in the whole. One beat of reminder, then the new detail.
 - **One idea per video**, as the lesson planner split them. In an `in-depth` course the storyboard's goal is `use` (the file is written that way); let each video run as long as its idea needs, up to 6:00.
@@ -238,6 +252,12 @@ Fill `practice.json`. The format is `${CLAUDE_PLUGIN_ROOT}/renderer/src/practice
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-practice.ts" <item-folder>/practice.json
 ```
 
+**The milestone** (`"milestone": true` in the outline, rule 23) is the module's project: it takes the course's app one step further with what this module taught, and teaches nothing new. Every other practice uses a different small app, so the learner meets the skill in varied situations.
+- **Give the app's code**, unless the subject is writing code. Put it in a `start/` folder beside `practice.json`: the app as the milestone before should have left it. `setup` says to use that folder, or the learner's own. When the milestone is a coding practice, its `exercise/` is that folder.
+- `expected` shows the module's `milestone.works`, and the last step lets the learner see its `problem` happen.
+- When there's nothing to add to the app (a module that looks inside a tool), they inspect the app instead.
+- Do it yourself from `start/`; the result, cleaned up, is the next milestone's `start/`.
+
 **A coding practice.** When the approved plan gave the practice a trigger, `write-code` or `build-mechanism` ("When to choose a coding practice" in the rules below), give the learner a project to open in their own editor, marked by tests, using only the language's own tools (Python `unittest`, Node `node:test`, `cargo test`, `go test`). If it turns out to need a package, the network, a database or a container, or the language isn't installed here, write an ordinary practice instead. The rules are in `${CLAUDE_PLUGIN_ROOT}/claude/specs/coding-practice.md`; a finished one is `${CLAUDE_PLUGIN_ROOT}/examples/rate-limiter/`. Work backwards:
 
 1. **Write the finished program and its tests first**, in `exercise/`: one test file per step, and a small demo program to run. Keep the top of the folder to the files the learner edits and the program they run. Tests go in `tests/` (in Python, with an empty `__init__.py`, run as `python3 -m unittest tests.test_step_1`), and code they only read or call goes in `given/` (`from given.cluster import Cluster`). In Go, everything stays in one folder. Every failure message starts with `Step N: ` and says what should happen, a missing function or class included (test that it exists; don't let the import crash). Test behaviour, and only what the step's text asks for. Name JavaScript and TypeScript tests `step-1.check.js`, never `.test.js`.
@@ -285,6 +305,13 @@ Add the module's `glossary` to `course.json` (rule 19): one entry per word the m
 - `text` says what the word means to someone who has never met it, in at most 30 words. Use no other glossary word unless an earlier entry explained it.
 - `item` is the id of the video or reading that first teaches it.
 - `module.ts index` writes `glossary.html` and puts it at the top of the sidebar.
+
+**The commands** (rule 26), when the module teaches any: add its `commands` to `course.json`, one entry each, `{ "group", "command", "text", "example", "everyday"?, "item", "sources" }`.
+
+- `group` is what the learner wants to do ("See what's running"), not the tool's name. Reuse the earlier modules' groups word for word where they fit.
+- `text` says what it does in at most 20 plain words. `example` is one real use from the course, `$ ` before each command if you show output. `everyday` marks the few they'll use all the time.
+- `item` is the video or reading of this module that first teaches it. Leave out a command an earlier module lists.
+- `module.ts index` writes `commands.html`. The first time a course gets one, run `module.ts index … all`, so that earlier modules link to it too.
 
 ### 6e. Teaching review, then the pages
 
