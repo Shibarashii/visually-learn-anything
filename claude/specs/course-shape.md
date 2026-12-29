@@ -30,7 +30,7 @@ This spec tells an agent how to choose a course's shape from its subject, what c
 |---|---|---|---|
 | `chain` | Most topics need the one before | The welcome video (2–3 minutes) gives the big picture. Module 1 is the first link of the chain, not a tour | Docker to Kubernetes |
 | `fields` | Most topics can be learned in any order | Module 1 tours the fields. Each lesson shows one and, where the setup is light, lets the learner do one small thing in it | Google's IT Support certificate |
-| `mixed` | Separate fields, each a chain inside | A short tour in module 1, then a run of modules per field, each in chain order | Web development |
+| `mixed` | Separate fields, each a chain inside | A short tour in module 1, then a run of modules per field, each in chain order | Web development, for someone deciding between front end and back end. For someone building one app it came out as a `chain` in the trial (T85): the purpose matters, not only the subject |
 
 - In a `chain`, a later topic may be **named** early ("this is where Kubernetes comes in"). It isn't **taught** before what it needs.
 - In every shape, module 1 of a `use` or `in-depth` course has the learner do something. No module is only theory.

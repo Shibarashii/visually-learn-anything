@@ -100,7 +100,7 @@ Each rule cites the row above it comes from. Defaults without a source are marke
 2. **Zoom in, then out** (Reigeluth & Stein; Merrill's integration, already in SPEC). Each deep-dive item opens by placing its part in the module's overview ("this is the DNS box from the overview") and ends by putting it back. The overview is its own module's, not module 1's (T83). This uses the existing `activation` and `integration` roles; no new scene type.
 3. **Anchor on the familiar** (Ausubel 1960). The overview uses an everyday example the intake shows the learner knows, or the course's thread once the learner has met it (rule 23).
 4. **Design backwards** (Wiggins & McTighe; Biggs). Claude drafts the outline in this order: course outcomes → module objectives → quiz questions → items. Every question names one objective; every objective has at least one question; every item names the objectives it teaches. The course validator checks all three.
-5. **Objectives use revised-Bloom verbs** (Anderson & Krathwohl, already in SPEC). **Default:** 3–5 outcomes per course, 1–3 objectives per module.
+5. **Objectives use revised-Bloom verbs** (Anderson & Krathwohl, already in SPEC). **Default:** 3–5 outcomes per course, 2–6 objectives per module (rule 16).
 6. **Find out what the learner knows** (Ausubel 1968; Kalyuga et al.; Dunning et al.).
    - The intake extends the MVP's two questions (`prior`, `goal`) with two more: how much time they have, and what they'll use it for.
    - At the course level, `goal` has a third option, `in-depth`: every objective gets its mistakes and variations, and videos may run to the 6:00 cap (Anderson & Krathwohl: in-depth objectives reach analyze and evaluate). Added 2026-12-21, ADR 0017.

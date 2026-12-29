@@ -1020,6 +1020,7 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Description: fresh agents outline Docker to Kubernetes, how the internet works and web development from the skill alone.
   - Acceptance: each picks a shape and gives its reason; the user judges the three before any course uses the rules.
   - Size: S · Depends on: T83
+  - Run 2026-12-29, on a copy of the plugin without the spec's own answers; waiting for the user to judge the outlines. All three came out as `chain`, so `fields` and `mixed` haven't been tried.
 
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
