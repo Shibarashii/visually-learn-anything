@@ -1,6 +1,6 @@
 # Course shape: how a course is ordered, and what carries it (micro spec)
 
-**Status:** **APPROVED** by the user 2026-12-29, with the `course.json` changes and the shop as the containers course's app. T80–T84 are built; T85, the trial, comes before any course uses the rules. It changes rules 1–3, 14 and 18 of [curriculum.md](curriculum.md) and adds rules 22–26.
+**Status:** **APPROVED** by the user 2026-12-29, with the `course.json` changes and the shop as the containers course's app. T80–T85 are done: the user approved the trial's outlines the same day, so courses may use the rules. Only `chain` came up in the trial; `fields` and `mixed` are untried. It changes rules 1–3, 14 and 18 of [curriculum.md](curriculum.md) and adds rules 22–26.
 
 ## Objective
 
