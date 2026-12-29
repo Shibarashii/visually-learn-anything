@@ -53,6 +53,15 @@ test("init starts each item's file from the outline, in numbered lesson folders"
   assert.deepEqual(quiz.file.objectives.map((o: any) => o.revisit.map((r: any) => r.href)), [["../01-trip/01-overview/video.html"], ["../02-finding/01-dns/video.html", "../02-finding/02-dns-reading/reading.html"]]);
 });
 
+test("a lesson's check links back only to items before it; the module quiz links to them all", () => {
+  const c = course();
+  for (const item of c.modules[0].lessons[1].items) item.objectives = ["steps", "dns"];
+  const [, check, , , quiz] = starts(c, c.modules[0]) as any[];
+  const steps = (start: any) => start.file.objectives.find((o: any) => o.id === "steps").revisit.map((r: any) => r.href);
+  assert.deepEqual(steps(check), ["../01-overview/video.html"]);
+  assert.deepEqual(steps(quiz), ["../01-trip/01-overview/video.html", "../02-finding/01-dns/video.html", "../02-finding/02-dns-reading/reading.html"]);
+});
+
 test("a review module's items are written for an expert", () => {
   const c = course();
   c.modules[0].placement = "review";

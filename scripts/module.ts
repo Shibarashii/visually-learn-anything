@@ -49,11 +49,12 @@ const REVIEW_SHARE = { min: 0.2, max: 0.4 }; // default: about one question in f
 const FINAL_QUESTIONS = { min: 10, max: 15 }; // default (curriculum "The final quiz")
 const CHECK_QUESTIONS = { min: 3, max: 5 }; // a lesson's check, default (rule 8)
 
-// Every objective of the given modules, with links to the items that teach it, relative to `from` (a folder under the course's).
+// Every objective of the given modules, with links to the items that teach it, relative to `from` (the quiz's folder, under
+// the course's). Only items before the quiz: folders are numbered in the order they're taken, so those sort before it.
 const objectivesWithLinks = (course: Course, modules: Module[], from: string, only?: string[]) => modules.flatMap((m) =>
   m.objectives.filter((o) => !only || only.includes(o.id)).map(({ id, text }) => ({
     id, text,
-    revisit: (isPlanned(m) ? moduleItems(m) : []).filter(({ item }) => item.kind !== "quiz" && item.objectives.includes(id)).map(({ item, dir }) => ({
+    revisit: (isPlanned(m) ? moduleItems(m) : []).filter(({ item, dir }) => item.kind !== "quiz" && item.objectives.includes(id) && `${moduleFolder(course, m)}/${dir}` < from).map(({ item, dir }) => ({
       label: `${KIND[item.kind]}: ${item.title}`, href: `${posix.relative(from, `${moduleFolder(course, m)}/${dir}`)}/${PAGE[item.kind]}`,
     })),
   })));

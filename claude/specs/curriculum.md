@@ -333,7 +333,7 @@ The module run makes each item's own file from the outline, so the item formats 
 | Video | `storyboard.json`'s `lesson`: `topic` = item title; `learner` = the course's `prior` and `goal`, or `prior: "expert"` in a `review` module; `objectives` = the item's objective texts; `sources` = the course sources it cites. An elaboration's activation scene names its part of the overview (rule 2) |
 | Reading | `reading.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the epitome item; figures may come from any video storyboard in the same module (`../NN-item/storyboard.json` in the same lesson, `../../NN-lesson/NN-item/storyboard.json` in another) |
 | Practice | `practice.json`'s `title`, `learner` and `objectives` likewise; `fits.href` points to the item its `shownIn` names; no `shownIn`, no `fits` |
-| Check | `quiz.json`'s `objectives` (the check's), each with `revisit` links to the items in this module that teach it. No earlier modules: checks don't look back |
+| Check | `quiz.json`'s `objectives` (the check's), each with `revisit` links to the items in this module that teach it and come before the check. No earlier modules: checks don't look back |
 | Module quiz | `quiz.json`'s `objectives` (the module's), each with `revisit` links to the items that teach it, plus earlier modules' objectives for review questions (rule 9) |
 
 The folders are `NN-<module-id>/NN-<lesson-id>/NN-<item-id>/`, numbered in order, and the module quiz's is `NN-<module-id>/NN-<quiz-id>/`, numbered after the lessons. A module also gets an `index.html`, and each video a `video.html` (see "Pages" below). `module.ts check` also holds a check to 3–5 questions with no review questions (rule 8).
