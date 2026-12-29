@@ -986,6 +986,41 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T76
   - Done 2026-12-29.
 
+- [x] **T80: No code colours without a language** (from a learner's flag, 2026-12-29)
+  - Description: a video's text box with no `lang` or `file` is plain, instead of guessing: "from" in "Hello from Docker!" was coloured as a keyword.
+  - Acceptance: that line and `/var/lib` are plain; a box with `lang` and the `code` primitive are unchanged.
+  - Size: S · Depends on: T62
+  - Done 2026-12-29.
+
+- [x] **T81: Pacing rules for a video** (specs/course-shape.md, 2026-12-29)
+  - Description: about three new ideas a video, one option at a time, a hook that fits the video, and introducing a command, in SPEC, the video skill, its template, critic and rubric.
+  - Acceptance: the template no longer asks for a question; the critic flags a hook the learner can't understand and a fourth new idea.
+  - Size: S · Depends on: —
+  - Done 2026-12-29. No video has been written with the new rules yet.
+
+- [x] **T82: Shape, thread, milestones and new ideas in `course.json`** (format change approved by the user, 2026-12-29)
+  - Description: the optional fields in specs/course-shape.md, with the validator's errors and notes.
+  - Acceptance: a test for each; existing courses validate with the same output.
+  - Size: M · Depends on: —
+  - Done 2026-12-29. Six existing courses give the same output as before.
+
+- [x] **T83: Order a course by its subject** (curriculum rules 22–25, 2026-12-29)
+  - Description: rules 1–3, 14, 18 and 22–25, the course skill, the planners' and teaching critic's briefs, and the outline showing the shape and its alternative.
+  - Acceptance: no brief asks a `chain` for a module 1 that teaches the whole subject.
+  - Size: M · Depends on: T82
+  - Done 2026-12-29.
+
+- [x] **T84: The Commands page** (curriculum rule 26, 2026-12-29)
+  - Description: `module.ts index` writes a cheat sheet for the course from each module's `commands`, linked from every page.
+  - Acceptance: built from two modules of a test course, looked at on desktop and phone width.
+  - Size: M · Depends on: T82
+  - Done 2026-12-29.
+
+- [ ] **T85: Try the shape rules on three subjects** (outlines only)
+  - Description: fresh agents outline Docker to Kubernetes, how the internet works and web development from the skill alone.
+  - Acceptance: each picks a shape and gives its reason; the user judges the three before any course uses the rules.
+  - Size: S · Depends on: T83
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.

@@ -1,6 +1,6 @@
 # Course shape: how a course is ordered, and what carries it (micro spec)
 
-**Status:** **PROPOSED** · 2026-12-29. Nothing here is built. It changes rules 1–3, 14 and 18 of [curriculum.md](curriculum.md) and adds rules 22–25. The `course.json` changes need the user's approval.
+**Status:** **APPROVED** by the user 2026-12-29, with the `course.json` changes and the shop as the containers course's app. T80–T84 are built; T85, the trial, comes before any course uses the rules. It changes rules 1–3, 14 and 18 of [curriculum.md](curriculum.md) and adds rules 22–26.
 
 ## Objective
 
@@ -81,7 +81,7 @@ These go in the video skill and [SPEC.md](../SPEC.md), so they hold for a single
 
 ## The Commands page
 
-A cheat sheet for the whole course, beside the glossary, for a course whose subject has commands.
+**26. One Commands page for the course.** A cheat sheet for the whole course, beside the glossary, for a course whose subject has commands.
 
 - **An entry:** the command, what it does in plain words (at most 20), one real example from the course, and a link to the item that teaches it.
 - **Grouped by task** ("See what's running"), not by alphabet. Commands used every day are marked.
@@ -125,10 +125,11 @@ In `course.json`, all optional, so existing courses stay valid and build unchang
 
 `practice.json` doesn't change. Its `project` field already means a coding practice's folder, which is why this is called a milestone.
 
-**Validator** (`validate-course.ts`), only for a course that has a `shape`:
+**Validator** (`validate-course.ts`). A course with none of these fields gets the same output as before:
 
-- **Errors:** a `thread` of kind `app` where a module has no `milestone`, or a planned module has no milestone practice or more than one; a `commands` entry whose `item` isn't in that module.
-- **Notes, not errors:** a video with more than three `new` ideas; an idea that's `new` twice.
+- **Errors:** no `thread`; a `thread` of kind `app` where a module has no `milestone`, a module but the last leaves no `problem` (or the last leaves one), or a planned module has no milestone practice, more than one, or one that isn't its last practice.
+- **Errors in any course that has `commands`:** an entry whose `item` isn't a video or reading of that module, over 20 words, listed twice in the course, or citing an unknown source.
+- **Notes, not errors, in any course that lists `new`:** a video with more than three `new` ideas; an idea that's `new` twice.
 - A `chain` doesn't need the first-module basics exception: its module 1 opens with its own overview.
 
 **Also fixed here, no format change:** a `text` shape with no `file` or `lang` is no longer coloured as code. The guess colours "from" in "Hello from Docker!" and "var" in `/var/lib`. Boxes of real code need a `lang`; `plain` stays valid and does nothing new.
@@ -173,9 +174,9 @@ A `chain` with an app. This shows the rules working; the course itself is change
 | One growing app | Merrill recommends growing one task when it's very complex; one app for a whole course is our reading of that |
 | Hook types, introducing commands, the Commands page | One learner's flags, consistent with pre-training (Mayer) |
 
-## Decision needed: which app
+## Decided: the app is the shop (the user, 2026-12-29)
 
-We talked about a **guestbook**. While writing this, I found that the containers course's videos already show one: `myapp` is a small shop with an "orders page" and a Postgres database, and eight videos mention its orders. **Recommended: use the shop.** It needs everything a guestbook would, and the learner builds the app they watch. A guestbook would mean new narration for the videos that mention orders.
+We talked about a **guestbook**. While writing this, I found that the containers course's videos already show one: `myapp` is a small shop with an "orders page" and a Postgres database, and eight videos mention its orders. **We use the shop.** It needs everything a guestbook would, and the learner builds the app they watch. A guestbook would mean new narration for the videos that mention orders.
 
 ## Boundaries
 
