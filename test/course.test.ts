@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { check } from "../scripts/validate-course.ts";
+import { check, courseNotes } from "../scripts/validate-course.ts";
+import { Course } from "../renderer/src/course.ts";
+import { outlineMd } from "../scripts/outline.ts";
 
 // One valid module of two lessons, as in curriculum.md's example; each test breaks exactly one rule.
 const validCourse = (): any => ({
@@ -145,7 +147,7 @@ test("a plan longer than the learner's hours marks a core path that fits", () =>
   fails(brokenCourse(over), "core", "mark a core path");
   assert.deepEqual(brokenCourse((c) => { over(c); c.modules[0].core = true; c.modules[1].core = true; }), []);
   fails(brokenCourse((c) => { over(c); c.modules.forEach((m: any) => (m.core = true)); }), "core", "needs about 4.5 hours");
-  fails(brokenCourse((c) => { over(c); c.modules[1].core = true; c.modules[2].core = true; }), "core", "is the overview");
+  fails(brokenCourse((c) => { over(c); c.modules[1].core = true; c.modules[2].core = true; }), "core", "opens the course");
   assert.deepEqual(brokenCourse((c) => { c.learner.hours = 10; c.modules.forEach((_: any, i: number) => unplanned(c, i, 1.5)); }), [], "a plan that fits needs no core path");
 });
 
@@ -216,4 +218,64 @@ test("setup: a guide per system, every step cited, and no practice ahead of its 
   assert.ok(!withSetup(practice(["dig"])).some((e: string) => e.startsWith("[setup]")));
   fails(withSetup(practice(["kubectl"])), "setup", '"kubectl", which isn\'t in');
   fails(withSetup((c, t) => { practice(["dig"])(c); c.modules.push({ ...structuredClone(m1(c)), id: "later" }); t.from = "later"; }), "setup", "before the module");
+});
+
+// The fixture as a chain with an app that grows (rules 22 to 24).
+const chain = (change: (c: any) => void = () => {}) => {
+  const c = validCourse();
+  c.shape = { kind: "chain", why: "Each topic needs the one before.", instead: "A tour first: more context, less to do." };
+  c.thread = { kind: "app", name: "shop", text: "A small shop." };
+  m1(c).milestone = { works: "The shop answers a request" };
+  m1(c).objectives.push({ id: "m1-c", text: "Run the shop on your own computer", outcome: "o1" });
+  m1(c).quiz.objectives.push("m1-c");
+  lesson(c, 1)[0].objectives.push("m1-c");
+  lesson(c, 1).push({ id: "serve", kind: "practice", title: "Serve the shop", objectives: ["m1-c"], milestone: true });
+  change(c);
+  return c;
+};
+
+test("a growing app takes one step in every module, and leaves the next one's problem (rules 23, 24)", () => {
+  const next = (c: any) => c.modules.push({ id: "m2", title: "Two", placement: "teach", hours: 1, objectives: [{ id: "m2-a", text: "Explain two", outcome: "o1" }], milestone: { works: "Two shops" } });
+  assert.deepEqual(check(chain()), []);
+  fails(check(chain((c) => { delete c.thread; })), "thread", "has a `thread`");
+  fails(check(chain((c) => { delete m1(c).milestone; })), "milestone", "no `milestone`");
+  fails(check(chain((c) => { m1(c).milestone.problem = "Nothing"; })), "milestone", "the last module leaves no `problem`");
+  fails(check(chain(next)), "milestone", "no `problem`");
+  const two = check(chain((c) => { next(c); m1(c).milestone.problem = "One shop isn't enough"; }));
+  assert.ok(!two.some((e) => e.startsWith("[milestone]")), "a module not planned yet needs no milestone practice");
+  fails(check(chain((c) => { delete lesson(c, 1).at(-1).milestone; })), "milestone", "0 milestone practices");
+  fails(check(chain((c) => { lesson(c, 0).splice(1, 0, { id: "early", kind: "practice", title: "Early", objectives: ["m1-a"], milestone: true }); })), "milestone", "2 milestone practices");
+  // An example that runs through a course has nothing to build.
+  assert.deepEqual(check(chain((c) => { c.thread.kind = "example"; delete m1(c).milestone; delete lesson(c, 1).at(-1).milestone; })), []);
+});
+
+test("commands: short, once in the course, taught by an item of their module, from known sources (rule 26)", () => {
+  const cmd = { group: "Find", command: "dig", text: "Asks for a name's address.", example: "$ dig example.com", item: "dns", sources: ["rfc-1034"] };
+  const withCmd = (over: object, twice = false) => broken((c) => { m1(c).commands = [{ ...cmd, ...over }, ...(twice ? [cmd] : [])]; });
+  assert.deepEqual(withCmd({}), []);
+  fails(withCmd({ item: "trip-check" }), "commands", "isn't a video or reading");
+  fails(withCmd({ sources: ["nope"] }), "commands", 'unknown source "nope"');
+  fails(withCmd({ text: "word ".repeat(21) }), "commands", "21 words");
+  fails(withCmd({}, true), "commands", "listed twice");
+});
+
+test("new ideas: more than three in a video, or one that's new twice, is a note and not an error", () => {
+  const c = validCourse();
+  lesson(c, 0)[0].new = ["port", "image", "container"];
+  assert.deepEqual(courseNotes(c), []);
+  lesson(c, 1)[0].new = ["DNS", "cache", "resolver", "Port"];
+  assert.deepEqual(check(c), []);
+  const notes = courseNotes(c);
+  assert.equal(notes.length, 2);
+  assert.match(notes[0], /4 new ideas/);
+  assert.match(notes[1], /"Port" is already new in "overview"/);
+});
+
+test("the outline shows the shape, its best alternative and each module's milestone (rules 22, 25)", () => {
+  const md = outlineMd(Course.parse(chain()));
+  assert.match(md, /## How this course is ordered/);
+  assert.match(md, /\*\*The best alternative:\*\* A tour first/);
+  assert.match(md, /\| 1\. One request, end to end \| The shop answers a request \|/);
+  assert.match(md, /Practice \(milestone\).*Serve the shop/);
+  assert.doesNotMatch(outlineMd(Course.parse(validCourse())), /How this course is ordered/);
 });

@@ -23,6 +23,11 @@ export const itemMinutes = (course: Course, item: Item, check = false) =>
   item.kind === "video" ? VIDEO_MINUTES[course.learner.goal] : item.kind === "reading" ? READING_MINUTES : item.kind === "practice" ? PRACTICE_MINUTES : check ? CHECK_MINUTES : QUIZ_MINUTES;
 
 const KIND = { video: "Video", reading: "Reading", practice: "Practice", quiz: "Quiz" } as const;
+const SHAPE = {
+  chain: "One step after another.",
+  fields: "A tour first, then each field.",
+  mixed: "A short tour, then one field at a time, each step by step.",
+} as const;
 const cell = (s: string) => s.replace(/\|/g, "\\|");
 
 export const outlineMd = (course: Course): string => {
@@ -49,6 +54,16 @@ export const outlineMd = (course: Course): string => {
       "**Before you start, you need:**", "", ...course.intro.needs.map((n) => `- ${n}`), "",
       "**The course map:**", "", ...course.intro.parts.map((p) => `- **${p.title}** (${p.modules.length === 1 ? "module" : "modules"} ${p.modules.map((id) => course.modules.findIndex((m) => m.id === id) + 1).join(", ")}): ${p.text}`), "",
     ] : []),
+    ...(course.shape ? [
+      "## How this course is ordered", "",
+      `**${SHAPE[course.shape.kind]}** ${course.shape.why}`, "",
+      `**The best alternative:** ${course.shape.instead}`, "",
+      ...(course.thread ? [`**${course.thread.kind === "app" ? "The app you'll build up" : "The example you'll follow"}: ${course.thread.name}.** ${course.thread.text}`, ""] : []),
+      ...(course.modules.some((m) => m.milestone) ? [
+        "| Module | What works at the end | The problem left |", "|---|---|---|",
+        ...course.modules.map((m, i) => `| ${i + 1}. ${cell(m.title)} | ${cell(m.milestone?.works ?? "")} | ${cell(m.milestone?.problem ?? "")} |`), "",
+      ] : []),
+    ] : []),
     "## After this course, you can",
     "",
     ...course.outcomes.map((o) => `- ${o.text}`),
@@ -68,7 +83,7 @@ export const outlineMd = (course: Course): string => {
         "",
         "| # | Kind | Title | Objectives |",
         "|---|---|---|---|",
-        ...l.items.map((it, j) => row(j, it.kind === "quiz" ? "Check" : `${KIND[it.kind]}${teaches(it) && it.role === "epitome" ? " (overview)" : ""}`, it)),
+        ...l.items.map((it, j) => row(j, it.kind === "quiz" ? "Check" : `${KIND[it.kind]}${teaches(it) && it.role === "epitome" ? " (overview)" : it.kind === "practice" && it.milestone ? " (milestone)" : ""}`, it)),
         "",
       ]),
       ...(m.quiz ? [

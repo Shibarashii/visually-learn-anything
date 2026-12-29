@@ -13,6 +13,8 @@ const OBJECTIVES = { min: 2, max: 6 }; // per module, rules 5 and 16
 const OUTCOMES = { min: 3, max: 5 }; // rule 5, a course
 const MAX_VIDEO_TITLE_WORDS = 9; // the intro card's cap (ADR 0012)
 const INTRO_WORDS = { summary: 25, why: 80 }; // rule 18, defaults: read in seconds
+const COMMAND_WORDS = 20; // rule 26, default
+const MAX_NEW = 3; // new ideas in a video (SPEC, "About three new ideas"): a note, since the number is a judgement
 const TERM_WORDS = 30; // rule 19, default: one or two plain sentences
 // Verbs at Anderson & Krathwohl's remember and understand levels: a practice needs an objective above them (practice.md).
 const EXPLAINS = /^(explain|describe|define|list|name|identify|recall|recogni[sz]e|state|summari[sz]e|understand|know)\b/i;
@@ -53,6 +55,7 @@ export const check = (input: unknown): string[] => {
     if (!isPlanned(m)) {
       if (m.lessons || m.quiz) errors.push(`[plan] ${at}: a planned module has both \`lessons\` and \`quiz\` (rule 17)`);
       else if (m.glossary) errors.push(`[glossary] ${at}: not planned yet, so its terms have no items to name (rule 19)`);
+      else if (m.commands) errors.push(`[commands] ${at}: not planned yet, so its commands have no items to name (rule 26)`);
       else if (m.hours === undefined) errors.push(`[plan] ${at}: not planned yet, so it needs the course plan's rough \`hours\` (rule 16)`);
       continue;
     }
@@ -64,10 +67,11 @@ export const check = (input: unknown): string[] => {
     if (m.lessons.length < min) errors.push(`[size] ${at}: ${m.lessons.length} lessons; a ${m.placement} module has at least ${min} (rule 16)`);
 
     // Order: the epitome opens a teach module, a review module has none (rules 1, 6). A course's first module may put
-    // one basics lesson before it, for a learner who isn't an expert: the epitome then opens lesson 2 (rule 1).
+    // one basics lesson before it, for a learner who isn't an expert: the epitome then opens lesson 2 (rule 1). Not in a
+    // `chain`, whose first module is only its first link (rule 22).
     const epitomes = items.filter((i) => teaches(i) && i.role === "epitome");
     const epitomeAt = (i?: Item) => !!i && teaches(i) && i.role === "epitome";
-    const basics = m === course.modules[0] && course.learner.prior !== "expert" && epitomeAt(m.lessons[1]?.items[0]);
+    const basics = m === course.modules[0] && course.shape?.kind !== "chain" && course.learner.prior !== "expert" && epitomeAt(m.lessons[1]?.items[0]);
     const first = items[0];
     if (m.placement === "teach") {
       if (!epitomeAt(first) && !basics) errors.push(`[order] ${at}: a module starts with its epitome, the overview of the whole (rule 1); "${first.id}" isn't one`);
@@ -133,6 +137,34 @@ export const check = (input: unknown): string[] => {
       for (const s of t.sources) if (!course.sources.some((c) => c.id === s)) errors.push(`${at}: unknown source "${s}"`);
     }
   }
+  // The Commands page (rule 26): short, each command once in the course, taught by a video or reading of its module.
+  const commands = new Set<string>();
+  for (const m of course.modules) if (m.commands && isPlanned(m)) {
+    const items = new Set(m.lessons.flatMap((l) => l.items).filter(teaches).map((i) => i.id));
+    for (const c of m.commands) {
+      const at = `[commands] module "${m.id}" "${c.command}"`;
+      const words = c.text.trim().split(/\s+/).length;
+      if (words > COMMAND_WORDS) errors.push(`${at}: ${words} words; use at most ${COMMAND_WORDS} (rule 26)`);
+      if (commands.has(c.command)) errors.push(`${at} is listed twice; keep it where it's first taught`);
+      commands.add(c.command);
+      if (!items.has(c.item)) errors.push(`${at}: "${c.item}" isn't a video or reading of this module`);
+      for (const s of c.sources) if (!course.sources.some((x) => x.id === s)) errors.push(`${at}: unknown source "${s}"`);
+    }
+  }
+  // The thread (rules 23 and 24): a growing app takes a step in every module, and each step leaves the next one's problem.
+  if (course.shape && !course.thread) errors.push("[thread] a course with a `shape` has a `thread`: the app or example that runs through it (rule 23)");
+  if (course.shape && course.thread?.kind === "app") course.modules.forEach((m, k) => {
+    const at = `[milestone] module "${m.id}"`;
+    const last = k === course.modules.length - 1;
+    if (!m.milestone) errors.push(`${at}: no \`milestone\`; say what works at its end${last ? "" : " and the problem left"} (rule 23)`);
+    else if (!last && !m.milestone.problem) errors.push(`${at}: no \`problem\`; say what the next module solves (rule 24)`);
+    else if (last && m.milestone.problem) errors.push(`${at}: the last module leaves no \`problem\` (rule 24)`);
+    if (!isPlanned(m)) return;
+    const practices = m.lessons.flatMap((l) => l.items).filter((i) => i.kind === "practice");
+    const n = practices.filter((i) => i.milestone).length;
+    if (n !== 1) errors.push(`${at}: ${n} milestone practices; a module has one (rule 23)`);
+    else if (!practices.at(-1)!.milestone) errors.push(`${at}: its milestone is the module's last practice (rule 23)`);
+  });
   // The Setup page (rule 21): every step cited, and no practice using a tool the page doesn't have yet.
   const order = course.modules.map((m) => m.id);
   unique((course.setup ?? []).map((t) => t.id), "tool ");
@@ -186,7 +218,7 @@ export const check = (input: unknown): string[] => {
     for (const field of ["hours", "purpose"] as const) {
       if (course.learner[field] === undefined) errors.push(`[learner] a course needs the intake's \`${field}\` (rule 6)`);
     }
-    if (course.modules[0].placement !== "teach") errors.push(`[order] module "${course.modules[0].id}" is the course's overview, so it stays \`teach\` (rule 1)`);
+    if (course.modules[0].placement !== "teach") errors.push(`[order] module "${course.modules[0].id}" opens the course, so it stays \`teach\` (rule 1)`);
     const hours = course.modules.map((m) => m.hours);
     const total = hours.reduce<number>((a, h) => a + (h ?? 0), 0);
     const core = course.modules.filter((m) => m.core);
@@ -194,10 +226,27 @@ export const check = (input: unknown): string[] => {
       const coreHours = core.reduce((a, m) => a + m.hours!, 0);
       if (!core.length) errors.push(`[core] the plan needs about ${total} hours and the learner has ${course.learner.hours}: mark a core path with \`core: true\` (rule 16)`);
       else if (coreHours > course.learner.hours) errors.push(`[core] the core path needs about ${coreHours} hours; it fits the learner's ${course.learner.hours} (rule 16)`);
-      else if (!course.modules[0].core) errors.push(`[core] module "${course.modules[0].id}" is the overview, so it's on the core path (rule 1)`);
+      else if (!course.modules[0].core) errors.push(`[core] module "${course.modules[0].id}" opens the course, so it's on the core path (rule 1)`);
     }
   }
   return errors;
+};
+
+// Judgements a person should look at, not errors: a video that introduces too much, and an idea introduced twice.
+export const courseNotes = (course: Course): string[] => {
+  const notes: string[] = [];
+  const first = new Map<string, string>();
+  for (const m of course.modules) for (const i of (m.lessons ?? []).flatMap((l) => l.items)) {
+    if (!teaches(i) || !i.new) continue;
+    const at = `[new] module "${m.id}" item "${i.id}"`;
+    if (i.kind === "video" && i.new.length > MAX_NEW) notes.push(`${at}: ${i.new.length} new ideas (${i.new.join(", ")}); about ${MAX_NEW} at most, so split it or leave some for later`);
+    for (const idea of i.new) {
+      const key = idea.trim().toLowerCase();
+      if (first.has(key)) notes.push(`${at}: "${idea}" is already new in "${first.get(key)}"`);
+      else first.set(key, i.id);
+    }
+  }
+  return notes;
 };
 
 if (import.meta.main) {
@@ -212,5 +261,6 @@ if (import.meta.main) {
   const videos = course.modules.flatMap((m) => (m.lessons ?? []).flatMap((l) => l.items)).filter((i) => i.kind === "video").length;
   const unplanned = course.modules.filter((m) => !isPlanned(m)).length;
   console.log(`OK: ${course.modules.length} module${course.modules.length > 1 ? "s" : ""}, ${videos} video${videos === 1 ? "" : "s"}${unplanned ? `, ${unplanned} not planned yet` : ""}.`);
+  for (const n of courseNotes(course)) console.log(n);
   if (course.modules.length > 1 && !course.intro) console.log("Note: no `intro` yet; a new course introduces itself and every module (rule 18).");
 }
