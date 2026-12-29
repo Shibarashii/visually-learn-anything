@@ -663,7 +663,7 @@ test("placeLabels (ADR 0010): a clear hint is kept, a blocked one moves to the n
   // Boxed in on all sides: keeps its hint and is reported.
   const tiny = { x: 0, y: 0, width: 200, height: 70 };
   const stuck = placeLabels([{ id: "a", text: "A very long label", hint: [100, 35], box: { x: 90, y: 30, width: 10, height: 10 }, boxes: [], segments: [] }], tiny);
-  assert.deepEqual(stuck, { at: { a: [100, 35] }, unplaced: ["a"] });
+  assert.deepEqual(stuck, { at: { a: [100, 35] }, unplaced: ["a"], loose: [] });
   // Two labels never overlap: the second moves.
   const two = placeLabels([{ ...part, hint: [550, 300] }, { id: "b", text: "Pump", hint: [560, 300], box, boxes: [], segments: [] }], area);
   assert.notDeepEqual(two.at.b, [560, 300]);
@@ -715,6 +715,24 @@ test("labelPlan: a scene's labels share one side, and don't change sides as part
   assert.deepEqual(labelPlan(caption, [{ narration: "x" }] as any).unplaced, []);
   // A label hinted inside its part stays there.
   assert.deepEqual(labelPlan([part("in", 100, [175, 450])] as any, [{ narration: "x" }] as any).at[0].in, [175, 450]);
+});
+
+test("labelPlan: a label too wide for the gap its line crosses goes on two lines beside that line, not below the boxes (T75)", () => {
+  const box = (id: string, x: number) => ({ id, label: id, labelAt: [x + 160, 365], shapes: [{ shape: "rect", x, y: 280, width: 320, height: 170 }] });
+  const line = (x2: number) => ({ id: "net", label: "app network", labelAt: [610, 500], shapes: [{ shape: "line", x1: 500, y1: 365, x2, y2: 365 }] });
+  const tight = labelPlan([box("web", 180), box("db", 720), line(720)] as any, [{ narration: "x" }] as any);
+  assert.equal(tight.text.net, "app\nnetwork");
+  assert.deepEqual([tight.loose, tight.unplaced], [[], []]);
+  const [x, y] = tight.at[0].net;
+  const { width, height } = labelSize("app\nnetwork");
+  assert.ok(Math.abs(y - 365) - height / 2 < Math.min(x - width / 2 - 500, 720 - x - width / 2), "nearer the line than either box");
+  const glowing = labelPlan([box("web", 180), box("db", 720), line(720)] as any, [{ narration: "x" }, { narration: "y", highlight: "db" }] as any);
+  assert.deepEqual([glowing.text.net, glowing.unplaced, glowing.loose], ["app\nnetwork", [], []], "still beside the line with a glow in the gap");
+  assert.deepEqual(glowing.at[0].net, glowing.at[1].net, "and it doesn't jump when the glow comes on");
+  const roomy = labelPlan([box("web", 180), box("db", 900), line(900)] as any, [{ narration: "x" }] as any);
+  assert.deepEqual(roomy.text, {}, "room for one line: left on one line");
+  const oneWord = labelPlan([box("web", 180), box("db", 720), { ...line(720), label: "supernetworking" }] as any, [{ narration: "x" }] as any);
+  assert.deepEqual(oneWord.loose, [{ beat: 0, id: "net" }], "a single word can't wrap, so it's reported");
 });
 
 test("labelPlan: an arrow blocks labels only where it's drawn, edge to edge (T35)", () => {

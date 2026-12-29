@@ -514,10 +514,13 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       const back = own.filter(([from, to]) => first(to) >= 0 && first(from) > first(to)).map(([from, to]) => `"${from}" → "${to}"`);
       if (back.length) notes.push(`[arrows] scene "${scene.id}": ${back.join(", ")} point${back.length > 1 ? "" : "s"} from a newer part back to an older one; read each aloud as "A goes to B" or "A becomes B", and flip it if B is what made or feeds A`);
       const reported = new Set<string>();
-      for (const { beat, id } of labelPlan(d.parts, beats, d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
-        if (reported.has(id)) continue;
-        reported.add(id);
-        notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" has no clear place beside its part; make room (move or shrink a neighbour, or shorten the label)`);
+      const { unplaced, loose } = labelPlan(d.parts, beats, d.base, d.hidden, d.arrows, Boolean(d.timeline));
+      for (const [found, problem] of [[unplaced, "has no clear place beside its part"], [loose, "fits only where another part is nearer than its own"]] as const) {
+        for (const { beat, id } of found) {
+          if (reported.has(id)) continue;
+          reported.add(id);
+          notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" ${problem}; make room (move or shrink a neighbour, or shorten the label)`);
+        }
       }
     }
   }

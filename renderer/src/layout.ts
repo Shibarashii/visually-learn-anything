@@ -430,7 +430,18 @@ export const arrangeParts = (
 export const LABEL_FONT = 34;
 // A label shrinks with its part, down to 70% (ADR 0014), so it doesn't outweigh it. Never grows.
 export const labelScale = (partScale = 1) => Math.min(1, Math.max(0.7, partScale));
-export const labelSize = (text: string, scale = 1) => ({ width: (textWidth(text, LABEL_FONT) + 32) * scale, height: (Math.round(LABEL_FONT * 1.3) + 12) * scale });
+export const LABEL_LINE = Math.round(LABEL_FONT * 1.3);
+export const labelSize = (text: string, scale = 1) => {
+  const lines = text.split("\n");
+  return { width: (Math.max(...lines.map((l) => textWidth(l, LABEL_FONT))) + 32) * scale, height: (lines.length * LABEL_LINE + 12) * scale };
+};
+// A label on two lines, broken at the space that leaves them most even; undefined for a single word.
+export const twoLines = (text: string) => {
+  const words = text.split(/\s+/);
+  const widest = (s: string) => Math.max(...s.split("\n").map((l) => textWidth(l, 1)));
+  return words.slice(1).map((_, i) => `${words.slice(0, i + 1).join(" ")}\n${words.slice(i + 1).join(" ")}`)
+    .sort((a, b) => widest(a) - widest(b))[0];
+};
 const LABEL_GAP = 12;
 // px of air a label keeps from every part's edge, its own included: the pill's fill would otherwise cover a border.
 export const LABEL_CLEAR = 6;
@@ -448,6 +459,10 @@ const overlaps = (a: Box, b: Box) =>
 // Gap between two boxes (0 when they touch or overlap).
 export const boxGap = (a: Box, b: Box) =>
   Math.hypot(Math.max(0, a.x - (b.x + b.width), b.x - (a.x + a.width)), Math.max(0, a.y - (b.y + b.height), b.y - (a.y + a.height)));
+// Gap between a box and a drawn line: a diagonal's bounding box is mostly empty, so it would seem nearer than it is.
+// ponytail: sampled every 1/32 of a segment; exact distance if a long line ever misjudges.
+export const lineGap = (b: Box, segments: Segment[]) =>
+  Math.min(...segments.flatMap(([p, q]) => Array.from({ length: 33 }, (_, i) => boxGap(b, { x: p.x + ((q.x - p.x) * i) / 32, y: p.y + ((q.y - p.y) * i) / 32, width: 0, height: 0 }))));
 export const holds = (outer: Box, inner: Box) =>
   inner.x >= outer.x - EDGE_TOUCH && inner.y >= outer.y - EDGE_TOUCH &&
   inner.x + inner.width <= outer.x + outer.width + EDGE_TOUCH && inner.y + inner.height <= outer.y + outer.height + EDGE_TOUCH;
@@ -465,12 +480,14 @@ const slotsAround = (b: Box, w: number, h: number, ring: number): [number, numbe
 // part's centre (a vent poking out of the cone it runs through): the label sits beside its part, in the body they share.
 // Nothing clear either way: the label keeps its previous slot or hint and is reported, never hidden.
 // Each pass first wants a slot nearer its own part than any other (ADR 0014: a label names the part it sits closest to;
-// Imhof 1975), then settles for any clear one, which lint's `label-ambiguous` flags.
+// Imhof 1975), then settles for any clear one, reported in `loose`: labelPlan tries it on two lines, and lint's
+// `label-ambiguous` flags what's left.
 // ponytail: greedy, not simulated annealing; drawings hold 3–15 labels. Upgrade if many come back unplaced.
 // `side` (T56): the side this scene's labels share. It comes before any spot outside the part; a hint inside the part still wins.
 export const placeLabels = (items: LabelItem[], area: Box, side?: LabelSide) => {
   const at: Record<string, [number, number]> = {};
   const unplaced: string[] = [];
+  const loose: string[] = [];
   const taken: Box[] = [];
   for (const item of items) {
     if (!item.text) continue;
@@ -496,20 +513,24 @@ export const placeLabels = (items: LabelItem[], area: Box, side?: LabelSide) => 
     // The hint first, so a label pushed aside returns home once its spot clears; then last beat's slot, so it doesn't wander.
     const inOwn = item.hint && item.box && holds(item.box, { x: item.hint[0], y: item.hint[1], width: 0, height: 0 });
     const shared = side && item.box && !inOwn ? slotsAround(item.box, width, height, 0)[LABEL_SIDES.indexOf(side)] : undefined;
-    const candidates = [shared, item.hint, item.previous, ...near(0), ...near(1)].filter((c): c is [number, number] => c !== undefined);
+    // A wrapped label sits in a narrow gap, where a neighbour's glow may reach in: it may also shift a little sideways.
+    const nudged = item.text.includes("\n") ? near(0).flatMap(([x, y]): [number, number][] => [[x - LABEL_GAP, y], [x + LABEL_GAP, y]]) : [];
+    const candidates = [shared, item.hint, item.previous, ...near(0), ...nudged, ...near(1)].filter((c): c is [number, number] => c !== undefined);
     const own = item.box;
-    const attached = (l: Box) => !own || items.every((o) => o.id === item.id || !o.box || holds(o.box, own) || holds(o.box, l) || boxGap(l, own) < boxGap(l, o.box));
+    const onlyLines = !item.boxes.length && !item.pictures?.length && item.segments.length > 0;
+    const attached = (l: Box, gap = own ? boxGap(l, own) : 0) => !own || items.every((o) => o.id === item.id || !o.box || holds(o.box, own) || holds(o.box, l) || gap < boxGap(l, o.box));
     const find = () => candidates.find((c) => clear(boxAt(c), c === item.hint) && attached(boxAt(c))) ??
       candidates.find((c) => clear(boxAt(c), c === item.hint, true) && attached(boxAt(c))) ??
       candidates.find((c) => clear(boxAt(c), c === item.hint)) ?? candidates.find((c) => clear(boxAt(c), c === item.hint, true));
     const pick = find() ?? ((steady = false), find());
     const chosen = pick ?? item.previous ?? item.hint ?? candidates[0];
     if (!pick) unplaced.push(item.id);
+    else if (!attached(boxAt(pick), onlyLines ? lineGap(boxAt(pick), item.segments) : undefined)) loose.push(item.id);
     if (!chosen) continue;
     at[item.id] = chosen;
     taken.push(boxAt(chosen));
   }
-  return { at, unplaced };
+  return { at, unplaced, loose };
 };
 // An open shape's lines as point-to-point segments. A path's absolute M/L/Q/C curves are sampled along the curve
 // (8 points each), so a label beside a bend isn't judged by the control points; other commands read as point pairs.

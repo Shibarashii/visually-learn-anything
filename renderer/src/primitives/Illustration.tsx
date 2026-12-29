@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { LABEL_FONT, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox, holds, type Box } from "../layout.ts";
+import { LABEL_FONT, LABEL_LINE, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, textBlock, tileBox, holds, type Box } from "../layout.ts";
 import { HOME, runAt, dimBeats, drawingOf, enter, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
@@ -275,9 +275,9 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
 
   // Labels placed by the renderer (ADR 0010): each beat's slot, in the part's coordinates, so it rides with the part.
   // A label that changes slot fades out at the old one and in at the new one; sliding would drag it across parts.
-  const plan = useMemo(() => labelPlan(parts, beats, base, hidden, arrows, Boolean(timeline)).at, [parts, written, base, hidden, arrows, timeline]);
+  const plan = useMemo(() => labelPlan(parts, beats, base, hidden, arrows, Boolean(timeline)), [parts, written, base, hidden, arrows, timeline]);
   const labelAt = (id: string): { at?: [number, number]; fade: number } => {
-    const [a, b] = [plan[index - 1]?.[id], plan[index]?.[id]];
+    const [a, b] = [plan.at[index - 1]?.[id], plan.at[index]?.[id]];
     if (!a || !b || (a[0] === b[0] && a[1] === b[1])) return { at: b ?? a, fade: 1 };
     return t < 0.5 ? { at: a, fade: 1 - 2 * t } : { at: b, fade: 2 * t - 1 };
   };
@@ -376,10 +376,12 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
               fontFamily: theme.font,
               fontSize: LABEL_FONT,
               fontWeight: 600,
-              whiteSpace: "nowrap",
+              whiteSpace: "pre", // breaks only where labelPlan put one
+              textAlign: "center",
+              ...(plan.text[part.id] && { lineHeight: `${LABEL_LINE}px` }),
             }}
           >
-            {part.label}
+            {plan.text[part.id] ?? part.label}
           </div>
         );
       })}

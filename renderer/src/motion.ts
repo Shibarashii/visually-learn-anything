@@ -1,6 +1,6 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
-import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem, type LabelSide } from "./layout.ts";
+import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, twoLines, type Box, type LabelItem, type LabelSide } from "./layout.ts";
 import { FPS, beatAt, beatFrames, beatSeconds, litIds, sentencesOf, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
@@ -277,12 +277,14 @@ export const labelPlan = (
   const around = beatsAt.map(({ items }, i) => Object.fromEntries(items.filter((it) => it.text).map((it) => [it.id, nearby(it.id, i)])));
   // T56: one side for the whole scene. Lay it out once per side and keep the one that leaves the fewest labels
   // unplaced or on another side (below wins a tie).
-  const layOut = (side: LabelSide) => {
+  const layOut = (side: LabelSide, text: Record<string, string> = {}) => {
     const at: Record<string, [number, number]>[] = [];
     const unplaced: { beat: number; id: string }[] = [];
+    const loose: { beat: number; id: string }[] = [];
     const boxes: Box[] = []; // every label as placed at each beat's end, in canvas coordinates (for WithDrawing's fit)
     let strays = 0;
-    beatsAt.forEach(({ items, poseOf, pt, xy }, i) => {
+    beatsAt.forEach(({ items: drawnItems, poseOf, pt, xy }, i) => {
+      const items = drawnItems.map((it) => (text[it.id] ? { ...it, text: text[it.id] } : it));
       for (const it of items) {
         const prev = at[i - 1]?.[it.id];
         it.previous = prev && xy(pt(it.id, prev));
@@ -306,11 +308,21 @@ export const labelPlan = (
       for (const p of parts) if (!drawn[p.id] && p.labelAt) drawn[p.id] = p.labelAt;
       at.push(drawn);
       unplaced.push(...placedNow.unplaced.map((id) => ({ beat: i, id })));
+      loose.push(...placedNow.loose.map((id) => ({ beat: i, id })));
     });
-    return { at, unplaced, boxes, cost: 10 * unplaced.length + strays };
+    return { at, unplaced, loose, boxes, text, side, cost: 10 * unplaced.length + strays };
   };
-  const { at, unplaced, boxes } = LABEL_SIDES.map(layOut).reduce((best, next) => (next.cost < best.cost ? next : best));
-  return { at, unplaced, boxes };
+  let best = LABEL_SIDES.map((side) => layOut(side)).reduce((a, b) => (b.cost < a.cost ? b : a));
+  // A label too wide for the room beside its part (a name on a short line between two boxes) ended up nearer another
+  // part. Put it on two lines, for the whole scene so it never rewraps, if that brings it home and costs no other label.
+  for (const id of new Set(best.loose.map((l) => l.id))) {
+    const wrapped = twoLines(parts.find((p) => p.id === id)!.label!);
+    if (!wrapped) continue;
+    const next = layOut(best.side, { ...best.text, [id]: wrapped });
+    if (!next.loose.some((l) => l.id === id) && next.loose.length < best.loose.length && next.unplaced.length <= best.unplaced.length) best = next;
+  }
+  const { at, unplaced, loose, boxes, text } = best;
+  return { at, unplaced, loose, boxes, text };
 };
 
 // ADR 0011. Whether a narration names a part: one of the significant words of its label or id appears in it, with

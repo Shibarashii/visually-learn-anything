@@ -943,6 +943,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T54
   - Done 2026-12-29. The extended lesson (three more videos and a practice, with the objective reworded) passes on a copy; the course itself is unchanged. No planner or review has run with the new wording yet.
 
+- [x] **T75: A line's label sits beside its line** (the user's flag, 2026-12-29: "the app network label is too far")
+  - Description: "app network" with its padding is 236px wide and the gap between the boxes its line joins is 220px, so no spot beside the line was clear and placement settled for the hint, below the boxes. Such a label now goes on two lines, when that puts it beside its own part and leaves no other label worse off. The `[label]` note missed it because it only reported labels with no clear place at all; `label-ambiguous` missed it because it skipped parts that are only a line. Both now catch it.
+  - Acceptance: tests for placement and lint; before and after frames of the course's "app network" drawings.
+  - Size: S · Depends on: T56
+  - Done 2026-12-29. Of 1,681 scenes on disk, 54 change, each by wrapping one label. "Network myapp_default" in the course's `wiring-mistakes` is too wide even on two lines; the validator now says so.
+
 ### Code frames (added 2026-12-23; sub-spec claude/specs/code-frames.md)
 
 - [x] **T62: Editor and terminal frames on pages** (user's approval, 2026-12-23; `reading.json` and `practice.json` change approved)
