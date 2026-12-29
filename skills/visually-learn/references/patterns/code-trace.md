@@ -18,7 +18,7 @@ Running code, shown line by line on real values. Read this only when the lesson 
 
 An `illustration` with two kinds of part, and a running line:
 
-1. **The code panel:** one `text` shape holding the whole function, top-left, never edited, with `"numbers": true` so the narration's "line four" can be found at a glance. It stays the same, so the viewer always knows where they are. Number it wherever it appears (hook included), and only code: leave commands, codons and formulas unnumbered.
+1. **The code panel:** one `text` shape holding the whole function, top-left, never edited, with its `"lang"` (which colours it and adds a 54px title bar) and `"numbers": true` so the narration's "line four" can be found at a glance. It stays the same, so the viewer always knows where they are. Number it wherever it appears (hook included), and only code: leave commands, codons and formulas unnumbered.
 2. **The run-time state:** what the code builds as it runs. For calls, that's one stack frame per call (a coloured `rect`, labelled `fact(3): n = 3` beside it), stacked upward with at least a 40px gap: a highlighted frame's glow reaches 36px past it. For a loop, it's the variables' current values.
 
 **The running line** is not a part: a beat or step's `run: { "code-panel": 2 }` bands line 2 (from 1) of the panel and draws a pointer left of it, until a later `run` changes it (`null` clears it). It stays on while the highlight moves to the frame, so the viewer sees which line runs and what it does at once. Leave the panel's `x` at least 1.3 × its `size` for the pointer. A new call starts back at line 1. A scene starts with no running line, so set it on the first beat.
@@ -41,7 +41,7 @@ A highlight lights a whole part, never part of a line. So the line that just cha
 ```json
 { "id": "calls", "role": "demonstration", "primitive": "illustration",
   "parts": [
-    { "id": "code-panel", "shapes": [{ "shape": "text", "x": 120, "y": 40, "size": 34, "text": "def fact(n):\n    if n == 1:\n        return 1\n    return n * fact(n - 1)" }] },
+    { "id": "code-panel", "shapes": [{ "shape": "text", "x": 120, "y": 40, "size": 34, "lang": "python", "text": "def fact(n):\n    if n == 1:\n        return 1\n    return n * fact(n - 1)" }] },
     { "id": "call-3", "color": "violet", "label": "fact(3): n = 3", "labelAt": [480, 710], "shapes": [{ "shape": "rect", "x": 700, "y": 660, "width": 600, "height": 100, "rx": 16, "fill": "fill", "strokeWidth": 6 }] },
     { "id": "l3-a", "shapes": [{ "shape": "text", "x": 755, "y": 664, "size": 34, "text": "return n * fact(n - 1)" }] },
     { "id": "l3-b", "shapes": [{ "shape": "text", "x": 755, "y": 664, "size": 34, "text": "return 3 * fact(3 - 1)" }] }

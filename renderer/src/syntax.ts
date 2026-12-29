@@ -89,3 +89,7 @@ export const tokenLines = (code: string, lang?: Lang): Token[][] => {
   }
   return lines;
 };
+
+// A drawing's text box: coloured only when its language is known, never by guessing (T80).
+export const panelTokens = (text: string, lang?: Lang): Token[][] =>
+  lang ? tokenLines(text, lang) : text.split("\n").map((line) => [{ text: line, kind: "plain" }]);

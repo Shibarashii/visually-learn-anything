@@ -5,7 +5,7 @@ import { HOME, runAt, dimBeats, drawingOf, enter, entryOrder, entryRows, expandS
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
 import { langOf, type TerminalLine } from "../code.ts";
-import { tokenLines, tokenize, type Token } from "../syntax.ts";
+import { panelTokens, type Token } from "../syntax.ts";
 import { artHeight, beatAt, marksOf, terminalOf, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
@@ -58,15 +58,10 @@ const Art: React.FC<{ shape: Extract<Shape, { shape: "art" }>; paint: (p: Paint)
 // `ink` turns a stroke paint into a colour, lit up when the part is highlighted.
 // `grow` widens every stroke by that many pixels: the halo is the part redrawn in one soft colour, thick and under every part.
 // `lit` (0–1) is how highlighted the part is; only a code panel uses it, for the code primitive's line band.
-// One line of a code panel, syntax-tinted in the theme's text colours (4.5:1 on the surface and on the code band);
-// a `plain` panel (T36) holds words, not code, so it skips the tint.
+// One line of a code panel, syntax-tinted in the theme's text colours (4.5:1 on the surface and on the code band)
+// when we know its language. Without one it isn't tinted: a guess coloured "from" in "Hello from Docker!" (T80).
 // With a gutter, its number first, dim and right-aligned (textDim passes 4.5:1 on the surface and the band).
-const codeTokens = (s: Extract<Shape, { shape: "text" }>, b: ReturnType<typeof textBlock>): Token[][] => {
-  const lang = langOf(s);
-  // A file whose language we don't know gets no colours (code-frames.md); a panel with no frame guesses, as it always has.
-  if (b.plain || (b.bar && !lang)) return b.lines.map((text) => [{ text, kind: "plain" }]);
-  return lang ? tokenLines(s.text, lang) : b.lines.map((line) => tokenize(line));
-};
+const codeTokens = (s: Extract<Shape, { shape: "text" }>): Token[][] => panelTokens(s.text, langOf(s));
 const CodeLine: React.FC<{ b: ReturnType<typeof textBlock>; i: number; tokens: Token[] }> = ({ b, i, tokens }) => (
   <>
     {b.digits > 0 && (
@@ -86,7 +81,7 @@ const Running: React.FC<{ shape: Shape; line: number; last: number; opacity: num
   if (shape.shape !== "text") return null;
   const b = textBlock(shape);
   const { band, pointer } = runMarks(b, line, last);
-  const tokens = codeTokens(shape, b);
+  const tokens = codeTokens(shape);
   // Every line the band touches, even partly while it slides, is redrawn above it.
   const [first, end] = [Math.max(0, Math.floor(line - 1)), Math.min(b.lines.length - 1, Math.ceil(last - 1))];
   const lit = Array.from({ length: end - first + 1 }, (_, k) => first + k);
@@ -223,7 +218,7 @@ const ShapeEl: React.FC<{ shape: Shape; ink: (p: Paint) => string; paint: (p: Pa
     // The code primitive's look at drawing scale: a surface panel outlined in the part's line, monospace and syntax-tinted
     // in the theme's text colours (which pass 4.5:1 on the surface), so it reads as text, not as cells.
     const b = textBlock(shape);
-    const tokens = codeTokens(shape, b);
+    const tokens = codeTokens(shape);
     const rest = b.title !== undefined && !shape.stroke ? ink("line") : stroke; // an editor's edge matches a terminal's
     const outline = lit ? interpolateColors(lit, [0, 1], [rest, theme.accent]) : rest;
     return (
