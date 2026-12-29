@@ -214,6 +214,9 @@ export const finalKey = (course: Course) => `vla-done:${course.title}:final`;
 // title (the module page), each lesson's items, then the module quiz. `from` is the page's folder relative to the
 // module's ("." for the module page); `here` is the page's item, if it's one.
 const GLOSSARY = "glossary.html";
+// The course's cheat sheet (rule 26), beside course.json.
+const COMMANDS = "commands.html";
+const hasCommands = (course: Course) => course.modules.some((m) => m.commands && isPlanned(m));
 export const moduleFrame = (course: Course, m: PlannedModule, from: string, here?: Placed): Frame => {
   const placed = moduleItems(m);
   const link = (p: Placed) => ({ label: p.item.title, href: posix.relative(from, `${p.dir}/${PAGE[p.item.kind]}`), icon: ICON[p.item.kind], current: p.dir === here?.dir, done: doneKey(course, m, p.item) });
@@ -225,6 +228,7 @@ export const moduleFrame = (course: Course, m: PlannedModule, from: string, here
       label: "Module",
       top: { label: `Module ${course.modules.indexOf(m) + 1}: ${m.title}`, href: posix.relative(from, "index.html"), current: !here },
       glossary: m.glossary && { label: "Glossary", href: posix.relative(from, GLOSSARY), icon: "book-bookmark" },
+      commands: hasCommands(course) ? { label: "Commands", href: posix.relative(join(moduleFolder(course, m), from), COMMANDS), icon: "terminal-window" } : undefined,
       groups: [...m.lessons.map((l, k) => ({ title: `Lesson ${k + 1}: ${l.title}`, links: placed.filter((p) => p.lesson === l).map(link) })), { title: "Module quiz", links: [link(placed.at(-1)!)] }],
     },
   };
@@ -304,7 +308,7 @@ export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) =
     body: `<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
 <p class="stats">${timeByKind(placed, lengths).map(esc).join('<span aria-hidden="true">·</span>')}</p>
-${m.intro ? `<p>${esc(m.intro.why)}</p>\n${m.intro.needs ? `<p><strong>You'll need:</strong> ${esc(m.intro.needs)}</p>\n` : ""}` : ""}${m.glossary ? `<p>Met a word you don't know? Look it up in the <a href="${GLOSSARY}">glossary</a>.</p>\n` : ""}${tools.length ? `<p><strong>Tools for the practices:</strong> ${linkList(tools)}. Each link shows how to set it up.</p>\n` : ""}<h2>What you'll learn</h2>
+${m.intro ? `<p>${esc(m.intro.why)}</p>\n${m.intro.needs ? `<p><strong>You'll need:</strong> ${esc(m.intro.needs)}</p>\n` : ""}` : ""}${m.glossary ? `<p>Met a word you don't know? Look it up in the <a href="${GLOSSARY}">glossary</a>.${hasCommands(course) ? ` For a command, see the <a href="../${COMMANDS}">Commands page</a>.` : ""}</p>\n` : ""}${tools.length ? `<p><strong>Tools for the practices:</strong> ${linkList(tools)}. Each link shows how to set it up.</p>\n` : ""}<h2>What you'll learn</h2>
 ${goals(m.objectives.map((o) => o.text))}
 <p class="meta">${m.placement === "review" ? "Your pre-quiz showed you know this already, so there's no overview: each lesson, then the quiz." : `Take them in this order: ${teaches(placed[0].item) && placed[0].item.role === "epitome" ? "the overview first" : "the basics first, then the overview"}, then each lesson with its check, then the module quiz.`}</p>
 ${m.lessons.map((l, k) => `<section class="card"><h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
@@ -336,6 +340,29 @@ ${m.lessons.map((l, k) => {
   }).filter(Boolean).join("\n")}
 <h2>Sources</h2>
 <ul>${cited.map((s) => `<li><a href="${esc(s.url)}" rel="noreferrer">${esc(s.title)}</a></li>`).join("")}</ul>`,
+  });
+};
+
+// The Commands page (rule 26): every built module's commands under the task they're for, each linking to where it's taught.
+// A task's modules may be far apart, so groups keep the order they first appear in.
+export const commandsHtml = (course: Course, built: (m: Module) => boolean) => {
+  const all = course.modules.filter(isPlanned).filter((m) => m.commands && built(m)).flatMap((m) => m.commands!.map((c) => ({ ...c, m, at: moduleItems(m).find((p) => p.item.id === c.item)! })));
+  const cited = course.sources.filter((s) => all.some((c) => c.sources.includes(s.id)));
+  const one = course.modules.length === 1; // no course page, as on the Setup page
+  const entry = (c: (typeof all)[number]) => `<section class="command"><h3><code>${esc(c.command)}</code>${c.everyday ? ' <span class="everyday">Everyday</span>' : ""}</h3>
+<p>${esc(c.text)}</p>
+${codeBlock(c.example, { terminal: true })}
+<p class="meta"><a href="${esc(`${moduleFolder(course, c.m)}/${c.at.dir}/${PAGE[c.at.item.kind]}`)}">${KIND[c.at.item.kind]}: ${esc(c.at.item.title)}</a> · Module ${course.modules.indexOf(c.m) + 1}</p></section>`;
+  return page({
+    title: `Commands · ${course.title}`,
+    frame: { trail: [one ? { href: `${moduleFolder(course, course.modules[0])}/index.html`, label: course.modules[0].title } : { href: "index.html", label: course.title }, { href: COMMANDS, label: "Commands" }] },
+    css: `${LAYOUT_CSS}${CODE_CSS}
+.command{border-top:1px solid var(--rule);padding:.2rem 0 .6rem} .command h3{margin:.9rem 0 .3rem;font-size:1.05rem;overflow-wrap:anywhere} .command p{margin:.2rem 0 .5rem}
+.everyday{display:inline-block;margin-left:.4rem;padding:.05rem .5rem;border:1px solid var(--accent);border-radius:99px;color:var(--accent);font-size:.8rem;font-weight:600;vertical-align:.1em}`,
+    body: `<h1>Commands</h1>
+<p>The commands you've met so far, by what you want to do. You don't need to learn them by heart: come back when you need one. The page grows as modules are added.</p>
+${all.length ? [...new Set(all.map((c) => c.group))].map((g) => `<h2>${esc(g)}</h2>\n${all.filter((c) => c.group === g).map(entry).join("\n")}`).join("\n") : "<p>No module with commands is built yet.</p>"}
+${cited.length ? `<h2>Sources</h2>\n<ul>${cited.map((s) => `<li><a href="${esc(s.url)}" rel="noreferrer">${esc(s.title)}</a></li>`).join("")}</ul>` : ""}`,
   });
 };
 
@@ -385,7 +412,7 @@ ${welcome ? `${VIDEO_CSS}\n${TRANSCRIPT_CSS}\n` : ""}.mod{padding:1rem 1.2rem} .
 <p class="stats"><span>${course.modules.length} modules</span>${hours ? `<span>About ${Math.round(hours * 2) / 2} hours</span>` : ""}${videos ? `<span>${videos} videos</span>` : ""}</p>
 ${all.length ? `${countBar(all, "Course progress")}\n` : ""}${start}<h2>What you'll learn</h2>
 ${goals(course.outcomes.map((o) => o.text))}
-${list}
+${hasCommands(course) ? `<p>Forgotten a command? Look it up on the <a href="${COMMANDS}">Commands page</a>.</p>\n` : ""}${list}
 <section class="card mod">
 <p class="kicker">Final</p>
 <h3>${finalBuilt ? `<a href="${esc(`${finalFolder(course)}/quiz.html`)}"${doneAttr(finalKey(course))}>Final check${TICK}</a>` : "Final check"}</h3>
@@ -450,7 +477,7 @@ const moduleInfo = (root: string, course: Course, m: Module): ModuleInfo => {
   return { minutes: moduleMinutes(lengths), counts: timeByKind(placed, lengths).filter((t) => t.endsWith("quizzes") || t.endsWith("quiz")) };
 };
 
-// The course page and the Setup page. A Setup page missing a screenshot isn't written; the rest still is.
+// The course page, the Setup page and the Commands page. A Setup page missing a screenshot isn't written; the rest still is.
 const writeCoursePage = (root: string, course: Course): string[] => {
   const errors: string[] = [];
   if (course.setup) {
@@ -460,6 +487,10 @@ const writeCoursePage = (root: string, course: Course): string[] => {
       writeFileSync(join(root, SETUP), setupHtml(course, shots));
       console.log(`Wrote ${join(root, SETUP)}`);
     }
+  }
+  if (hasCommands(course)) {
+    writeFileSync(join(root, COMMANDS), commandsHtml(course, (m) => existsSync(join(root, moduleFolder(course, m), "index.html"))));
+    console.log(`Wrote ${join(root, COMMANDS)}`);
   }
   if (course.modules.length < 2) return errors;
   const built = course.modules.map((m) => moduleInfo(root, course, m));
