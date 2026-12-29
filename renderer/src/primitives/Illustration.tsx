@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { FRAME, LABEL_FONT, LABEL_LINE, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, terminalBlock, textBlock, tileBox, holds, type Box } from "../layout.ts";
-import { HOME, runAt, dimBeats, drawingOf, enter, entryOrder, entryRows, expandSteps, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
+import { FRAME, LABEL_FONT, LABEL_LINE, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, markSpots, terminalBlock, textBlock, tileBox, holds, type Box } from "../layout.ts";
+import { HOME, runAt, dimBeats, drawingOf, enter, entryOrder, entryRows, expandSteps, historyLines, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
-import { entryLines, langOf, type TerminalLine } from "../code.ts";
+import { langOf, type TerminalLine } from "../code.ts";
 import { tokenLines, tokenize, type Token } from "../syntax.ts";
-import { artHeight, beatAt, terminalOf, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
+import { artHeight, beatAt, marksOf, terminalOf, type Beat, type Hue, type Paint, type Part, type Scene, type Shape } from "../storyboard.ts";
 import { theme } from "../theme.ts";
 
 // How far the halo reaches past a highlighted part's outline, in pixels: the tile's margin around a part, or the
@@ -123,7 +123,8 @@ const FrameBar: React.FC<{ x: number; y: number; width: number; title: string; t
 
 // A terminal and its history (claude/specs/video-code-frames.md). Commands are bold after a dim `$`; output is quieter,
 // at full text colour while lit. The lit entry gets the code band and a bar at its left edge.
-type Entry = { id: string; lines: TerminalLine[]; row: number; opacity: number; lit: number };
+// A lit mark is a piece of a line: the same band, underlined.
+type Entry = { id: string; lines: TerminalLine[]; row: number; opacity: number; lit: number; marks: { row: number; column: number; length: number; lit: number }[] };
 const TerminalPanel: React.FC<{ shape: Extract<Shape, { shape: "terminal" }>; stroke: string; lit: number; entries: Entry[] }> = ({ shape, stroke, lit, entries }) => {
   const clip = useId().replace(/[^\w-]/g, "");
   const b = terminalBlock(shape);
@@ -142,6 +143,16 @@ const TerminalPanel: React.FC<{ shape: Extract<Shape, { shape: "terminal" }>; st
               <g key={e.id} opacity={e.opacity}>
                 <rect x={b.x} y={y} width={b.width} height={height} fill={theme.codeHighlight} opacity={e.lit} />
                 <rect x={b.x} y={y} width={8} height={height} fill={theme.accent} opacity={e.lit} />
+                {e.marks.filter((m) => m.lit > 0).map((m, i) => {
+                  const at = { x: b.x + FRAME.padX + (m.column - 0.25) * b.charWidth, width: (m.length + 0.5) * b.charWidth };
+                  const top = y + m.row * b.lineHeight;
+                  return (
+                    <g key={i} opacity={m.lit}>
+                      <rect {...at} y={top} height={b.lineHeight} fill={theme.codeHighlight} />
+                      <rect {...at} y={top + b.lineHeight - 5} height={5} fill={theme.accent} />
+                    </g>
+                  );
+                })}
                 <text style={{ fontFamily: theme.mono, fontSize: b.size, fontVariantLigatures: "none", whiteSpace: "pre" }}>
                   {e.lines.map((l, i) => {
                     const typed = l.kind === "command" || l.kind === "more";
@@ -302,15 +313,16 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
   const entriesOf = (part: Part): Entry[] => {
     const [shape] = part.shapes;
     if (shape?.shape !== "terminal") return [];
-    const rowsAt = (i: number) => entryRows(parts, entryOrder(parts, beats, part.id, i, hidden), shape.rows);
-    const [was, now] = [rowsAt(index - 1), rowsAt(index)];
+    const [before, after] = [index - 1, index].map((i) => entryOrder(parts, beats, part.id, i, hidden));
+    const [was, now] = [before, after].map((order) => entryRows(parts, order, shape.rows));
+    const lines = { ...historyLines(parts, before), ...historyLines(parts, after) };
     return parts.flatMap((p) => {
       const [a, b, s] = [was[p.id] ?? now[p.id], now[p.id] ?? was[p.id], p.shapes[0]];
-      return a === undefined || s?.shape !== "text" ? [] : [{ id: p.id, lines: entryLines(s.text), row: a + (b - a) * t, opacity: shownOpacity(p.id), lit: focus(p.id) }];
+      return a === undefined || s?.shape !== "text" ? [] : [{ id: p.id, lines: lines[p.id], row: a + (b - a) * t, opacity: shownOpacity(p.id), lit: focus(p.id), marks: markSpots(s.text, marksOf(p)).map((m) => ({ ...m, lit: focus(m.id) })) }];
     });
   };
   // A terminal stays at full strength while any of its entries is lit, so the history stays readable.
-  const readableOf = (part: Part) => Math.max(readable(part.id), ...parts.filter((p) => terminalOf(p) === part.id).map((p) => readable(p.id)));
+  const readableOf = (part: Part) => Math.max(readable(part.id), ...parts.filter((p) => terminalOf(p) === part.id).flatMap((p) => [p.id, ...Object.keys(marksOf(p))]).map(readable));
   const transformOf = (part: Part) => partTransform(poseOf(part.id), part.pivot, centres[part.id]);
   // Where a part's box is now, moved and scaled.
   const boxNow = (id: string): Box | undefined => {

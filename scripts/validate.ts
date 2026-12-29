@@ -8,8 +8,8 @@ import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
 import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, terminalBlock, textBlock, textWidth, tileBox, holds } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, artShapes, beatFrames, litIds, sceneFrames, sentencesOf, terminalOf, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, runAt, dimBeats, drawingOf, entryLength, entryOrder, entryRows, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
+import { FPS, Storyboard, artShapes, beatFrames, litIds, sceneFrames, sentencesOf, marksOf, terminalOf, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { SETTLE_FRAMES, runAt, dimBeats, drawingOf, entryLength, entryOrder, entryRows, expandSteps, historyLines, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -235,6 +235,11 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
         if (host?.shape !== "terminal") { fail("terminal", `${at} is in "${shape.in}", which is not a terminal part of this drawing`); continue; }
         if (part.shapes.length > 1 || part.label) fail("terminal", `${at}: a terminal entry is one \`text\` shape and no label`);
         const { columns, rows } = terminalBlock(host);
+        for (const [id, mark] of Object.entries(marksOf(part))) {
+          const count = shape.text.split(mark).length - 1;
+          if (count !== 1 || mark.includes("\n")) fail("terminal", `${at}: mark "${id}" ("${mark}") must be in the text exactly once, on one line`);
+          if (parts.some((p) => p.id === id || (p !== part && id in marksOf(p)))) fail("terminal", `${at}: mark "${id}" has the id of another part or mark`);
+        }
         for (const [n, line] of shape.text.split("\n").entries()) {
           if ([...line].length > columns) fail("terminal", `${at}: line ${n + 1} has ${[...line].length} characters and "${shape.in}" fits ${columns}; break the line, shorten it with "...", or widen the terminal`);
         }
@@ -316,14 +321,15 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
   const shown = shownAfter(expanded, hidden);
   const reported = new Set<string>();
   for (const i of expanded.keys()) {
+    const lights = (part: Part) => litIds(expanded[i].highlight).some((id) => id === part.id || id in marksOf(part));
     for (const part of parts) {
       const host = parts.find((p) => p.id === terminalOf(part));
       const panel = host?.shapes[0];
       if (!host || panel?.shape !== "terminal" || !shown(part.id, i) || reported.has(part.id)) continue;
       if (!shown(host.id, i)) {
         // Entries may stay behind when their terminal leaves, but can't arrive or light up without it.
-        if (expanded[i].show?.includes(part.id) || litIds(expanded[i].highlight).includes(part.id)) { reported.add(part.id); fail("terminal", `${where} shows or lights "${part.id}" while its terminal "${host.id}" is hidden`); }
-      } else if (litIds(expanded[i].highlight).includes(part.id) && entryRows(parts, entryOrder(parts, expanded, host.id, i, hidden), panel.rows)[part.id] < 0) {
+        if (expanded[i].show?.includes(part.id) || lights(part)) { reported.add(part.id); fail("terminal", `${where} shows or lights "${part.id}" while its terminal "${host.id}" is hidden`); }
+      } else if (lights(part) && entryRows(parts, entryOrder(parts, expanded, host.id, i, hidden), panel.rows)[part.id] < 0) {
         reported.add(part.id);
         fail("terminal", `${where} lights "${part.id}" after it has slid out of the top of "${host.id}"; hide older entries first, add \`rows\`, or show it again`);
       }
@@ -391,7 +397,7 @@ const highlightTargets = (scenes: Scene[], scene: Scene): string[] => {
     case "chart": return scene.points.map((p) => p.id);
     case "compare": return scene.panels.map((p) => p.id);
     case "code": return scene.code.split("\n").map((_, i) => String(i + 1));
-    default: return drawingOf(scenes, scene).parts.map((p) => p.id);
+    default: return drawingOf(scenes, scene).parts.flatMap((p) => [p.id, ...Object.keys(marksOf(p))]);
   }
 };
 
@@ -477,7 +483,8 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
     const targets = highlightTargets(scenes, scene);
     const drawn = scene.primitive === "illustration" || ("drawing" in scene && !!scene.drawing);
     // Whether a part is on screen once beat i's own changes (not its steps) have landed.
-    const { hidden } = drawingOf(scenes, scene);
+    const { hidden, parts: drawnParts } = drawingOf(scenes, scene);
+    const holderOf = (id: string) => drawnParts.find((p) => id in marksOf(p))?.id ?? id; // a mark shows with its entry
     // Judged on the whole scene, so a part first shown later counts as hidden until then. `step` 0 is the beat's own changes.
     const shownIn = shownAfter(expandSteps(scene.beats), hidden);
     const shownAt = (i: number, step = 0) => (id: string) => shownIn(id, expandSteps(scene.beats.slice(0, i)).length + step);
@@ -501,7 +508,7 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
         if (new Set(lit).size < lit.length) fail("references", `${when} names the same part twice in its highlight`);
         for (const id of lit) {
           if (!targets.includes(id)) fail("references", `highlight "${id}" in ${when} is not shown in that scene`);
-          else if (!shownAt(i, j)(id)) fail("references", `highlight "${id}" in ${when} is hidden by then`);
+          else if (!shownAt(i, j)(holderOf(id))) fail("references", `highlight "${id}" in ${when} is hidden by then`);
         }
       }
     }
@@ -558,6 +565,32 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       for (const p of drawnHere) {
         const [s] = p.shapes;
         if (s?.shape === "text" && s.in === undefined && s.text.startsWith("$ ")) notes.push(`[code] scene "${scene.id}": "${p.id}" is a command in a box of its own; put it \`in\` a terminal part, with its output`);
+      }
+      // A split only the panel forced hides that it's one command. Entries shown a line at a time count as one, too.
+      const splits = new Set<string>();
+      for (const p of d.parts) {
+        const [s] = p.shapes;
+        if (s?.shape !== "terminal" || !drawnHere.some((q) => terminalOf(q) === p.id)) continue;
+        const { size } = terminalBlock(s);
+        for (const i of beats.keys()) {
+          const order = entryOrder(d.parts, beats, p.id, i, d.hidden);
+          const lines = historyLines(d.parts, order);
+          const all = order.flatMap((id) => lines[id].map((l) => ({ ...l, id })));
+          for (const [k, first] of all.entries()) {
+            if (first.kind !== "command" || !first.text.endsWith("\\")) continue;
+            const rest = all.slice(k + 1);
+            const end = rest.findIndex((l) => l.kind !== "more");
+            const whole = [first, ...(end < 0 ? rest : rest.slice(0, end))];
+            if (whole.at(-1)!.text.endsWith("\\")) continue; // still being typed
+            const joined = `$ ${whole.map((l) => l.text.replace(/\\$/, "").trim()).join(" ")}`;
+            // At its size, or a smaller one that's still readable.
+            const fits = Array.from({ length: Math.max(0, size - MIN_GRID_FONT + 1) }, (_, n) => size - n).find((n) => terminalBlock({ ...s, size: n }).columns >= [...joined].length);
+            if (fits !== undefined && drawnHere.some((q) => q.id === first.id) && !splits.has(first.id)) {
+              splits.add(first.id);
+              notes.push(`[code] scene "${scene.id}": "${first.id}" splits a command that fits on one line${fits < size ? ` at \`size\` ${fits}` : ""}: ${joined}; write it on one (\`marks\` can light its parts)`);
+            }
+          }
+        }
       }
       const longLit = drawnHere.filter((p) => terminalOf(p) && entryLength(p) > MAX_LIT_ROWS && beats.some((b) => litIds(b.highlight).includes(p.id)));
       for (const p of longLit) notes.push(`[highlight] scene "${scene.id}": "${p.id}" lights ${entryLength(p)} terminal rows at once; give the ones the narration points at their own entry (${MAX_LIT_ROWS} rows at most)`);

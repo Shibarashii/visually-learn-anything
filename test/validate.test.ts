@@ -911,12 +911,24 @@ test("terminal and editor frames: a good one passes, and each rule fails on its 
   fails("terminal", /slid out of the top/, (s) => { shape(s, 2).text = "a\nb\nc\nd\ne\nf"; s.beats[1].highlight = "run"; });
   fails("terminal", /while its terminal "term" is hidden/, (s) => { s.beats[1].hide = ["term"]; });
   fails("code", /17 lines in an editor/, (s) => { shape(s, 3).text = "a:\n".repeat(16) + "b:"; shape(s, 3).size = 24; });
+  // Marks (T79): each names one piece of its entry, and lights only while that entry shows.
+  const marked = (marks: Record<string, string>) => (s: any) => { shape(s, 1).marks = marks; s.beats[0].highlight = Object.keys(marks)[0]; };
+  assert.deepEqual(validate(board(marked({ image: "hello-world" }))), []);
+  fails("terminal", /exactly once/, marked({ letter: "o" }));
+  fails("terminal", /id of another part/, marked({ file: "run" }));
+  fails("references", /hidden by then/, (s) => { marked({ image: "hello-world" })(s); s.beats[0].show = []; s.beats[1].show = ["run", "out"]; });
   // The format itself: an entry has no place of its own, a panel does, and one look at a time.
-  for (const bad of [{ shape: "text", in: "term", text: "a", x: 1, y: 1 }, { shape: "text", text: "a" }, { shape: "text", x: 1, y: 1, text: "a", file: "a.py", plain: true }]) {
+  for (const bad of [{ shape: "text", in: "term", text: "a", x: 1, y: 1 }, { shape: "text", text: "a" }, { shape: "text", x: 1, y: 1, text: "a", file: "a.py", plain: true }, { shape: "text", x: 1, y: 1, text: "a", marks: { m: "a" } }]) {
     assert.ok(validate(board((s) => { s.parts[3].shapes = [bad]; })).length > 0, JSON.stringify(bad));
   }
   const notes = (change: (s: any) => void) => check(board(change)).notes.filter((n) => /^\[(code|highlight)\]/.test(n));
   assert.deepEqual(notes(() => {}), []);
   assert.match(notes((s) => { s.parts[3].shapes[0] = { shape: "text", x: 900, y: 60, text: "$ docker ps" }; })[0], /box of its own/);
+  // A split that only a narrow panel would force (T78), in one entry or several; one that's really too long is fine.
+  const splitNote = (text: string) => notes((s) => { shape(s, 1).text = text; });
+  assert.match(splitNote("$ docker run \\\n  hello-world")[0], /fits on one line: \$ docker run hello-world;/);
+  assert.match(splitNote("$ docker run -d --name site \\\n  -p 8080:80 nginx")[0], /at `size` 29/);
+  assert.match(notes((s) => { shape(s, 1).text = "$ docker run \\"; shape(s, 2).text = "  hello-world"; })[0], /"run" splits/);
+  assert.deepEqual(splitNote("$ docker run -d --name web --network app-net \\\n  -p 8080:3000 myapp:1.4"), []);
   assert.match(notes((s) => { shape(s, 0).rows = 8; shape(s, 2).text = "a\nb\nc\nd\ne\nf"; })[0], /6 terminal rows/);
 });

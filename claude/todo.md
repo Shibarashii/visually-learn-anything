@@ -968,6 +968,18 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T76
   - Done 2026-12-29. No storyboard has been written by the skill with the new wording yet. The note can't see a command written without its `$`, as in the course's older videos.
 
+- [x] **T78: One command on one line, and a terminal across the bottom** (the user's flag and idea, 2026-12-29)
+  - Description: a video split a short `docker run` over five lines, and drew all but the first grey, like output, since each was its own entry. A continued command now stays bold across entries. The validator notes a split command that fits its panel on one line. The skill puts the terminal across the bottom first, and on the left for long output or a tall picture.
+  - Acceptance: tests; the flagged scene tried both ways from a copy.
+  - Size: S · Depends on: T76
+  - Done 2026-12-29. Of 47 other split commands in the course's videos, 35 fit on one line across the bottom. The skill hasn't picked an orientation in a real run yet.
+
+- [x] **T79: Light part of a command** (storyboard schema change approved by the user, 2026-12-29)
+  - Description: `marks` on a terminal entry name pieces of it, and `highlight` lights one inside the whole command, so a command needn't be split to be explained.
+  - Acceptance: tests for placing, fading and each validator rule; the flagged scene's options lit one by one.
+  - Size: S · Depends on: T76
+  - Done 2026-12-29.
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.

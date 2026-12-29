@@ -1,7 +1,8 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
+import { endsMidCommand, entryLines, type TerminalLine } from "./code.ts";
 import { kit } from "./kit.ts";
 import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, twoLines, type Box, type LabelItem, type LabelSide } from "./layout.ts";
-import { FPS, beatAt, beatFrames, beatSeconds, litIds, sentencesOf, terminalOf, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
+import { FPS, beatAt, beatFrames, beatSeconds, litIds, marksOf, sentencesOf, terminalOf, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -110,6 +111,17 @@ export const entryRows = (parts: Part[], order: string[], rows: number): Record<
   for (const id of order) { at[id] = next; next += entryLength(parts.find((p) => p.id === id)); }
   const scroll = Math.max(0, next - rows);
   return Object.fromEntries(order.map((id) => [id, at[id] - scroll]));
+};
+// Each one's lines, knowing whether the entry before it left a command unfinished.
+export const historyLines = (parts: Part[], order: string[]): Record<string, TerminalLine[]> => {
+  const lines: Record<string, TerminalLine[]> = {};
+  let continued = false;
+  for (const id of order) {
+    const s = parts.find((p) => p.id === id)?.shapes[0];
+    lines[id] = entryLines(s?.shape === "text" ? s.text : "", continued);
+    continued = endsMidCommand(lines[id]);
+  }
+  return lines;
 };
 export const entryLength = (part: Part | undefined) => (part?.shapes[0]?.shape === "text" ? part.shapes[0].text.split("\n").length : 0);
 
@@ -370,7 +382,7 @@ export const dimBeats = (parts: Part[], beats: Beat[], hidden: Iterable<string> 
   const thing = (name: string) => kit.get(name)?.box;
   const solid = parts.filter((p) => p.label && tileBox(p.shapes, thing));
   return beats.map((beat, i) => {
-    const lit = parts.some((p) => p.shapes.length > 0 && litIds(beat.highlight).includes(p.id));
+    const lit = parts.some((p) => p.shapes.length > 0 && [p.id, ...Object.keys(marksOf(p))].some((id) => litIds(beat.highlight).includes(id)));
     return lit && solid.filter((p) => shown(p.id, i)).length > CROWD;
   });
 };
