@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
-import { SETTLE_FRAMES, addPoses, dimBeats, continues, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
+import { entryOrder, entryRows, SETTLE_FRAMES, addPoses, dimBeats, continues, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, sentencesOf, type Beat } from "../renderer/src/storyboard.ts";
 import { theme } from "../renderer/src/theme.ts";
@@ -663,7 +663,7 @@ test("placeLabels (ADR 0010): a clear hint is kept, a blocked one moves to the n
   // Boxed in on all sides: keeps its hint and is reported.
   const tiny = { x: 0, y: 0, width: 200, height: 70 };
   const stuck = placeLabels([{ id: "a", text: "A very long label", hint: [100, 35], box: { x: 90, y: 30, width: 10, height: 10 }, boxes: [], segments: [] }], tiny);
-  assert.deepEqual(stuck, { at: { a: [100, 35] }, unplaced: ["a"] });
+  assert.deepEqual(stuck, { at: { a: [100, 35] }, unplaced: ["a"], loose: [] });
   // Two labels never overlap: the second moves.
   const two = placeLabels([{ ...part, hint: [550, 300] }, { id: "b", text: "Pump", hint: [560, 300], box, boxes: [], segments: [] }], area);
   assert.notDeepEqual(two.at.b, [560, 300]);
@@ -715,6 +715,24 @@ test("labelPlan: a scene's labels share one side, and don't change sides as part
   assert.deepEqual(labelPlan(caption, [{ narration: "x" }] as any).unplaced, []);
   // A label hinted inside its part stays there.
   assert.deepEqual(labelPlan([part("in", 100, [175, 450])] as any, [{ narration: "x" }] as any).at[0].in, [175, 450]);
+});
+
+test("labelPlan: a label too wide for the gap its line crosses goes on two lines beside that line, not below the boxes (T75)", () => {
+  const box = (id: string, x: number) => ({ id, label: id, labelAt: [x + 160, 365], shapes: [{ shape: "rect", x, y: 280, width: 320, height: 170 }] });
+  const line = (x2: number) => ({ id: "net", label: "app network", labelAt: [610, 500], shapes: [{ shape: "line", x1: 500, y1: 365, x2, y2: 365 }] });
+  const tight = labelPlan([box("web", 180), box("db", 720), line(720)] as any, [{ narration: "x" }] as any);
+  assert.equal(tight.text.net, "app\nnetwork");
+  assert.deepEqual([tight.loose, tight.unplaced], [[], []]);
+  const [x, y] = tight.at[0].net;
+  const { width, height } = labelSize("app\nnetwork");
+  assert.ok(Math.abs(y - 365) - height / 2 < Math.min(x - width / 2 - 500, 720 - x - width / 2), "nearer the line than either box");
+  const glowing = labelPlan([box("web", 180), box("db", 720), line(720)] as any, [{ narration: "x" }, { narration: "y", highlight: "db" }] as any);
+  assert.deepEqual([glowing.text.net, glowing.unplaced, glowing.loose], ["app\nnetwork", [], []], "still beside the line with a glow in the gap");
+  assert.deepEqual(glowing.at[0].net, glowing.at[1].net, "and it doesn't jump when the glow comes on");
+  const roomy = labelPlan([box("web", 180), box("db", 900), line(900)] as any, [{ narration: "x" }] as any);
+  assert.deepEqual(roomy.text, {}, "room for one line: left on one line");
+  const oneWord = labelPlan([box("web", 180), box("db", 720), { ...line(720), label: "supernetworking" }] as any, [{ narration: "x" }] as any);
+  assert.deepEqual(oneWord.loose, [{ beat: 0, id: "net" }], "a single word can't wrap, so it's reported");
 });
 
 test("labelPlan: an arrow blocks labels only where it's drawn, edge to edge (T35)", () => {
@@ -851,4 +869,37 @@ test("expandSteps: with one step per later sentence, each step lands as its sent
   assert.ok(first < 32 && first + second === beatFrames(beat));
   const three = { ...beat, steps: [{}, { show: ["b"] }] };
   assert.deepEqual(expandSteps([three]).map(beatFrames), [40, 40, 40], "otherwise the steps split the beat evenly");
+});
+
+// Terminal and editor frames (claude/specs/video-code-frames.md, T76).
+const entry = (id: string, text: string) => ({ id, shapes: [{ shape: "text", in: "term", text }] });
+const terminal = { id: "term", shapes: [{ shape: "terminal", x: 20, y: 60, width: 820, rows: 4 }] };
+const history = [terminal, entry("run", "$ docker run x"), entry("out", "one\ntwo"), entry("ps", "$ docker ps")] as any;
+
+test("terminal: entries stack in the order they're shown, slide out at the top when full, and close up when hidden", () => {
+  const beats = [{ narration: "a", show: ["ps"] }, { narration: "b", show: ["run"] }, { narration: "c", show: ["out"] }, { narration: "d", hide: ["run"] }, { narration: "e", show: ["run"] }] as any;
+  assert.deepEqual(entryOrder(history, beats, "term", -1), []);
+  assert.deepEqual(entryOrder(history, beats, "term", 2), ["ps", "run", "out"], "order shown, not the parts' order");
+  assert.deepEqual(entryRows(history, ["ps", "run", "out"], 4), { ps: 0, run: 1, out: 2 });
+  assert.deepEqual(entryRows(history, ["ps", "run", "out"], 3), { ps: -1, run: 0, out: 1 }, "the last row always shows");
+  assert.deepEqual(entryOrder(history, beats, "term", 3), ["ps", "out"]);
+  assert.deepEqual(entryOrder(history, beats, "term", 4), ["ps", "out", "run"], "shown again, it's typed again");
+});
+
+test("terminal: a later scene that reuses the drawing gets the history in the order it ended", () => {
+  const first = { id: "a", role: "demonstration", primitive: "illustration", parts: history, beats: [{ narration: "a", show: ["ps"] }, { narration: "b", show: ["run", "out"] }] };
+  const next = { id: "b", role: "application", primitive: "prompt", question: "q", answer: "a", beats: [{ narration: "c" }], drawing: { from: "a", parts: [entry("more", "$ ls")] } };
+  const d = drawingOf([first, next] as any, next as any);
+  assert.deepEqual(entryOrder(d.parts, next.beats as any, "term", 0, d.hidden), ["ps", "run", "out", "more"]);
+  assert.equal(tileBox(entry("x", "$ ls").shapes as any, () => undefined), undefined, "an entry has no box of its own: the terminal does");
+});
+
+test("text shape: an editor frame adds a tab bar above the code; without one, nothing moves", () => {
+  const s = { x: 10, y: 20, text: "services:\n  web:", size: 30 };
+  const [plain, editor] = [textBlock(s), textBlock({ ...s, file: "compose.yaml" })];
+  assert.deepEqual([plain.top, plain.bar], [20 + plain.pad, 0]);
+  assert.equal(editor.height - plain.height, editor.bar);
+  assert.equal(editor.top, 20 + editor.bar + editor.pad);
+  assert.ok(editor.width >= editor.tab, "a short file is as wide as its tab");
+  assert.equal(textBlock({ ...s, lang: "yaml" }).title, "YAML");
 });

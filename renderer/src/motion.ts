@@ -1,7 +1,7 @@
 import { interpolate, spring, useCurrentFrame } from "remotion";
 import { kit } from "./kit.ts";
-import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, type Box, type LabelItem, type LabelSide } from "./layout.ts";
-import { FPS, beatAt, beatFrames, beatSeconds, litIds, sentencesOf, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
+import { LABEL_SIDES, SAFE_AREA, TIMELINE, arrangeParts, arrowSpan, labelScale, labelSize, placeLabels, shapeSegments, tileBox, twoLines, type Box, type LabelItem, type LabelSide } from "./layout.ts";
+import { FPS, beatAt, beatFrames, beatSeconds, litIds, sentencesOf, terminalOf, type Arrangement, type Beat, type Part, type Scene } from "./storyboard.ts";
 
 // All motion eases with one critically damped spring: fast start, soft landing, no overshoot.
 // Bounce would draw attention to the motion itself (coherence). SPEC: Tech Stack → Look.
@@ -91,6 +91,28 @@ export const shownAfter = (beats: Beat[], hidden: Iterable<string> = []) => {
   };
 };
 
+// A terminal's entries after beat `index`, in the order they were shown (claude/specs/video-code-frames.md); entries there
+// from the start, or shown together, go in the parts' order. One hidden and shown again goes to the end.
+export const entryOrder = (parts: Part[], beats: Beat[], terminal: string, index = beats.length - 1, hidden: Iterable<string> = []) => {
+  const ids = parts.filter((p) => terminalOf(p) === terminal).map((p) => p.id);
+  const shown = shownAfter(beats, hidden);
+  let order = ids.filter((id) => shown(id, -1));
+  for (let i = 0; i <= index; i++) {
+    order = order.filter((id) => shown(id, i));
+    order.push(...ids.filter((id) => shown(id, i) && !order.includes(id)));
+  }
+  return order;
+};
+// Each one's first row in the panel. The last row always shows, so a full terminal puts the oldest above row 0.
+export const entryRows = (parts: Part[], order: string[], rows: number): Record<string, number> => {
+  const at: Record<string, number> = {};
+  let next = 0;
+  for (const id of order) { at[id] = next; next += entryLength(parts.find((p) => p.id === id)); }
+  const scroll = Math.max(0, next - rows);
+  return Object.fromEntries(order.map((id) => [id, at[id] - scroll]));
+};
+export const entryLength = (part: Part | undefined) => (part?.shapes[0]?.shape === "text" ? part.shapes[0].text.split("\n").length : 0);
+
 // A part fades in on the beat that shows it and out on the beat that hides it, with the settle spring.
 export const partOpacity = (beats: Beat[], index: number, since: number, hidden: Iterable<string> = []) => {
   const shown = shownAfter(beats, hidden);
@@ -176,8 +198,12 @@ export const drawingOf = (scenes: Scene[], scene: Scene): Drawn => {
   const own = drawing?.parts ? arranged({ parts: drawing.parts, arrange: drawing.arrange }) : {};
   const start = { ...(reused ? arranged(reused) : {}), ...own };
   const end = reused ? posesAt(ended, ended.length - 1) : {};
+  // A reused terminal keeps its history in the order it ended with; entries draw inside it, so their own order is free.
+  const back = reused?.parts ?? [];
+  const history = back.filter((p) => p.shapes[0]?.shape === "terminal").flatMap((p) => entryOrder(back, ended, p.id));
+  const reusedParts = [...back.filter((p) => !history.includes(p.id)), ...history.map((id) => back.find((p) => p.id === id)!)];
   return {
-    parts: [...(reused?.parts ?? []), ...(drawing?.parts ?? [])],
+    parts: [...reusedParts, ...(drawing?.parts ?? [])],
     base: Object.fromEntries([...new Set([...Object.keys(start), ...Object.keys(end)])].map((id) => [id, addPoses(start[id], end[id])])),
     hidden: (reused?.parts ?? []).map((p) => p.id).filter((id) => !shown(id, ended.length - 1)),
     arrows: [...arrowsOf(reused), ...arrowsOf(drawing)],
@@ -277,12 +303,14 @@ export const labelPlan = (
   const around = beatsAt.map(({ items }, i) => Object.fromEntries(items.filter((it) => it.text).map((it) => [it.id, nearby(it.id, i)])));
   // T56: one side for the whole scene. Lay it out once per side and keep the one that leaves the fewest labels
   // unplaced or on another side (below wins a tie).
-  const layOut = (side: LabelSide) => {
+  const layOut = (side: LabelSide, text: Record<string, string> = {}) => {
     const at: Record<string, [number, number]>[] = [];
     const unplaced: { beat: number; id: string }[] = [];
+    const loose: { beat: number; id: string }[] = [];
     const boxes: Box[] = []; // every label as placed at each beat's end, in canvas coordinates (for WithDrawing's fit)
     let strays = 0;
-    beatsAt.forEach(({ items, poseOf, pt, xy }, i) => {
+    beatsAt.forEach(({ items: drawnItems, poseOf, pt, xy }, i) => {
+      const items = drawnItems.map((it) => (text[it.id] ? { ...it, text: text[it.id] } : it));
       for (const it of items) {
         const prev = at[i - 1]?.[it.id];
         it.previous = prev && xy(pt(it.id, prev));
@@ -306,11 +334,21 @@ export const labelPlan = (
       for (const p of parts) if (!drawn[p.id] && p.labelAt) drawn[p.id] = p.labelAt;
       at.push(drawn);
       unplaced.push(...placedNow.unplaced.map((id) => ({ beat: i, id })));
+      loose.push(...placedNow.loose.map((id) => ({ beat: i, id })));
     });
-    return { at, unplaced, boxes, cost: 10 * unplaced.length + strays };
+    return { at, unplaced, loose, boxes, text, side, cost: 10 * unplaced.length + strays };
   };
-  const { at, unplaced, boxes } = LABEL_SIDES.map(layOut).reduce((best, next) => (next.cost < best.cost ? next : best));
-  return { at, unplaced, boxes };
+  let best = LABEL_SIDES.map((side) => layOut(side)).reduce((a, b) => (b.cost < a.cost ? b : a));
+  // A label too wide for the room beside its part (a name on a short line between two boxes) ended up nearer another
+  // part. Put it on two lines, for the whole scene so it never rewraps, if that brings it home and costs no other label.
+  for (const id of new Set(best.loose.map((l) => l.id))) {
+    const wrapped = twoLines(parts.find((p) => p.id === id)!.label!);
+    if (!wrapped) continue;
+    const next = layOut(best.side, { ...best.text, [id]: wrapped });
+    if (!next.loose.some((l) => l.id === id) && next.loose.length < best.loose.length && next.unplaced.length <= best.unplaced.length) best = next;
+  }
+  const { at, unplaced, loose, boxes, text } = best;
+  return { at, unplaced, loose, boxes, text };
 };
 
 // ADR 0011. Whether a narration names a part: one of the significant words of its label or id appears in it, with

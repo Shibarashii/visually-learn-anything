@@ -209,6 +209,11 @@ test("a label nearer another part than its own is flagged (ADR 0014); one beside
   // "Signature" sits 60px below its envelope but 10px from the bytes box beside it.
   const flags = lintFrames([frame("s-1-end", box("part", "signature", 400, 400, 60, 40), box("part", "bytes", 400, 510, 200, 50), box("label", "signature", 400, 500, 160, 0))]);
   assert.deepEqual(rules(flags), ["label-ambiguous"]);
+  // A part that is only a line counts too (T75): "app network" 100px below its line and 20px below the boxes it joins.
+  const line = { ...box("stroke", "net", 500, 360, 220, 10), points: [[500, 365], [720, 365]] as [number, number][] };
+  const joined = (y: number, w: number) => lintFrames([frame("s-1-end", box("part", "web", 180, 280, 320, 170), box("part", "db", 720, 280, 320, 170), line, box("label", "net", 610 - w / 2, y, w, 56))]);
+  assert.deepEqual([...new Set(rules(joined(470, 236)))], ["label-ambiguous"]);
+  assert.deepEqual(rules(joined(377, 160)), []);
   assert.deepEqual(flags[0].ids, ["signature", "bytes"]);
   const ok = lintFrames([frame("s-1-end",
     box("part", "panel", 300, 300, 800, 500), box("part", "key", 400, 400, 60, 40), box("label", "key", 380, 450, 100, 40))]);

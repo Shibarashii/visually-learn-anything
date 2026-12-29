@@ -7,9 +7,9 @@ import { dirname, join } from "node:path";
 import { LICENCES, artFiles } from "./art.ts";
 import { hasIcon } from "../renderer/src/icons.ts";
 import { kit, labelRect } from "../renderer/src/kit.ts";
-import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, textBlock, textWidth, tileBox, holds } from "../renderer/src/layout.ts";
-import { FPS, Storyboard, artShapes, beatFrames, litIds, sceneFrames, sentencesOf, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
-import { SETTLE_FRAMES, runAt, dimBeats, drawingOf, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
+import { ICON_GAP, MIN_GRID_FONT, RUN_POINTER, SAFE_AREA, TEXT_SIZE, TIMELINE, arrangeParts, gridFontSize, labelRoom, layoutCycle, layoutFlow, layoutStack, terminalBlock, textBlock, textWidth, tileBox, holds } from "../renderer/src/layout.ts";
+import { FPS, Storyboard, artShapes, beatFrames, litIds, sceneFrames, sentencesOf, terminalOf, totalFrames, type Arrangement, type Part, type Scene, type Shape } from "../renderer/src/storyboard.ts";
+import { SETTLE_FRAMES, runAt, dimBeats, drawingOf, entryLength, entryOrder, entryRows, expandSteps, labelPlan, namedIn, partCentre, shownAfter } from "../renderer/src/motion.ts";
 
 const MAX_TITLE_WORDS = 9; // + the 3-word wordmark = the 12-words-on-screen cap
 const MAX_VIDEO_SECONDS = 6 * 60; // Guo, Kim & Rubin 2014: engagement drops sharply after ~6 minutes
@@ -17,6 +17,8 @@ const MAX_SCENE_SECONDS = 60; // segmenting
 const SCENES = { min: 4, max: 8 }; // segmenting
 const MAX_LABELS = 8; // a note, not an error, since a full picture is sometimes the point; default, no source sets it (T56)
 const MAX_ON_SCREEN_WORDS = 12; // redundancy + modality: short labels, never sentences of narration
+const MAX_EDITOR_LINES = 16; // default, no source sets it: about what fits beside a drawing at 30px
+const MAX_LIT_ROWS = 5; // a note: more lit terminal rows than this is more than one focus
 const MAX_WELCOME_SECONDS = 3 * 60; // default: a welcome orients, then gets out of the way
 const PROMPTS = { min: 1, max: 2 }; // generative activity: pause and predict
 const QUIZ_ITEMS = { min: 2, max: 3 }; // generative activity: recall questions
@@ -182,7 +184,7 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
       fail("illustration", `${where}: drawing.from "${drawing.from}" must name an earlier illustration scene`);
     }
   }
-  const { parts, base, timeline } = drawingOf(scenes, scene);
+  const { parts, base, hidden, timeline } = drawingOf(scenes, scene);
   // Timeline (ADR 0009): marks are short, beats name a mark, and the strip's band at the bottom stays clear.
   for (const mark of scene.primitive === "illustration" ? (scene.timeline ?? []) : []) {
     if (mark.trim().split(/\s+/).length > 3) fail("timeline", `${where}: timeline mark "${mark}" is over 3 words`);
@@ -220,8 +222,28 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
       if (shape.shape === "thing" && !kit.has(shape.name)) {
         fail("kit", `"${shape.name}" in ${at} is not a kit thing; the kit has ${[...kit.keys()].join(", ")}`);
       }
+      if (shape.shape === "terminal") {
+        const b = terminalBlock(shape);
+        if (part.shapes.length > 1) fail("terminal", `${at}: a terminal is a part of its own; move the other shapes to another part`);
+        if (b.x < 0 || b.y < 0 || b.x + b.width > SAFE_AREA.width || b.y + b.height > SAFE_AREA.height) {
+          fail("terminal", `${at}: the terminal (${Math.round(b.width)}×${Math.round(b.height)}px at [${b.x}, ${b.y}]) runs off the ${SAFE_AREA.width}×${SAFE_AREA.height} canvas; move it, or lower \`rows\`, \`width\` or \`size\``);
+        }
+        if (b.size < MIN_GRID_FONT) fail("terminal", `${at}: text size ${b.size}px is under ${MIN_GRID_FONT}px, too small to read`);
+      }
+      if (shape.shape === "text" && shape.in !== undefined) {
+        const host = parts.find((p) => p.id === shape.in)?.shapes[0];
+        if (host?.shape !== "terminal") { fail("terminal", `${at} is in "${shape.in}", which is not a terminal part of this drawing`); continue; }
+        if (part.shapes.length > 1 || part.label) fail("terminal", `${at}: a terminal entry is one \`text\` shape and no label`);
+        const { columns, rows } = terminalBlock(host);
+        for (const [n, line] of shape.text.split("\n").entries()) {
+          if ([...line].length > columns) fail("terminal", `${at}: line ${n + 1} has ${[...line].length} characters and "${shape.in}" fits ${columns}; break the line, shorten it with "...", or widen the terminal`);
+        }
+        if (entryLength(part) > rows) fail("terminal", `${at}: ${entryLength(part)} lines don't fit the ${rows} rows of "${shape.in}"; cut it with "...", or split it into entries`);
+        continue;
+      }
       if (shape.shape === "text") {
         const b = textBlock(shape);
+        if (b.title !== undefined && b.lines.length > MAX_EDITOR_LINES) fail("code", `${at}: ${b.lines.length} lines in an editor; show ${MAX_EDITOR_LINES} at most, the ones the narration is about`);
         if (b.x < 0 || b.y < 0 || b.x + b.width > SAFE_AREA.width || b.y + b.height > SAFE_AREA.height) {
           fail("illustration", `${at}: its text block (about ${Math.round(b.width)}×${Math.round(b.height)}px at [${b.x}, ${b.y}]) runs off the ${SAFE_AREA.width}×${SAFE_AREA.height} canvas; move it, shorten the lines or lower size (default ${TEXT_SIZE})`);
         }
@@ -271,8 +293,9 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
         const shape = parts.find((p) => p.id === id)?.shapes;
         if (!shape) fail("illustration", `${at} runs a line of "${id}", which is not a drawn part`);
         else if (shape.length !== 1 || shape[0].shape !== "text") fail("illustration", `${at} runs a line of "${id}", which isn't one code panel (a single text shape)`);
+        else if (shape[0].in !== undefined) fail("terminal", `${at} runs a line of "${id}", a terminal entry; highlight it instead, and give a line you point at its own entry`);
         else if (line !== null && (typeof line === "number" ? line : line[1]) > textBlock(shape[0]).lines.length) fail("illustration", `${at} runs line ${typeof line === "number" ? line : line[1]} of "${id}", which has ${textBlock(shape[0]).lines.length} lines`);
-        else if (shape[0].x < RUN_POINTER * (shape[0].size ?? TEXT_SIZE)) fail("illustration", `${at} runs a line of "${id}", but its pointer needs x ≥ ${RUN_POINTER * (shape[0].size ?? TEXT_SIZE)} to fit left of the panel`);
+        else if ((shape[0].x ?? 0) < RUN_POINTER * (shape[0].size ?? TEXT_SIZE)) fail("illustration", `${at} runs a line of "${id}", but its pointer needs x ≥ ${RUN_POINTER * (shape[0].size ?? TEXT_SIZE)} to fit left of the panel`);
       }
       if (!change.move) continue;
       if (parts.length === 0) {
@@ -282,13 +305,31 @@ const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, m
       for (const [id, move] of Object.entries(change.move)) {
         const part = parts.find((p) => p.id === id);
         if (!part) fail("illustration", `${at} moves "${id}", which is not a drawn part`);
+        else if (terminalOf(part)) fail("terminal", `${at} moves "${id}", a terminal entry; the terminal places it`);
         else if (move.rotate !== undefined && !part.pivot) fail("illustration", `${at} rotates part "${id}", which needs a pivot to turn around`);
         else if (move.scale !== undefined && !partCentre(part)) fail("illustration", `${at} scales part "${id}", which is only lines; give it a pivot to grow from`);
       }
     }
   }
-  // At most one running line at a time (SPEC: one highlight per beat, plus the running line).
   const expanded = expandSteps(scene.beats);
+  // An entry is on screen only inside its terminal, and a lit one must still have every row in view.
+  const shown = shownAfter(expanded, hidden);
+  const reported = new Set<string>();
+  for (const i of expanded.keys()) {
+    for (const part of parts) {
+      const host = parts.find((p) => p.id === terminalOf(part));
+      const panel = host?.shapes[0];
+      if (!host || panel?.shape !== "terminal" || !shown(part.id, i) || reported.has(part.id)) continue;
+      if (!shown(host.id, i)) {
+        // Entries may stay behind when their terminal leaves, but can't arrive or light up without it.
+        if (expanded[i].show?.includes(part.id) || litIds(expanded[i].highlight).includes(part.id)) { reported.add(part.id); fail("terminal", `${where} shows or lights "${part.id}" while its terminal "${host.id}" is hidden`); }
+      } else if (litIds(expanded[i].highlight).includes(part.id) && entryRows(parts, entryOrder(parts, expanded, host.id, i, hidden), panel.rows)[part.id] < 0) {
+        reported.add(part.id);
+        fail("terminal", `${where} lights "${part.id}" after it has slid out of the top of "${host.id}"; hide older entries first, add \`rows\`, or show it again`);
+      }
+    }
+  }
+  // At most one running line at a time (SPEC: one highlight per beat, plus the running line).
   for (const i of expanded.keys()) {
     const running = Object.entries(runAt(expanded, i)).filter(([, line]) => line !== null).map(([id]) => id);
     if (running.length > 1) { fail("illustration", `${where} runs lines in ${running.join(" and ")} at once; clear one with null`); break; }
@@ -513,11 +554,21 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
       const own = scene.primitive === "illustration" ? d.arrows : ("drawing" in scene ? (scene.drawing?.arrows ?? []) : []);
       const back = own.filter(([from, to]) => first(to) >= 0 && first(from) > first(to)).map(([from, to]) => `"${from}" → "${to}"`);
       if (back.length) notes.push(`[arrows] scene "${scene.id}": ${back.join(", ")} point${back.length > 1 ? "" : "s"} from a newer part back to an older one; read each aloud as "A goes to B" or "A becomes B", and flip it if B is what made or feeds A`);
+      const drawnHere = scene.primitive === "illustration" ? scene.parts : ("drawing" in scene ? (scene.drawing?.parts ?? []) : []);
+      for (const p of drawnHere) {
+        const [s] = p.shapes;
+        if (s?.shape === "text" && s.in === undefined && s.text.startsWith("$ ")) notes.push(`[code] scene "${scene.id}": "${p.id}" is a command in a box of its own; put it \`in\` a terminal part, with its output`);
+      }
+      const longLit = drawnHere.filter((p) => terminalOf(p) && entryLength(p) > MAX_LIT_ROWS && beats.some((b) => litIds(b.highlight).includes(p.id)));
+      for (const p of longLit) notes.push(`[highlight] scene "${scene.id}": "${p.id}" lights ${entryLength(p)} terminal rows at once; give the ones the narration points at their own entry (${MAX_LIT_ROWS} rows at most)`);
       const reported = new Set<string>();
-      for (const { beat, id } of labelPlan(d.parts, beats, d.base, d.hidden, d.arrows, Boolean(d.timeline)).unplaced) {
-        if (reported.has(id)) continue;
-        reported.add(id);
-        notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" has no clear place beside its part; make room (move or shrink a neighbour, or shorten the label)`);
+      const { unplaced, loose } = labelPlan(d.parts, beats, d.base, d.hidden, d.arrows, Boolean(d.timeline));
+      for (const [found, problem] of [[unplaced, "has no clear place beside its part"], [loose, "fits only where another part is nearer than its own"]] as const) {
+        for (const { beat, id } of found) {
+          if (reported.has(id)) continue;
+          reported.add(id);
+          notes.push(`[label] scene "${scene.id}" beat ${beat + 1}: label "${id}" ${problem}; make room (move or shrink a neighbour, or shorten the label)`);
+        }
       }
     }
   }

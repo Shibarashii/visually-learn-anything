@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
 import { icons as ph } from "@iconify-json/ph";
-import { isFramed, langOf, terminalLines, type CodeFrame, type Lang } from "../renderer/src/code.ts";
+import { LANG_NAME, isFramed, langOf, terminalLines, type CodeFrame, type Lang } from "../renderer/src/code.ts";
 import { tokenize } from "../renderer/src/syntax.ts";
 import { theme } from "../renderer/src/theme.ts";
 
@@ -290,7 +290,6 @@ figure.code>pre{margin:0;border:0;border-radius:0;background:none}
 @media print{pre,code,figure.code,figure.code *,figure.code ::before{color:#000!important;background:#fff!important}figure.code{border-color:#000;break-inside:avoid}figure.code>pre{white-space:pre-wrap}}
 `;
 
-const LANG_NAME: Record<Lang, string> = { python: "Python", javascript: "JavaScript", typescript: "TypeScript", json: "JSON", yaml: "YAML", dockerfile: "Dockerfile", go: "Go", rust: "Rust" };
 const TERMINAL_CLASS = { command: "cmd", more: "more", comment: "tk-comment", output: "out" } as const;
 // The block's lines as HTML. A string or comment over several lines gets a span on each.
 const coloured = (code: string, lang: Lang | undefined) => (lang ? tokenize(code, lang) : [{ text: code, kind: "plain" as const }])
