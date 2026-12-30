@@ -175,6 +175,26 @@ const checkTiming = (scenes: Scene[], scene: Scene, fail: (rule: string, message
   }
 };
 
+// T92: a command or option the narration tells the learner to type, but no text on screen shows during that beat
+// (claude/specs/video-code-frames.md). Only after a verb of typing: naming a command in passing is no instruction.
+// ponytail: matches words, not commands, so one spread over two entries passes, and "run curl in" reads "in" as a
+// subcommand if the video also types `curl web`. A note, so a wrong one costs a glance.
+const typedUnseen = (scene: Scene, { parts, hidden }: { parts: Part[]; hidden: string[] }, tools: Set<string>) => {
+  const shown = shownAfter(expandSteps(scene.beats), hidden);
+  let idx = 0;
+  return scene.beats.flatMap((beat, i) => {
+    const pieces = expandSteps([beat]).map(() => idx++);
+    const words = parts.filter((p) => pieces.some((n) => shown(p.id, n))).flatMap(partText).join(" ").toLowerCase().split(/\s+/);
+    const missing = [...beat.narration.matchAll(/(n't |\bnot |\bnever )?\b(?:run|type|use|add) ([^.,:;?!]*)/gi)].flatMap(([, negated, clause]) => negated ? [] : [
+      ...[...clause.matchAll(/\bdash (dash )?([a-z]+)\b/gi)].map(([, long, w]) => (long ? "--" : "-") + w.toLowerCase())
+        .filter((o) => (o.startsWith("--") || o.length === 2) && !words.some((w) => (o.startsWith("--") ? w.startsWith(o) : /^-[a-z]/.test(w) && w.includes(o[1])))),
+      ...[...clause.matchAll(/(?<!\S)(?=((\S+) (?:compose )?([a-z]+)))/g)].filter(([, , tool, sub]) => tools.has(tool) && !(words.includes(tool) && words.includes(sub))).map(([, command]) => command),
+    ]);
+    return missing.length ? [`[typed] scene "${scene.id}" beat ${i + 1}: the narration says to type ${missing.map((m) => `"${m}"`).join(" and ")}, which isn't on screen; show it on this beat, or reword the line`] : [];
+  });
+};
+const partText = (part: Part) => [part.label ?? "", ...part.shapes.flatMap((s) => (s.shape === "text" ? [s.text] : []))];
+
 const checkIllustration = (scenes: Scene[], scene: Scene, fail: (rule: string, message: string) => void, dir?: string) => {
   const where = `scene "${scene.id}"`;
   const drawing = "drawing" in scene ? scene.drawing : undefined;
@@ -537,11 +557,14 @@ export const check = (input: unknown, dir?: string): { errors: string[]; notes: 
 
   const notes: string[] = [];
   if (!errors.length) {
+    // Tools the video's terminals run with a subcommand: `docker` from "$ docker ps".
+    const tools = new Set(scenes.flatMap((s) => drawingOf(scenes, s).parts).flatMap(partText).flatMap((t) => [...t.matchAll(/^\$ (\S+) [a-z]+(?!\S)/gm)].map((m) => m[1])));
     for (const scene of scenes) {
       if (scene.primitive !== "illustration" && !("drawing" in scene && scene.drawing)) continue;
       const d = drawingOf(scenes, scene);
       const beats = expandSteps(scene.beats);
       const shown = shownAfter(beats, d.hidden);
+      if (scene.primitive === "illustration") notes.push(...typedUnseen(scene, d, tools));
       const most = Math.max(...beats.map((_, i) => d.parts.filter((p) => p.label && shown(p.id, i)).length));
       if (most > MAX_LABELS) notes.push(`[label] scene "${scene.id}" has ${most} labels on screen at once; aim for ${MAX_LABELS} at most: hide what's finished, or split the scene`);
       // T58: a part that arrives faded while the narration names it is often half of what's being described (ADR 0019).
