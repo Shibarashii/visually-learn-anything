@@ -1022,6 +1022,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T83
   - Run 2026-12-29, on a copy of the plugin without the spec's own answers. The user judged the three outlines good enough to use the rules (2026-12-29). All three came out as `chain`, so `fields` and `mixed` haven't been tried: try one before a course uses them.
 
+- [x] **T86: Plain labels inside boxes** (from a learner's flag, look approved by the user, 2026-12-30)
+  - Description: a label inside its own box loses its backing and its blue pill, since the box's halo is the highlight. Outside, the pill stays, and the resting backing clears on a coloured ground. The same in flow diagrams, stacks and comparisons.
+  - Acceptance: labels outside boxes on a plain ground render as before; every label colour keeps 4.5:1 on every tint and on the halo.
+  - Size: S · Depends on: T57
+  - Done 2026-12-30. Existing videos change only when rendered again.
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.

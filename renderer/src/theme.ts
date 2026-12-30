@@ -21,17 +21,17 @@ export const theme = {
   // borders, icons and text; `tint` (tone ~95) for fills. No blue, which stays the highlight. Labels always stay,
   // so colour is never the only cue (WCAG 1.4.1). Contrast is tested in test/renderer.test.ts.
   palette: {
-    orange: { ink: "#a75400", tint: "#fef7e0" },
-    green: { ink: "#188038", tint: "#e6f4ea" },
+    orange: { ink: "#a65400", tint: "#fef7e0" },
+    green: { ink: "#177a35", tint: "#e6f4ea" },
     violet: { ink: "#8430ce", tint: "#f3e8fd" },
-    teal: { ink: "#00796b", tint: "#e0f2f1" },
+    teal: { ink: "#007769", tint: "#e0f2f1" },
     rose: { ink: "#c5221f", tint: "#fce8e6" },
   } satisfies Record<Hue, { ink: string; tint: string }>,
   syntax: {
     keyword: "#8430ce", // purple 700
     string: "#137333", // green 800: green 700 misses 4.5:1 on the highlight band
-    number: "#a75400", // the orange ink
-    key: "#00796b", // the teal ink: names in JSON and YAML, on pages only for now
+    number: "#a65400", // the orange ink
+    key: "#007769", // the teal ink: names in JSON and YAML, on pages only for now
     comment: "#5f6368", // textDim: already passes on the highlight band
   },
 };

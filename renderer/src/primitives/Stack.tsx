@@ -49,7 +49,7 @@ export const Stack: React.FC<{ scene: StackScene }> = ({ scene }) => {
             }}
           >
             {layer.icon && iconSize ? <Icon name={layer.icon} size={iconSize} color={look.icon} /> : null}
-            <div><span data-geo="label" data-geo-id={layer.id} style={look.pill}>{layer.label}</span></div>
+            <div><span data-geo="label" data-geo-id={layer.id} style={look.label}>{layer.label}</span></div>
           </div>
         );
       })}

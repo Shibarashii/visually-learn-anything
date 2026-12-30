@@ -42,7 +42,7 @@ export const Compare: React.FC<{ scene: CompareScene }> = ({ scene }) => {
           }}
         >
           {panel.icon ? <Icon name={panel.icon} size={144} color={look.icon} /> : null}
-          <div><span data-geo="label" data-geo-id={panel.id} style={look.pill}>{panel.label}</span></div>
+          <div><span data-geo="label" data-geo-id={panel.id} style={look.label}>{panel.label}</span></div>
         </div>
         );
       })}
