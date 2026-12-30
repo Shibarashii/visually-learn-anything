@@ -1034,6 +1034,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T84
   - Done 2026-12-30. Courses built before need `module.ts index <course.json> all` once.
 
+- [x] **T88: Show a command's real output the first time** (from a learner's flag, approved by the user, 2026-12-30)
+  - Description: a rule in the video skill and specs/video-code-frames.md: real lines first, `...` wherever something is cut, and the narration says so.
+  - Acceptance: both files say it; the containers course's cut tables are listed for the main session.
+  - Size: XS · Depends on: T76
+  - Done 2026-12-30.
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.
