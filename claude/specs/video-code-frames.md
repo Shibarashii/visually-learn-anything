@@ -51,6 +51,10 @@ It stays in one place through a video unless a scene really needs the other. An 
 
 Splitting a command to fit a narrow panel, or to explain it, hides that it's one command. It goes on one line if it fits, in a wider panel or smaller text if need be. Only a command too long for that is split, as people type it: `\` at each line's end, one option per line. The validator notes a split command that would fit its panel on one line, at 24px or more. `marks` light its options one at a time.
 
+## Output matches the real terminal
+
+A learner flagged `docker ps` shown as `IMAGE   STATUS   ...`, when it prints seven columns: they compare the video with their own terminal. So the first time a command's output is shown, its real lines are shown if they fit, and the narration says which part matters. Output that's too long, or shown again, is cut, with `...` everywhere something is missing, and the narration says it's shortened the first time. This rests on one learner's flag and judgement, not on a study; there's no validator check.
+
 ## Limits
 
 | Limit | Here |
