@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cacheKey, chooseEngine, isQuotaError, pcm16Wav, wavSeconds, type TtsRequest } from "../scripts/tts.ts";
+import { cacheKey, chooseEngine, forKokoro, isQuotaError, pcm16Wav, wavSeconds, type TtsRequest } from "../scripts/tts.ts";
 
 const req: TtsRequest = { engine: "elevenlabs", voiceId: "v", text: "Hello.", previousText: null, nextText: "Next." };
 
@@ -67,4 +67,13 @@ test("wavSeconds falls back to the bytes present when the data size is a streami
 
 test("wavSeconds rejects non-WAV input", () => {
   assert.throws(() => wavSeconds(Buffer.from("ID3 not a wav file at all")), /Not a WAV/);
+});
+
+test("the local voice is told how to say the letter A before a word, and nothing else changes (T89)", () => {
+  assert.equal(forKokoro("Dash A lists them all."), "Dash eigh lists them all.");
+  assert.equal(forKokoro("Docker P S, dash A. The A is for all."), "Docker P S, dash A. The eigh is for all.");
+  assert.equal(forKokoro("After a code edit, A runs two steps again."), "After a code edit, eigh runs two steps again.");
+  for (const same of ["A container runs.", "It ended. A second one starts.", "Why? A port is closed.", "Add dash A.", "With dash A, you'd see a list.", "An API and a CA cert."]) {
+    assert.equal(forKokoro(same), same);
+  }
 });

@@ -20,6 +20,7 @@ Narration through ElevenLabs costs money, and when the credits ran out the only 
 - **A quota error redoes the whole video locally.** ElevenLabs reports used-up credits as a 401 with status `quota_exceeded`. Switching only the remaining beats would mix two voices in one video. The ElevenLabs takes already made stay cached.
 - **The output format doesn't change.** Kokoro's float samples are written as a 24 kHz, 16-bit mono WAV, the same format ElevenLabs sends.
 - **Cache keys name the engine.** ElevenLabs keys hash exactly what they hashed before, so existing takes stay valid. Local keys leave out the neighbouring narration, which Kokoro doesn't use, so editing one beat redoes only that beat.
+- **The letter A is respelled for Kokoro** (T89, 2026-12-30). It reads "dash A lists" as "dash uh lists", so `tts.ts` sends it "eigh" for a capital A in mid-sentence with a word straight after. The storyboard and captions keep the A, and ElevenLabs gets the text unchanged. Only beats with such an A get a new cache key.
 - **Install scripts stay blocked.** `onnxruntime-node`, `sharp` and `protobufjs` ask to run install scripts. The Linux x64 binaries ship inside `onnxruntime-node`, so Kokoro works without them. They're denied explicitly in `allowScripts`, as esbuild is (ADR 0002).
 
 ## Consequences
