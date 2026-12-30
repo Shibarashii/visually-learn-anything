@@ -253,7 +253,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-practice.ts" <item-folder>/practice
 ```
 
 **The milestone** (`"milestone": true` in the outline, rule 23) is the module's project: it takes the course's app one step further with what this module taught, and teaches nothing new. Every other practice uses a different small app, so the learner meets the skill in varied situations.
-- **Give the app's code**, unless the subject is writing code. Put it in a `start/` folder beside `practice.json`: the app as the milestone before should have left it. `setup` says to use that folder, or the learner's own. When the milestone is a coding practice, its `exercise/` is that folder.
+- **Give the app's code**, unless the subject is writing code. Put it in a `start/` folder beside `practice.json`: the app as the milestone before should have left it. The page offers it as a download and says how to open it ("Get the files"), so `setup` doesn't repeat that: it says only that the learner can use their own folder instead, if they have one. When the milestone is a coding practice, its `exercise/` is that folder.
 - `expected` shows the module's `milestone.works`, and the last step lets the learner see its `problem` happen.
 - When there's nothing to add to the app (a module that looks inside a tool), they inspect the app instead.
 - Do it yourself from `start/`; the result, cleaned up, is the next milestone's `start/`.
@@ -363,7 +363,7 @@ Give the learner:
 - the module's `index.html` (and the course's) and the order to take it in;
 - each video's length, and whether it's narrated or a silent preview;
 - each lesson's reading and practice time and the number of check and quiz questions;
-- each coding practice's `exercise/` folder, to open in their own editor;
+- which practices come with files, to download from their page;
 - the sources, and anything left out because the sources didn't support it;
 - every open issue from each video's `review.md`. Never hide one;
 - the reviewers' notes per video, next to the earlier modules', the most common fault and your proposal (6g).

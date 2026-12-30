@@ -13,4 +13,5 @@ examples/*/figures/
 showcase/
 # Coding practices: the README practice.ts writes, and what running the exercise leaves behind
 examples/*/exercise/README.md
+examples/*/*.zip
 __pycache__/

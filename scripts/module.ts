@@ -18,7 +18,8 @@ import { Quiz } from "../renderer/src/quiz.ts";
 import { inlineRuns, Reading, readingMinutes } from "../renderer/src/reading.ts";
 import { FPS, Storyboard, totalFrames } from "../renderer/src/storyboard.ts";
 import { captionCues } from "./captions.ts";
-import { practiceHtml } from "./practice.ts";
+import { practiceHtml, readme } from "./practice.ts";
+import { packFiles } from "./zip.ts";
 import { quizHtml } from "./quiz.ts";
 import { readingHtml, renderFigures } from "./reading.ts";
 import { CODE_CSS, codeBlock, countBar, doneAttr, escapeHtml as esc, icon, page, readJson, TICK, type Frame } from "./page.ts";
@@ -597,7 +598,11 @@ export const indexModule = (root: string, course: Course, m: PlannedModule): str
     switch (p.item.kind) {
       case "video": return videoHtml(course, m, lengths, i, Storyboard.parse(json(p)));
       case "quiz": return quizHtml(Quiz.parse(json(p)), moduleFrame(course, m, p.dir, p));
-      case "practice": return practiceHtml(Practice.parse(json(p)), moduleFrame(course, m, p.dir, p), toolLinks(course, toolsOf(p), `${moduleFolder(course, m)}/${p.dir}`), `${moduleFolder(course, m)}/${p.dir}`);
+      case "practice": {
+        const practice = Practice.parse(json(p));
+        const files = packFiles(join(dir, p.dir), { readme: practice.project && readme(practice), keep: true });
+        return practiceHtml(practice, moduleFrame(course, m, p.dir, p), toolLinks(course, toolsOf(p), `${moduleFolder(course, m)}/${p.dir}`), files);
+      }
       case "reading": return readingHtml(Reading.parse(json(p)), figures.get(p)!, moduleFrame(course, m, p.dir, p));
     }
   };

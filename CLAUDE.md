@@ -37,7 +37,7 @@ node scripts/validate-quiz.ts <quiz.json>      # quiz checks (claude/specs/quiz.
 node scripts/quiz.ts <quiz.json> [out.html]    # writes a self-marking, offline quiz.html
 node scripts/validate-reading.ts <reading.json> # reading checks (claude/specs/reading.md)
 node scripts/validate-practice.ts <practice.json> # practice checks (claude/specs/practice.md)
-node scripts/practice.ts <practice.json> [out.html]  # writes an offline practice.html (and a coding practice's exercise/README.md)
+node scripts/practice.ts <practice.json> [out.html]  # writes an offline practice.html (and a coding practice's exercise/README.md, and the zip of a practice's files)
 node scripts/check-exercise.ts <practice.json>  # proves a coding practice: runs its starter and solution (claude/specs/coding-practice.md)
 node scripts/validate-course.ts <course.json>  # course outline checks (claude/specs/curriculum.md)
 node scripts/module.ts init|index <course.json> <module-id|final>  # start a module's (or the final quiz's) files; write its index.html, the course page and the Commands page

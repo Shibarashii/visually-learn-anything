@@ -1,5 +1,5 @@
 // Writes a practice page from a practice.json (claude/specs/practice.md, "The page"): one offline file with no
-// JavaScript but a coding practice's folder box. Hints nest inside each other so they open in order, and every solution is behind a <details>.
+// JavaScript but a coding practice's files box. Hints nest inside each other so they open in order, and every solution is behind a <details>.
 // A coding practice (claude/specs/coding-practice.md) also gets exercise/README.md, to read inside the editor.
 // Usage: node scripts/practice.ts <practice.json> [out.html]   → default: practice.html beside the input
 import { writeFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import { terminalLines } from "../renderer/src/code.ts";
 import { inlineRuns } from "../renderer/src/reading.ts";
 import { CODE_CSS, codeBlock, escapeHtml as esc, page, readJson, type Frame } from "./page.ts";
 import { check } from "./validate-practice.ts";
+import { packFiles, type Files } from "./zip.ts";
 
 // The reading's look (reading.md → "Look"): a step the learner does has a green bar, a worked step the worked
 // example's blue one.
@@ -29,6 +30,7 @@ ${CODE_CSS}pre{margin:.75rem 0}
 .try{font-weight:600}
 .folder{border:2px solid var(--accent);border-radius:12px;padding:1rem 1.25rem;margin:1.25rem 0}
 .folder h3{font-size:1.2rem} .folder p{margin:0 0 .6rem} .folder p:last-child{margin:0}
+.folder ol{margin:0 0 .6rem;padding-left:1.4rem} .folder li{margin:.3rem 0}
 .folder .open a{display:inline-block;padding:.6rem 1.2rem;border-radius:999px;background:var(--accent);color:var(--surface);font-weight:600;text-decoration:none}
 .folder code{overflow-wrap:anywhere} #folder-path{user-select:all}
 .run{margin:.5rem 0 0}
@@ -85,12 +87,12 @@ const STAGE = {
   build: { title: "Build it yourself", lead: "Now you decide how. Meet each requirement in your own way; any solution that passes its test is right." },
 } as const;
 const stageOf = (s: Step | undefined) => (s && !isWorked(s) ? s.stage : undefined);
+const names = (files: string[]) => files.map((f) => `\`${f}\``).join(", ").replace(/, ([^,]*)$/, " and $1");
 // The files the steps' solutions are in, so the learner knows where to write (coding-practice.md rule 12).
 const writeIn = (p: Practice) => {
-  const files = [...new Set(p.steps.flatMap((s) => s.solution.file ?? []))].map((f) => `\`${f}\``);
-  return `Write your code in ${files.length > 1 ? `${files.slice(0, -1).join(", ")} and ${files.at(-1)}` : files[0]}, and leave the other files as they are.`;
+  const files = [...new Set(p.steps.flatMap((s) => s.solution.file ?? []))];
+  return `Write your code in ${names(files)}, and leave the other files as they are.`;
 };
-const COPY_FIRST = "You'll be changing the real files, so copy the folder first if you may want to start over.";
 
 // Where the page's own `exercise` folder is, from the page's file:// address: its path, a link that opens it in VS Code
 // (`vscode://file/<path>/` opens a folder) and a command to go there. Runs in the browser, so it uses nothing from here.
@@ -104,16 +106,20 @@ export const folderOf = (href: string) => {
 // Only from disk: a page served over http can't know where its folder is.
 const FOLDER_SCRIPT = `const folderOf=${folderOf};
 if(location.protocol==="file:"){const f=folderOf(location.href),e=(id)=>document.getElementById(id);
-e("folder-vscode").href=f.vscode;e("folder-path").textContent=f.path;e("folder-cd").textContent=f.cd;e("folder-here").hidden=false;e("folder-away").hidden=true}`;
-const folderBox = (p: Practice, at?: string) => `<section class="folder" aria-labelledby="folder"><h3 id="folder">Your exercise folder</h3>
-<p>The code you'll work on is in the <code>exercise</code> folder, next to this page. <a href="exercise/">See its files</a></p>
-<p>${inline(writeIn(p))}</p>
-<p id="folder-away">${at ? `In the course's folder, it's at <code>${esc(at)}/exercise</code>. ` : ""}Open this page from your computer's file manager to get a button that opens the folder.</p>
-<div id="folder-here" hidden><p class="open"><a id="folder-vscode">Open in VS Code</a></p>
-<p>Using another editor? Open this folder in it: <code id="folder-path"></code></p>
-<p>Run every command from inside that folder. VS Code's own terminal (Terminal, then New Terminal) starts there. In any other terminal, go there first:</p>
-<pre><code id="folder-cd"></code></pre></div>
-<p>${COPY_FIRST}</p></section>`;
+e("folder-vscode").href=f.vscode;e("folder-path").textContent=f.path;e("folder-cd").textContent=f.cd;e("folder-here").hidden=false}`;
+// The folder a practice comes with, as a download: a page can't open a folder on the learner's computer, and a course is
+// often served, so the files come to them. A coding practice opened from disk can also open its own folder in VS Code.
+const filesBox = (p: Practice, files?: Files) => `<section class="folder" aria-labelledby="folder"><h3 id="folder">Get the files</h3>
+${files ? `<p class="open"><a href="${esc(encodeURIComponent(files.name))}.zip" download>Download the files</a></p>
+<ol><li>Unzip the file you downloaded, and move the <code>${esc(files.name)}</code> folder wherever you like.</li>
+${p.project
+    ? "<li>Open that folder in your editor. In VS Code, choose File, then Open Folder.</li>\n<li>Run every command from inside that folder. VS Code's own terminal (Terminal, then New Terminal) starts there.</li>"
+    : `<li>Open your terminal in that folder. In most file managers, you can right-click inside the folder and choose something like "Open in Terminal".</li>
+<li>Type <code>ls</code>. You should see ${inline(names(files.top))}.</li>`}</ol>
+<p>To start over, download the files again.</p>` : ""}${p.project ? `<p>${inline(writeIn(p))}</p>
+<div id="folder-here" hidden><p>Or work in the course's own copy. You'd be changing its real files. <a id="folder-vscode">Open it in VS Code</a></p>
+<p>Its folder is <code id="folder-path"></code>. In another terminal, go there first:</p>
+<pre><code id="folder-cd"></code></pre></div>` : ""}</section>`;
 
 // exercise/README.md: the task, steps and commands. No hints, answers or solutions: the page has those.
 export const readme = (p: Practice) => {
@@ -126,9 +132,9 @@ export const readme = (p: Practice) => {
   const parts = [
     `# ${md(p.title)}`,
     md(p.task),
-    "Hints and the solution are in `../practice.html`. Run every command from inside this folder.",
+    "Hints and the solution are on the practice's page. Run every command from inside this folder.",
     writeIn(p),
-    COPY_FIRST,
+    "To start over, download the files again from the practice's page.",
   ];
   if (p.setup?.length) parts.push("## Before you start", ...p.setup.flatMap((w) => [...(w.text ? [md(w.text)] : []), ...(w.code ? [block(w.terminal ? terminalLines(w.code).map((l) => l.text).join("\n") : w.code)] : [])]));
   parts.push("## Run it", md(run.text), "Decide on your answer, then run it:", block(run.code));
@@ -144,9 +150,9 @@ export const readme = (p: Practice) => {
 
 // The page, from a valid practice. Pure, so tests need no files.
 // `frame` places the page in its course (specs/pages.md); built on its own, it has the bar alone.
-// `at` is the practice's folder inside the course's, for a coding practice's folder box.
+// `files` is what it comes with, from packFiles: a zip beside the page.
 // `tools` are links to the course's Setup page, for the tools this practice uses (curriculum rule 21).
-export const practiceHtml = (p: Practice, frame?: Frame, tools: { label: string; href: string }[] = [], at?: string) => {
+export const practiceHtml = (p: Practice, frame?: Frame, tools: { label: string; href: string }[] = [], files?: Files) => {
   // Sources are numbered in the order the page first cites them; uncited ones follow (as in the reading).
   const cited = [
     ...(p.setup ?? []).flatMap((w) => w.sources ?? []),
@@ -187,7 +193,10 @@ export const practiceHtml = (p: Practice, frame?: Frame, tools: { label: string;
   parts.push(`<h2>The task</h2><div class="task"><p>${inline(p.task)}</p></div>`);
   const { project } = p;
   const toolLine = tools.length ? `<p>This practice uses ${tools.map((t) => `<a href="${esc(t.href)}">${esc(t.label)}</a>`).join(" and ")}. If you haven't set ${tools.length > 1 ? "them" : "it"} up yet, do that first.</p>` : "";
-  if (p.setup?.length || project || toolLine) parts.push(`<h2>Before you start</h2>${toolLine}${(p.setup ?? []).map(work).join("")}${project ? folderBox(p, at) : ""}`);
+  const box = files || project ? filesBox(p, files) : "";
+  const setup = (p.setup ?? []).map(work).join("");
+  // A coding practice's setup checks its tools, so its files come last; otherwise the setup works on the files.
+  if (setup || box || toolLine) parts.push(`<h2>Before you start</h2>${toolLine}${project ? setup + box : box + setup}`);
   if (project) {
     parts.push(`<h2>Run it</h2><p>${inline(project.run.text)}</p>${command("Decide on your answer, then run it:", project.run.code)}${details("Compare with what happens", `<p>${inline(project.run.answer)}</p>`)}`);
     p.steps.forEach((s, i) => {
@@ -199,7 +208,7 @@ export const practiceHtml = (p: Practice, frame?: Frame, tools: { label: string;
   } else parts.push(`<h2>Steps</h2><p class="try">Try each step yourself before you open its hints. Struggling a little first is part of how it sticks.</p>`, ...steps);
   parts.push(`<h2>What you should see</h2><p>${inline(p.expected.text)}${cite(p.expected.sources)}</p>`);
   parts.push(`<h2>${project ? "Check your code" : "Check your result"}</h2><fieldset><legend>${project ? "Tests can't judge these. Tick each one that's true of your code" : "Tick each one your result shows"}</legend>${p.checks.map((c, i) => `<div class="criterion"><label><input type="checkbox" id="check-${i + 1}"> <span>${inline(c.text)}</span></label>${details("Not quite?", `<p>${inline(c.ifNot)}${c.step ? ` <a href="#step-${esc(c.step)}">Go to step ${stepNumber.get(c.step)}</a>` : ""}</p>`)}</div>`).join("")}</fieldset>`);
-  if (project) parts.push(`<h2>Ask for a review</h2><p>When you're done or stuck, open the <code>exercise</code> folder in Claude Code, or another assistant that can read it, and paste this. Its comments can be wrong; the tests decide what works.</p><pre class="prompt"><code>${esc(reviewPrompt(p))}</code></pre>`);
+  if (project) parts.push(`<h2>Ask for a review</h2><p>When you're done or stuck, open your folder in Claude Code, or another assistant that can read it, and paste this. Its comments can be wrong; the tests decide what works.</p><pre class="prompt"><code>${esc(reviewPrompt(p))}</code></pre>`);
   parts.push(`<h2>Worked solution</h2><div class="solution">${details("Show the whole solution", `<ol>${p.steps.map((s) => `<li><p><strong>${inline(s.text)}</strong></p>${work(s.solution)}</li>`).join("")}</ol><p><strong>Explain it to yourself:</strong> ${inline(p.explain)}</p>${details("Show a model answer", `<p>${inline(p.answer)}</p>`)}`)}</div>`);
   const byNumber = [...p.sources].sort((a, b) => numbers.get(a.id)! - numbers.get(b.id)!);
   parts.push(`<h2>Sources</h2><ol class="sources">${byNumber.map((s) => `<li id="source-${numbers.get(s.id)}"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join("")}</ol>`);
@@ -217,11 +226,9 @@ if (import.meta.main) {
   }
   const target = out ?? join(dirname(path!), "practice.html");
   const p = Practice.parse(input);
-  writeFileSync(target, practiceHtml(p));
+  const files = packFiles(dirname(path!), { out: dirname(target), readme: p.project && readme(p) });
+  if (p.project) console.log(`Wrote ${join(dirname(path!), "exercise", "README.md")}`);
+  if (files) console.log(`Wrote ${join(dirname(target), `${files.name}.zip`)}`);
+  writeFileSync(target, practiceHtml(p, undefined, [], files));
   console.log(`Wrote ${target}`);
-  if (p.project) {
-    const notes = join(dirname(path!), "exercise", "README.md");
-    writeFileSync(notes, readme(p));
-    console.log(`Wrote ${notes}`);
-  }
 }
