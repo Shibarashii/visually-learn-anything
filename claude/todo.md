@@ -1046,6 +1046,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: XS · Depends on: none
   - Done 2026-12-30.
 
+- [x] **T90: Commands in code style on quiz pages** (approved by the user, 2026-12-30)
+  - Description: quiz pages showed the backticks around a command. Questions, options, explanations and objectives now show `code` as readings do.
+  - Acceptance: a test; a real check looked at before and after Submit, on desktop and phone width.
+  - Size: XS · Depends on: none
+  - Done 2026-12-30. Quizzes built before need `module.ts index` once.
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.

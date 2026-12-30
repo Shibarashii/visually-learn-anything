@@ -59,3 +59,6 @@ export const summary = (quiz: Quiz, result: ReturnType<typeof mark>) => [
   ...result.objectives.map((s, i) => `${s.id} ${quiz.objectives[i].text}: ${s.right}/${s.total}${s.mastered ? "" : ` (below ${MASTERY * 100}%)`}`),
   `Missed: ${result.questions.filter((m) => !m.correct).map((m) => m.id).join(", ") || "none"}`,
 ].join("\n");
+
+// Quiz text cut at its `code`: every second piece is code. A backtick with no partner stays as it is.
+export const codePieces = (s: string) => s.split(/`([^`]+)`/);

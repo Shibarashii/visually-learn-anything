@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Quiz } from "../renderer/src/quiz.ts";
-import { escapeHtml, inlineScript, page, readJson, type Frame } from "./page.ts";
+import { CODE_CSS, escapeHtml, inlineScript, page, readJson, type Frame } from "./page.ts";
 import { check } from "./validate-quiz.ts";
 
 const CSS = `
@@ -18,6 +18,7 @@ legend+*{clear:both}
 .option label{display:flex;gap:.75rem;align-items:flex-start;padding:.65rem .9rem;min-height:2.75rem;cursor:pointer}
 .option:hover{border-color:var(--accent)}
 .option:has(input:checked){border-color:var(--accent);background:var(--selected)}
+.option label span{min-width:0;overflow-wrap:anywhere}
 .typed{display:block;cursor:pointer}
 input[type=radio],input[type=checkbox]{flex:none;width:1.15rem;height:1.15rem;margin:.25rem 0 0;accent-color:var(--accent)}
 input[type=text]{font:inherit;color:var(--text);background:var(--background);border:1px solid var(--line);border-radius:8px;padding:.45rem .65rem;min-height:2.75rem;width:12rem;margin-left:.25rem}
@@ -54,7 +55,7 @@ export const quizHtml = (quiz: Quiz, frame?: Frame) => {
   const data = JSON.stringify(quiz).replace(/</g, "\\u003c");
   return page({
     title: `${quiz.title} · Quiz`,
-    css: CSS,
+    css: CODE_CSS + CSS,
     script,
     frame,
     body: `<h1>${escapeHtml(quiz.title)}</h1>

@@ -290,6 +290,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/module.ts" questions vla-out/<course-slug>/c
 - **Single choice:** three options by default. Use four or five only when there are that many plausible wrong answers.
 - **Wrong options are real misconceptions,** alike in length and grammar to the right one. No "all of the above" or "none of the above", and no negative stems ("Which is NOT…").
 - **Every option has a `why`** saying why it's right or wrong, with sources.
+- **Commands and code** go in backticks, as in a reading, in the question, the options and each `why`. No other Markdown works here.
 - Use `number` and `exact` only when the answer is a number, or a word or two that can't be phrased another way.
 
 ```bash
