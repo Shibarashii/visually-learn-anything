@@ -932,3 +932,33 @@ test("terminal and editor frames: a good one passes, and each rule fails on its 
   assert.deepEqual(splitNote("$ docker run -d --name web --network app-net \\\n  -p 8080:3000 myapp:1.4"), []);
   assert.match(notes((s) => { shape(s, 0).rows = 8; shape(s, 2).text = "a\nb\nc\nd\ne\nf"; })[0], /6 terminal rows/);
 });
+
+test("typed notes (T92): a command or option the narration says to type is on screen that beat, or it's noted", () => {
+  const typed = (narration: string, change: (s: any) => void = () => {}) => {
+    const board = validStoryboard();
+    Object.assign(scene(board, "mechanism"), {
+      primitive: "illustration", nodes: undefined, edges: undefined,
+      parts: [
+        { id: "term", shapes: [{ shape: "terminal", x: 0, y: 0, width: 820, rows: 6 }] },
+        { id: "ps", shapes: [{ shape: "text", in: "term", text: "$ docker compose ps" }] },
+        { id: "up", shapes: [{ shape: "text", in: "term", text: "$ docker compose up -d --build" }] },
+      ],
+      beats: [{ narration, sources: ["s1"] }, { narration: "Then the shop starts.", show: ["up"], sources: ["s1"] }],
+    });
+    change(scene(board, "mechanism"));
+    const { errors, notes } = check(board);
+    assert.deepEqual(errors, []);
+    return notes.filter((n) => n.startsWith("[typed]"));
+  };
+  assert.match(typed("Then add dash A, to see that one too.")[0], /scene "mechanism" beat 1: .*"-a"/);
+  assert.match(typed("Add dash dash build to the command.")[0], /"--build"/);
+  assert.match(typed("In the evening, you run docker compose down.")[0], /"docker compose down"/);
+  assert.match(typed("Use the same two files with docker compose up, dash D.")[0], /"docker compose up"/, "shown only on the next beat");
+  // On screen, only mentioned, negated, or not a command.
+  assert.deepEqual(typed("You run docker compose ps."), []);
+  assert.deepEqual(typed("You see the same steps as with docker build."), []);
+  assert.deepEqual(typed("You don't type dash P this time."), []);
+  assert.deepEqual(typed("You add the shop to the file."), []);
+  // One that arrives on a step of the same beat counts.
+  assert.deepEqual(typed("Now run docker compose up. Add dash D and dash dash build.", (s) => { s.beats[0].steps = [{ show: ["up"] }]; s.beats[1].show = undefined; }), []);
+});

@@ -1058,6 +1058,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: XS · Depends on: none
   - Done 2026-12-30. Quizzes built before need `module.ts index` once.
 
+- [x] **T92: Note a command the voice says to type but the picture lacks** (from module 4's fault log, approved by the user, 2026-12-30)
+  - Description: a `[typed]` note in `validate.ts` for "add dash A" or "you run docker compose down" with nothing on screen showing it (specs/video-code-frames.md).
+  - Acceptance: tests; tried on the videos that exist, with what it finds and its false alarms counted; the user approves it.
+  - Size: S · Depends on: T76
+  - Done 2026-12-30. Caught 2 of module 4's 36 `mismatch` faults and one logged as `highlight`, with 1 false alarm on 128 finished videos. The rest stay with the critic.
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.

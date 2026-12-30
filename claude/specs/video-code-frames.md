@@ -55,6 +55,16 @@ Splitting a command to fit a narrow panel, or to explain it, hides that it's one
 
 A learner flagged `docker ps` shown as `IMAGE   STATUS   ...`, when it prints seven columns: they compare the video with their own terminal. So the first time a command's output is shown, its real lines are shown if they fit, and the narration says which part matters. Output that's too long, or shown again, is cut, with `...` everywhere something is missing, and the narration says it's shortened the first time. This rests on one learner's flag and judgement, not on a study; there's no validator check.
 
+## What you're told to type is on screen
+
+Added 2026-12-30 (T92), from the containers course's fault log. When the narration tells the learner to type a command or option ("you run docker compose down", "then add dash A"), that beat shows it. The validator adds a `[typed]` **note** when it doesn't, in illustration scenes only, since a question or quiz may name a command without showing it.
+
+- It looks only after "run", "type", "use" or "add" in the same clause, and not after "don't", "not" or "never". Naming a command in passing ("the same steps as with docker build") isn't an instruction.
+- "dash A" is `-a` (or part of `-la`), "dash dash build" is `--build`. A command is a tool the video's terminals run with a subcommand (`docker`), plus the word after it, or two after `docker compose`.
+- Any text or label shown at some point in the beat counts, so a command that arrives on a later step passes.
+
+Tried on module 4's 16 videos as they were before review: 4 notes, all real, covering 3 logged faults, 2 of them among the 36 of type `mismatch`. On finished videos: none in module 4 and 1 in 112 others. Noting every command, option or file the narration names was tried first and dropped: on the finished videos its false alarms far outnumbered what it found. The other `mismatch` faults are about drawings, files or meaning, so they stay with the critic.
+
 ## Limits
 
 | Limit | Here |

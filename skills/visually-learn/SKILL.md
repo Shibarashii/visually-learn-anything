@@ -151,7 +151,7 @@ Write `vla-out/<slug>/storyboard.json`.
 node "${CLAUDE_PLUGIN_ROOT}/scripts/validate.ts" vla-out/<slug>/storyboard.json
 ```
 
-Fix every error and run it again until it prints `OK`. Judge every `[highlight]` note too: if the part it names is half of what the narration describes, light both; if it's background or contrast, leave it. For an `[arrows]` note, read the arrow aloud and flip it if it says the reverse of what happens. Then render the review frames and lint what they drew:
+Fix every error and run it again until it prints `OK`. Judge every `[highlight]` note too: if the part it names is half of what the narration describes, light both; if it's background or contrast, leave it. For an `[arrows]` note, read the arrow aloud and flip it if it says the reverse of what happens. For a `[typed]` note, show the command or option on the beat that says to type it. Then render the review frames and lint what they drew:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/stills.ts" vla-out/<slug>/storyboard.json vla-out/<slug>/stills --scale=0.5
