@@ -85,6 +85,7 @@ These go in the video skill and [SPEC.md](../SPEC.md), so they hold for a single
 
 - **An entry:** the command, what it does in plain words (at most 20), one real example from the course, and a link to the item that teaches it.
 - **Grouped by task** ("See what's running"), not by alphabet. Commands used every day are marked.
+- **It keeps the module's sidebar** (T87): each built module has its own copy, with the same full list, as its glossary does. The course page links to a copy without a sidebar, since the course page has none.
 - **It grows as modules are built.** It can't list later modules' commands, because those modules aren't planned yet (rule 17).
 - **For looking up, not for learning:** a practice may use a command only if an item before it taught it, or its step gives it.
 

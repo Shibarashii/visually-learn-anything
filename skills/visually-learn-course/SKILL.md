@@ -10,7 +10,7 @@ Build a course on `$ARGUMENTS`, in the order its topics depend on each other, wi
 
 ```
 course.json           the approved outline          outline.md     the same, for reading
-commands.html         the course's commands, by task (step 6d')
+commands.html         the course's commands, by task (step 6d'); each module's folder has its own copy, with its sidebar
 prequiz.json          the pre-quiz                  learner.json   its answers and the placement
 index.html            the course page: the introduction, then the modules in order
 00-welcome/           the course's welcome video (step 5b)
@@ -311,7 +311,7 @@ Add the module's `glossary` to `course.json` (rule 19): one entry per word the m
 - `group` is what the learner wants to do ("See what's running"), not the tool's name. Reuse the earlier modules' groups word for word where they fit.
 - `text` says what it does in at most 20 plain words. `example` is one real use from the course, `$ ` before each command if you show output. `everyday` marks the few they'll use all the time.
 - `item` is the video or reading of this module that first teaches it. Leave out a command an earlier module lists.
-- `module.ts index` writes `commands.html`. The first time a course gets one, run `module.ts index … all`, so that earlier modules link to it too.
+- `module.ts index` writes `commands.html` in the course's folder and in every built module's, all with the same list. The first time a course gets one, run `module.ts index … all`, so that earlier modules link to it too.
 
 ### 6e. Teaching review, then the pages
 

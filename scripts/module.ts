@@ -229,7 +229,7 @@ export const moduleFrame = (course: Course, m: PlannedModule, from: string, here
       label: "Module",
       top: { label: `Module ${course.modules.indexOf(m) + 1}: ${m.title}`, href: posix.relative(from, "index.html"), current: !here },
       glossary: m.glossary && { label: "Glossary", href: posix.relative(from, GLOSSARY), icon: "book-bookmark" },
-      commands: hasCommands(course) ? { label: "Commands", href: posix.relative(join(moduleFolder(course, m), from), COMMANDS), icon: "terminal-window" } : undefined,
+      commands: hasCommands(course) ? { label: "Commands", href: posix.relative(from, COMMANDS), icon: "terminal-window" } : undefined,
       groups: [...m.lessons.map((l, k) => ({ title: `Lesson ${k + 1}: ${l.title}`, links: placed.filter((p) => p.lesson === l).map(link) })), { title: "Module quiz", links: [link(placed.at(-1)!)] }],
     },
   };
@@ -309,7 +309,7 @@ export const indexHtml = (course: Course, m: PlannedModule, lengths: Length[]) =
     body: `<p class="kicker">Module ${at + 1} of ${course.modules.length}${m.placement === "review" ? " · Review" : ""}</p>
 <h1>${esc(m.title)}</h1>
 <p class="stats">${timeByKind(placed, lengths).map(esc).join('<span aria-hidden="true">·</span>')}</p>
-${m.intro ? `<p>${esc(m.intro.why)}</p>\n${m.intro.needs ? `<p><strong>You'll need:</strong> ${esc(m.intro.needs)}</p>\n` : ""}` : ""}${m.glossary ? `<p>Met a word you don't know? Look it up in the <a href="${GLOSSARY}">glossary</a>.${hasCommands(course) ? ` For a command, see the <a href="../${COMMANDS}">Commands page</a>.` : ""}</p>\n` : ""}${tools.length ? `<p><strong>Tools for the practices:</strong> ${linkList(tools)}. Each link shows how to set it up.</p>\n` : ""}<h2>What you'll learn</h2>
+${m.intro ? `<p>${esc(m.intro.why)}</p>\n${m.intro.needs ? `<p><strong>You'll need:</strong> ${esc(m.intro.needs)}</p>\n` : ""}` : ""}${m.glossary ? `<p>Met a word you don't know? Look it up in the <a href="${GLOSSARY}">glossary</a>.${hasCommands(course) ? ` For a command, see the <a href="${COMMANDS}">Commands page</a>.` : ""}</p>\n` : ""}${tools.length ? `<p><strong>Tools for the practices:</strong> ${linkList(tools)}. Each link shows how to set it up.</p>\n` : ""}<h2>What you'll learn</h2>
 ${goals(m.objectives.map((o) => o.text))}
 <p class="meta">${m.placement === "review" ? "Your pre-quiz showed you know this already, so there's no overview: each lesson, then the quiz." : `Take them in this order: ${teaches(placed[0].item) && placed[0].item.role === "epitome" ? "the overview first" : "the basics first, then the overview"}, then each lesson with its check, then the module quiz.`}</p>
 ${m.lessons.map((l, k) => `<section class="card"><h2>Lesson ${k + 1}: ${esc(l.title)}</h2>
@@ -346,17 +346,23 @@ ${m.lessons.map((l, k) => {
 
 // The Commands page (rule 26): every built module's commands under the task they're for, each linking to where it's taught.
 // A task's modules may be far apart, so groups keep the order they first appear in.
-export const commandsHtml = (course: Course, built: (m: Module) => boolean) => {
+// `here`: the module whose copy this is, so that opening it from a module keeps that module's sidebar (T87). Without
+// one it's the course page's copy, which has no sidebar, as the course page has none.
+export const commandsHtml = (course: Course, built: (m: Module) => boolean, here?: PlannedModule) => {
   const all = course.modules.filter(isPlanned).filter((m) => m.commands && built(m)).flatMap((m) => m.commands!.map((c) => ({ ...c, m, at: moduleItems(m).find((p) => p.item.id === c.item)! })));
   const cited = course.sources.filter((s) => all.some((c) => c.sources.includes(s.id)));
-  const one = course.modules.length === 1; // no course page, as on the Setup page
+  const crumb = { href: COMMANDS, label: "Commands" };
+  const inModule = here && moduleFrame(course, here, ".");
+  const side = inModule?.side;
   const entry = (c: (typeof all)[number]) => `<section class="command"><h3><code>${esc(c.command)}</code>${c.everyday ? ' <span class="everyday">Everyday</span>' : ""}</h3>
 <p>${esc(c.text)}</p>
 ${codeBlock(c.example, { terminal: true })}
-<p class="meta"><a href="${esc(`${moduleFolder(course, c.m)}/${c.at.dir}/${PAGE[c.at.item.kind]}`)}">${KIND[c.at.item.kind]}: ${esc(c.at.item.title)}</a> · Module ${course.modules.indexOf(c.m) + 1}</p></section>`;
+<p class="meta"><a href="${esc(`${here ? "../" : ""}${moduleFolder(course, c.m)}/${c.at.dir}/${PAGE[c.at.item.kind]}`)}">${KIND[c.at.item.kind]}: ${esc(c.at.item.title)}</a> · Module ${course.modules.indexOf(c.m) + 1}</p></section>`;
   return page({
     title: `Commands · ${course.title}`,
-    frame: { trail: [one ? { href: `${moduleFolder(course, course.modules[0])}/index.html`, label: course.modules[0].title } : { href: "index.html", label: course.title }, { href: COMMANDS, label: "Commands" }] },
+    frame: inModule && side
+      ? { ...inModule, trail: [...inModule.trail!, crumb], side: { ...side, top: { ...side.top, current: false }, commands: { ...side.commands!, current: true } } }
+      : { trail: [{ href: "index.html", label: course.title }, crumb] },
     css: `${LAYOUT_CSS}${CODE_CSS}
 .command{border-top:1px solid var(--rule);padding:.2rem 0 .6rem} .command h3{margin:.9rem 0 .3rem;font-size:1.05rem;overflow-wrap:anywhere} .command p{margin:.2rem 0 .5rem}
 .everyday{display:inline-block;margin-left:.4rem;padding:.05rem .5rem;border:1px solid var(--accent);border-radius:99px;color:var(--accent);font-size:.8rem;font-weight:600;vertical-align:.1em}`,
@@ -490,8 +496,12 @@ const writeCoursePage = (root: string, course: Course): string[] => {
     }
   }
   if (hasCommands(course)) {
-    writeFileSync(join(root, COMMANDS), commandsHtml(course, (m) => existsSync(join(root, moduleFolder(course, m), "index.html"))));
-    console.log(`Wrote ${join(root, COMMANDS)}`);
+    // One for the course page and one in each built module, all with the same list.
+    const isIndexed = (m: Module) => existsSync(join(root, moduleFolder(course, m), "index.html"));
+    const modules = course.modules.filter(isPlanned).filter(isIndexed);
+    if (course.modules.length > 1) writeFileSync(join(root, COMMANDS), commandsHtml(course, isIndexed));
+    for (const m of modules) writeFileSync(join(root, moduleFolder(course, m), COMMANDS), commandsHtml(course, isIndexed, m));
+    console.log(`Wrote ${COMMANDS} for ${modules.length} modules in ${root}`);
   }
   if (course.modules.length < 2) return errors;
   const built = course.modules.map((m) => moduleInfo(root, course, m));
