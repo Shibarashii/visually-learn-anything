@@ -1046,6 +1046,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: XS · Depends on: none
   - Done 2026-12-30.
 
+- [x] **T91: Download a practice's files** (from a learner's flag, approved by the user, 2026-12-30)
+  - Description: a practice said its folder was "next to this page", which a browser can't open. Its page now offers the folder as a zip.
+  - Acceptance: a test that reads the zip back; a real one downloaded in the browser and unzipped, on a served page and from disk.
+  - Size: S · Depends on: T69
+  - Done 2026-12-30.
+
 - [x] **T90: Commands in code style on quiz pages** (approved by the user, 2026-12-30)
   - Description: quiz pages showed the backticks around a command. Questions, options, explanations and objectives now show `code` as readings do.
   - Acceptance: a test; a real check looked at before and after Submit, on desktop and phone width.

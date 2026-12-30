@@ -1,12 +1,14 @@
 import { PROGRESS_SCRIPT, THEME_SCRIPT } from "../scripts/page.ts";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { crc32, inflateRawSync } from "node:zlib";
 import { Practice } from "../renderer/src/practice.ts";
 import { folderOf, practiceHtml, readme, reviewPrompt } from "../scripts/practice.ts";
 import { check } from "../scripts/validate-practice.ts";
+import { packFiles } from "../scripts/zip.ts";
 
 // The committed DNS practice is the valid fixture; each test breaks exactly one rule (claude/specs/practice.md).
 const example = (): any => JSON.parse(readFileSync("examples/dns/practice.json", "utf8"));
@@ -161,7 +163,7 @@ test("the coding page has its stages in order, and each step its test", () => {
     const step = page.slice(page.indexOf(`id="step-${s.id}"`));
     assert.match(step, new RegExp(`^[^]*?<h3[^>]*>${i + 1}\\. [^]*?<span class="cmd">${s.test}</span></code></pre></figure><details><summary>Hint 1`));
   });
-  assert.equal(page.match(/<script/g)!.length, 3, "the theme and progress scripts, and the folder box's");
+  assert.equal(page.match(/<script/g)!.length, 3, "the theme and progress scripts, and the files box's");
 });
 
 test("the README has the steps, commands and review prompt, and gives nothing away", () => {
@@ -200,11 +202,77 @@ test("a coding practice's page opens its exercise folder (T69)", () => {
   });
   assert.equal(folderOf("file:///a/it's/practice.html").cd, "cd '/a/it'\\''s/exercise'");
   const page = practiceHtml(coding());
-  assert.match(page, /<h3 id="folder">Your exercise folder<\/h3>[\s\S]*<a href="exercise\/">[\s\S]*<div id="folder-here" hidden>/);
+  assert.match(page, /<h3 id="folder">Get the files<\/h3>[\s\S]*<div id="folder-here" hidden>/);
   const ids = [...page.matchAll(/\be\("([^"]+)"\)/g)].map((m) => m[1]);
-  assert.equal(ids.length, 5);
+  assert.equal(ids.length, 4);
   assert.match(page, /<p>Write your code in <code>limiter\.py<\/code>, and leave the other files as they are\.<\/p>/);
-  assert.match(practiceHtml(coding(), undefined, [], "01-a/02-b"), /<p id="folder-away">In the course's folder, it's at <code>01-a\/02-b\/exercise<\/code>/);
   for (const id of ids) assert.ok(page.includes(`id="${id}"`), id);
-  assert.doesNotMatch(html(), /Your exercise folder/);
+  assert.doesNotMatch(html(), /Get the files/);
+});
+
+// Reads a zip back from its own index, checking each file's CRC.
+const unzip = (zip: Buffer) => {
+  const end = zip.lastIndexOf("PK\x05\x06");
+  const out: Record<string, { text: string; mode: number }> = {};
+  for (let i = 0, at = zip.readUInt32LE(end + 16); i < zip.readUInt16LE(end + 10); i++) {
+    const [crc, packed] = [16, 20].map((n) => zip.readUInt32LE(at + n));
+    const name = zip.toString("utf8", at + 46, at + 46 + zip.readUInt16LE(at + 28));
+    const from = zip.readUInt32LE(at + 42);
+    const start = from + 30 + zip.readUInt16LE(from + 26);
+    const data = inflateRawSync(zip.subarray(start, start + packed));
+    assert.equal(crc32(data), crc, name);
+    out[name] = { text: data.toString(), mode: zip.readUInt32LE(at + 38) >>> 16 };
+    at += 46 + Buffer.byteLength(name);
+  }
+  return out;
+};
+
+test("a practice's folder is offered as a download, named after the item (T91)", () => {
+  const root = mkdtempSync(join(tmpdir(), "vla-zip-"));
+  try {
+    const dir = join(root, "04-my-shop");
+    assert.equal((mkdirSync(dir), packFiles(dir)), undefined, "nothing to offer");
+    mkdirSync(join(dir, "start/public"), { recursive: true });
+    mkdirSync(join(dir, "start/node_modules"));
+    writeFileSync(join(dir, "start/run.sh"), "#!/bin/sh\n", { mode: 0o755 });
+    writeFileSync(join(dir, "start/public/caf\u00e9.html"), "<h1>Shop</h1>");
+    writeFileSync(join(dir, "start/empty.txt"), "");
+    writeFileSync(join(dir, "start/node_modules/x.js"), "");
+    const files = packFiles(dir)!;
+    assert.deepEqual(files, { name: "my-shop", top: ["empty.txt", "public", "run.sh"] });
+    const zip = readFileSync(join(dir, "my-shop.zip"));
+    const back = unzip(zip);
+    assert.deepEqual(Object.keys(back), ["my-shop/empty.txt", "my-shop/public/caf\u00e9.html", "my-shop/run.sh"]);
+    assert.equal(back["my-shop/public/caf\u00e9.html"].text, "<h1>Shop</h1>");
+    assert.equal(back["my-shop/run.sh"].mode & 0o777, 0o755);
+
+    writeFileSync(join(dir, "start/empty.txt"), "changed");
+    packFiles(dir, { keep: true });
+    assert.equal(unzip(readFileSync(join(dir, "my-shop.zip")))["my-shop/empty.txt"].text, "changed", "an app's zip follows its folder");
+
+    // An exercise's zip has the current README, and a rebuilt page keeps it, so the learner can always start over.
+    const code = join(root, "05-limiter");
+    mkdirSync(join(code, "exercise"), { recursive: true });
+    writeFileSync(join(code, "exercise/README.md"), "old");
+    writeFileSync(join(code, "exercise/limiter.py"), "starter");
+    const limiter = () => unzip(readFileSync(join(code, "limiter.zip")));
+    packFiles(code, { readme: "new", keep: true });
+    assert.equal(limiter()["limiter/README.md"].text, "new");
+    writeFileSync(join(code, "exercise/limiter.py"), "my work");
+    packFiles(code, { readme: "new", keep: true });
+    assert.equal(limiter()["limiter/limiter.py"].text, "starter");
+    packFiles(code, { readme: "new" });
+    assert.equal(limiter()["limiter/limiter.py"].text, "my work", "building the practice makes it again");
+
+    mkdirSync(join(root, "06-empty/start"), { recursive: true });
+    assert.equal(packFiles(join(root, "06-empty")), undefined, "an empty folder isn't offered");
+
+    const page = practiceHtml(Practice.parse(example()), undefined, [], files);
+    assert.match(page, /<a href="my-shop\.zip" download>Download the files<\/a>/);
+    assert.match(page, /You should see <code>empty\.txt<\/code>, <code>public<\/code> and <code>run\.sh<\/code>\./);
+    assert.equal(page.match(/<script/g)!.length, 2, "no script of its own");
+    assert.match(practiceHtml(Practice.parse(coding()), undefined, [], files), /my-shop\.zip" download>[\s\S]*choose File, then Open Folder/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

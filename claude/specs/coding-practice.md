@@ -105,6 +105,7 @@ These add to practice.md's rules. Where they differ, these win for a practice wi
 03-build-a-rate-limiter/
   practice.json        the item: task, steps, hints, solutions
   practice.html        the page (generated)
+  build-a-rate-limiter.zip  `exercise/`, for the learner to download (generated)
   exercise/            what the learner opens in their editor
     README.md          task, steps and commands, no solutions (generated)
     limiter.py         starter code: the learner writes here
@@ -200,14 +201,14 @@ It can't prove that a step's test doesn't depend on a later step. The author che
 
 ## The page and README
 
-`practice.html` keeps its shell. A `project`'s page has one small script of its own, for the folder box below; every other practice has none. For a `project`, the order is: where this fits → the task → before you start (ending with the **Your exercise folder** box) → **Run it** → **Change it** → **Complete it** → **Build it yourself** → run all the tests → what you should see → check your code → **Ask for a review** → worked solution → sources.
+`practice.html` keeps its shell. A `project`'s page has one small script of its own, for the files box below; every other practice has none. For a `project`, the order is: where this fits → the task → before you start (ending with the **Get the files** box) → **Run it** → **Change it** → **Complete it** → **Build it yourself** → run all the tests → what you should see → check your code → **Ask for a review** → worked solution → sources.
 
-- **Your exercise folder (T69):** a box that opens the folder from the page, so the learner never has to hunt for it. Without the script, or when the page is served over `http`, it names the folder's place inside the course, links to its files, and says to open the page from the file manager to get the button. Opened from disk (`file://`), the script adds an "Open in VS Code" button (`vscode://file/<path>/`, VS Code's documented link for a folder), the folder's full path and a `cd` command. The path is worked out in the browser from the page's own address and never written into the file: that would put the author's home folder in it, and break when the course is moved.
+- **Get the files (T69, T91):** the download box of [practice.md](practice.md), so the learner never has to hunt for the folder. Opened from disk (`file://`), a script adds a second choice, to work in the course's own copy: a VS Code link (`vscode://file/<path>/`, its documented link for a folder), the folder's full path and a `cd` command. The path is worked out in the browser from the page's own address and never written into the file: that would put the author's home folder in it, and break when the course is moved.
 - The module page says "code exercise" beside each coding practice's time (T69).
 - Steps are numbered 1 to N across the stages, matching the tests' `Step N`. Each shows its test command under its text.
 - "Build it yourself" gives one card per requirement. Hints stay available, closed. (A list of the requirements above the cards was tried and only repeated them.)
-- The README and the folder box say which files to write in, taken from the steps' solutions, and to leave the others as they are (rule 12).
-- `README.md` has the task, `run`, steps, commands and review prompt, for reading inside the editor. It has no hints, answers or solutions, and points to `practice.html` for them.
+- The README and the files box say which files to write in, taken from the steps' solutions, and to leave the others as they are (rule 12).
+- `README.md` has the task, `run`, steps, commands and review prompt, for reading inside the editor. It has no hints, answers or solutions, and points to the practice's page for them.
 
 **The review prompt** is generated text that the learner copies. It works in Claude Code or any assistant that can read the folder:
 
@@ -280,4 +281,4 @@ One branch, three tasks, each ending with the tests passing. Ids start at T59, s
 ## Open questions
 
 1. **Third-party packages.** Leaving them out keeps exercises quick to start and tests reliable, but rules out React or an AI library. Recommended: ship without them, then decide from the first real course.
-2. **Starting over.** The learner's edits replace the starter, and there's no pristine copy. Recommended: have the page suggest copying the folder first; add a reset only if learners ask.
+2. **Starting over.** The learner's edits replace the starter, and there's no pristine copy. Answered 2026-12-30 (T91): the learner works on a downloaded copy, and downloads it again to start over.
