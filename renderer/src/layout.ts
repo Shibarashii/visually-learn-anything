@@ -464,6 +464,13 @@ export const labelSize = (text: string, scale = 1) => {
   const lines = text.split("\n");
   return { width: (Math.max(...lines.map((l) => textWidth(l, LABEL_FONT))) + 32) * scale, height: (lines.length * LABEL_LINE + 12) * scale };
 };
+// Whether a label centred at `at` lies wholly inside a box or round shape of its own part: a name written on the thing.
+export const labelInside = (shapes: Shape[], [x, y]: [number, number], { width, height }: { width: number; height: number }) => {
+  const [w, h] = [width / 2, height / 2];
+  const round = (cx: number, cy: number, rx: number, ry: number) => ((Math.abs(x - cx) + w) / rx) ** 2 + ((Math.abs(y - cy) + h) / ry) ** 2 <= 1;
+  return shapes.some((s) => s.shape === "rect" ? holds(s, { x: x - w, y: y - h, width, height })
+    : s.shape === "circle" ? round(s.cx, s.cy, s.r, s.r) : s.shape === "ellipse" && round(s.cx, s.cy, s.rx, s.ry));
+};
 // A label on two lines, broken at the space that leaves them most even; undefined for a single word.
 export const twoLines = (text: string) => {
   const words = text.split(/\s+/);

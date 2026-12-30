@@ -10,8 +10,7 @@ type FlowScene = Extract<Scene, { primitive: "flow-diagram" }>;
 export const TOKEN_RADIUS = 14;
 
 // The Material Calm highlight for a labelled box, shared by nodes, layers and panels (SPEC: Brand identity), so
-// one cue means one thing in every primitive. The highlighted box keeps its colour, a soft halo grows around it
-// and its label becomes an accent pill. While something else is highlighted, a box keeps its colours but fades to
+// one cue means one thing in every primitive. The highlighted box keeps its colour and a soft halo grows around it. While something else is highlighted, a box keeps its colours but fades to
 // 40% (mixed into the background, so its label can stay at full opacity) and its label dims (sketch F).
 export const fadeColor = (color: string, readable: number) =>
   interpolateColors(readable, [0, 1], [interpolateColors(theme.fade, [0, 1], [theme.background, color]), color]);
@@ -23,11 +22,9 @@ export const boxLook = (color: Hue | undefined, focus: number, readable: number)
     fill: fadeColor(hue?.tint ?? theme.surface, readable),
     halo: `0 0 0 ${Math.round(HALO * focus)}px ${theme.halo}`,
     icon: fadeColor(hue?.ink ?? theme.text, readable),
-    // A pill on each line of the label (put it on an inline span), so a wrapped label reads as highlighted lines.
-    pill: {
-      color: interpolateColors(focus, [0, 1], [label, theme.surface]),
-      backgroundColor: interpolateColors(focus, [0, 1], [`${theme.accent}00`, theme.accent]),
-      borderRadius: 999,
+    // The label is inside its box, so the halo is highlight enough: no pill of its own (T86).
+    label: {
+      color: label,
       padding: `0 ${PILL_PADDING}px`,
       boxDecorationBreak: "clone" as const,
       WebkitBoxDecorationBreak: "clone" as const,
@@ -71,7 +68,7 @@ export const NodeBox: React.FC<{ id: string; box: Box; label: string; icon?: str
       }}
     >
       {icon && iconSize ? <Icon name={icon} size={iconSize} color={look.icon} /> : null}
-      <div><span data-geo="label" data-geo-id={id} style={look.pill}>{label}</span></div>
+      <div><span data-geo="label" data-geo-id={id} style={look.label}>{label}</span></div>
     </div>
   );
 };

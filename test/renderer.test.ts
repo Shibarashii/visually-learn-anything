@@ -1,7 +1,7 @@
 // Pure renderer helpers: diagram layout, which beat is on screen, and colour contrast.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { markSpots, arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
+import { labelInside, markSpots, arrowSpan, drawingBox, fitDrawing, LABEL_CLEAR, labelScale, labelSize, LINE_HEIGHT, NODE_PADDING_Y, ICON_GAP, SAFE_AREA, arrangeParts, placeLabels, shapeSegments, codeFontSize, crosses, cycleArc, flowRoute, formatValue, layoutChart, layoutCycle, layoutFlow, layoutGrid, layoutStack, shadeColors, labelRoom, pointAlong, textBlock, tileBox, textWidth, tokenEdge, wrapLines, type Box } from "../renderer/src/layout.ts";
 import { entryOrder, entryRows, historyLines, SETTLE_FRAMES, addPoses, dimBeats, continues, drawingOf, labelPlan, markAt, runAt, expandSteps, partCentre, partTransform, partOpacity, pauseLeft, placed, posesAt, recapReveal, settle } from "../renderer/src/motion.ts";
 import { panelTokens, tokenize } from "../renderer/src/syntax.ts";
 import { beatAt, beatFrames, sentencesOf, type Beat } from "../renderer/src/storyboard.ts";
@@ -370,7 +370,6 @@ test("every palette hue keeps text contrast on the page and stroke contrast on i
     for (const bg of [theme.background, theme.surface]) {
       assert.ok(contrast(ink, bg) >= 4.5, `${name} ${ink} on ${bg} is ${contrast(ink, bg).toFixed(2)}:1`);
     }
-    assert.ok(contrast(ink, tint) >= 3, `${name} ${ink} on its tint ${tint} is ${contrast(ink, tint).toFixed(2)}:1`);
     for (const fg of [theme.line, theme.accent]) {
       assert.ok(contrast(fg, tint) >= 3, `${fg} on ${name}'s tint ${tint} is ${contrast(fg, tint).toFixed(2)}:1`);
     }
@@ -505,9 +504,28 @@ test("no palette hue sits near the highlight blue, so blue only ever means the h
   }
 });
 
-test("labels stay readable on a coloured box's tint, and its pill stands out from it", () => {
+test("a label keeps 4.5:1 with no backing, on any box's tint and on the halo (T86)", () => {
+  for (const fg of [theme.text, theme.textDim, ...Object.values(theme.palette).map((c) => c.ink)]) {
+    for (const bg of [theme.halo, theme.fill, theme.surface, ...Object.values(theme.palette).map((c) => c.tint)]) {
+      assert.ok(contrast(fg, bg) >= 4.5, `${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}:1`);
+    }
+  }
+});
+
+test("a label is inside its own part only when a box or round shape of it holds the whole label (T86)", () => {
+  const size = { width: 100, height: 50 };
+  const rect = { shape: "rect", x: 0, y: 0, width: 200, height: 100 } as any;
+  assert.ok(labelInside([rect], [100, 50], size));
+  assert.ok(!labelInside([rect], [170, 50], size), "it sticks out");
+  assert.ok(!labelInside([rect], [100, 140], size), "it's below the box");
+  assert.ok(labelInside([{ shape: "circle", cx: 100, cy: 50, r: 60 } as any], [100, 50], size));
+  assert.ok(!labelInside([{ shape: "circle", cx: 100, cy: 50, r: 52 } as any], [100, 50], size), "its corners stick out");
+  assert.ok(!labelInside([{ shape: "icon", name: "file", x: 0, y: 0, size: 300 } as any], [100, 50], size), "an icon isn't a box");
+  assert.ok(!labelInside([], [100, 50], size), "a free label has no box");
+});
+
+test("the pill stands out from a coloured box's tint", () => {
   for (const [name, { tint }] of Object.entries(theme.palette)) {
-    assert.ok(contrast(theme.text, tint) >= 4.5, `text on ${name}'s tint is ${contrast(theme.text, tint).toFixed(2)}:1`);
     assert.ok(contrast(theme.accent, tint) >= 3, `the pill on ${name}'s tint is ${contrast(theme.accent, tint).toFixed(2)}:1`);
   }
 });

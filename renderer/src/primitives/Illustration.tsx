@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolateColors, staticFile, useCurrentFrame } from "remotion";
-import { FRAME, LABEL_FONT, LABEL_LINE, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, markSpots, terminalBlock, textBlock, tileBox, holds, type Box } from "../layout.ts";
+import { labelSize, labelInside, FRAME, LABEL_FONT, LABEL_LINE, SAFE_AREA, labelScale, runMarks, TIMELINE, arrowHead, arrowSpan, timelineMarks, layoutGrid, shadeColors, markSpots, terminalBlock, textBlock, tileBox, holds, type Box } from "../layout.ts";
 import { HOME, runAt, dimBeats, drawingOf, enter, entryOrder, entryRows, expandSteps, historyLines, labelPlan, markAt, partCentre, partOpacity, partTransform, placed, posesAt, settle, useHighlight, type Pose } from "../motion.ts";
 import { Icon } from "./Icon.tsx";
 import { kit } from "../kit.ts";
@@ -263,7 +263,7 @@ const geo = (shape: Shape, id: string, grow?: number) => {
 };
 
 // A simple line drawing (Butcher 2006) on the 1600×880 safe area. The highlighted part keeps its colour, a soft
-// rounded tile grows behind its whole outline and its label becomes an accent pill (signaling). Every other part keeps
+// rounded tile grows behind its whole outline, and a label outside its own box becomes an accent pill (signaling). Every other part keeps
 // its colour but fades to 40% and its label dims, so colour coding holds while the focus stays clear (SPEC: Brand
 // identity, sketch F). Labels sit on their parts and travel with them (spatial contiguity).
 // A beat's `move` slides or turns parts from the boundary frame, as the narration describes it
@@ -451,7 +451,17 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
         if (!part.label || !at) return null;
         const pose = poseOf(part.id);
         const lit = focus(part.id);
-        const color = interpolateColors(lit, [0, 1], [interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]), theme.surface]);
+        const resting = interpolateColors(readable(part.id), [0, 1], [theme.textDim, part.color ? theme.palette[part.color].ink : theme.text]);
+        const size = labelSize(plan.text[part.id] ?? part.label, labelScale(pose.scale));
+        const [x, y] = placed(pose, centres[part.id], at);
+        const inside = labelInside(part.shapes, at, { width: size.width / (pose.scale ?? 1), height: size.height / (pose.scale ?? 1) });
+        // How coloured the ground under the label is: another part's filled box, or the halo of one it sits in.
+        const ground = Math.max(0, ...parts.map((p) => {
+          const box = p.id === part.id || !p.shapes.some((s) => s.shape === "rect") ? undefined : boxNow(p.id);
+          if (!box || !holds(box, { x: x - size.width / 2, y: y - size.height / 2, ...size })) return 0;
+          return opacity(p.id) * (p.shapes.some((s) => s.shape === "rect" && (s.fill ?? "none") !== "none") ? 1 : focus(p.id));
+        }));
+        const color = inside ? resting : interpolateColors(lit, [0, 1], [resting, theme.surface]);
         return (
           <div
             key={part.id}
@@ -459,14 +469,16 @@ export const Canvas: React.FC<{ parts: Part[]; beats: Beat[]; base?: Record<stri
             data-geo-id={part.id}
             style={{
               position: "absolute",
-              left: SAFE_AREA.x + placed(pose, centres[part.id], at)[0],
-              top: SAFE_AREA.y + placed(pose, centres[part.id], at)[1],
+              left: SAFE_AREA.x + x,
+              top: SAFE_AREA.y + y,
               transform: `translate(-50%, -50%) scale(${labelScale(pose.scale)})`, // shrinks with its part (ADR 0014)
               opacity: opacity(part.id) * fade,
               padding: "6px 16px",
               borderRadius: 999,
-              // At rest the backing matches the background, so the label reads as plain text but still masks a line under it.
-              backgroundColor: interpolateColors(lit, [0, 1], [theme.background, theme.accent]), // text contrast is tested on both ends
+              // Inside its own box a label needs no backing, and the box's halo is highlight enough (T86). Elsewhere, at rest,
+              // the backing matches the background, so the label reads as plain text but still masks a line under it; on a
+              // coloured ground it would show, so it clears.
+              backgroundColor: inside ? undefined : interpolateColors(lit, [0, 1], [interpolateColors(ground, [0, 1], [theme.background, `${theme.background}00`]), theme.accent]), // text contrast is tested on both ends
               color,
               fontFamily: theme.font,
               fontSize: LABEL_FONT,

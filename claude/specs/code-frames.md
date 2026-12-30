@@ -88,8 +88,8 @@ Colours on the page (`scripts/page.ts`), light and dark. Every pair is at least 
 |---|---|---|
 | Keyword | `#8430ce` | `#d7aefb` |
 | String | `#137333` | `#81c995` |
-| Number | `#a75400` | `#fcad70` |
-| Name (`key`) | `#00796b` | `#78d9ec` |
+| Number | `#a65400` | `#fcad70` |
+| Name (`key`) | `#007769` | `#78d9ec` |
 | Comment, output, line number, `$` | `textDim` | `textDim` |
 
 The light ones are the videos' colours. None is blue, which stays for links.
