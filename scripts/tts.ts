@@ -77,6 +77,11 @@ export const pcm16Wav = (samples: Float32Array, sampleRate: number) => {
   return wav;
 };
 
+// Kokoro reads a capital A with a word straight after it as the article ("uh"): "dash A lists". "eigh" sounds exactly like
+// the letter. Only the voice gets this text, so captions keep the A.
+// ponytail: an A that opens a sentence is left alone, as it's nearly always the article ("A container…").
+export const forKokoro = (text: string) => text.replace(/(?<=[\w,;] )A(?= \w)/g, "eigh");
+
 // Loaded only when used, so ElevenLabs runs never load the model. The first run downloads it to
 // node_modules/@huggingface/transformers/.cache.
 let kokoro: Promise<typeof import("kokoro-js") & { tts: import("kokoro-js").KokoroTTS }> | undefined;
@@ -153,7 +158,7 @@ const narrate = async (storyboard: Storyboard, dir: string, engine: Engine) => {
     const req: TtsRequest = {
       engine,
       voiceId,
-      text: beat.narration,
+      text: engine === "local" ? forKokoro(beat.narration) : beat.narration,
       // Kokoro doesn't use neighbouring text, so leave it out of the key: editing one beat redoes one beat.
       previousText: engine === "local" ? null : (beats[i - 1]?.narration ?? null),
       nextText: engine === "local" ? null : (beats[i + 1]?.narration ?? null),

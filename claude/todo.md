@@ -1040,6 +1040,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: XS · Depends on: T76
   - Done 2026-12-30.
 
+- [x] **T89: Say the letter A right with the local voice** (from a learner's flag, approved by the user, 2026-12-30)
+  - Description: Kokoro read "dash A lists" as "dash uh lists". `tts.ts` respells that A for Kokoro only (ADR 0015).
+  - Acceptance: a test; the containers course's affected lines come out with the letter's sound; captions unchanged.
+  - Size: XS · Depends on: none
+  - Done 2026-12-30.
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.
