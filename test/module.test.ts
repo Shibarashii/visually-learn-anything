@@ -501,7 +501,25 @@ test("the Commands page: built modules' commands under their task, linked to whe
   assert.match(main, new RegExp(`href="${moduleFolder(c, c.modules[0])}/02-finding/01-dns/video\\.html">Video: How DNS finds a server`));
   assert.doesNotMatch(commandsHtml(c, () => false), /class="command"/, "a module that isn't built adds nothing");
   const sb = Storyboard.parse(JSON.parse(readFileSync("examples/hello/storyboard.json", "utf8")));
-  assert.match(videoHtml(c, c.modules[0], lengths, 2, sb), /href="\.\.\/\.\.\/\.\.\/commands\.html"/);
-  assert.match(indexHtml(c, c.modules[0], lengths), /<p class="side-glossary"><a href="\.\.\/commands\.html"/);
+  assert.match(videoHtml(c, c.modules[0], lengths, 2, sb), /href="\.\.\/\.\.\/commands\.html"/);
+  assert.match(indexHtml(c, c.modules[0], lengths), /<p class="side-glossary"><a href="commands\.html"/);
   assert.match(courseHtml(c, [undefined, undefined, undefined], false), /<a href="commands\.html">Commands page/);
+});
+
+test("every page a module's sidebar links to keeps that sidebar, the Commands page included (T87)", () => {
+  const c = course();
+  const m = c.modules[0];
+  const source = { sources: ["rfc-1034"], item: "dns" };
+  m.glossary = [{ term: "DNS", text: "Turns a name into an address.", ...source }];
+  m.commands = [{ group: "Find an address", command: "dig", text: "Asks for a name's address.", example: "$ dig example.com", ...source }];
+  const nav = (html: string) => html.match(/<nav class="side"[\s\S]*?<\/nav>/)?.[0] ?? "";
+  const plain = (html: string) => nav(html).replaceAll(' aria-current="page"', "");
+  const [index, glossary, commands] = [indexHtml(c, m, lengths), glossaryHtml(c, m), commandsHtml(c, () => true, m)];
+  assert.ok(nav(index));
+  assert.equal(plain(glossary), plain(index));
+  assert.equal(plain(commands), plain(index));
+  assert.match(nav(commands), /<a href="commands\.html" aria-current="page">/);
+  assert.equal(nav(commands).match(/aria-current/g)!.length, 1);
+  assert.match(commands, new RegExp(`href="\\.\\./${moduleFolder(c, m)}/02-finding/01-dns/video\\.html"`), "links lead out of the module's folder");
+  assert.equal(nav(commandsHtml(c, () => true)), "", "the course page's copy has none, like the course page");
 });

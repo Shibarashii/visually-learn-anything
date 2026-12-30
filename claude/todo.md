@@ -1028,6 +1028,12 @@ Spec: [specs/curriculum.md](specs/curriculum.md) (approved 2026-12-03) · [ADR 0
   - Size: S · Depends on: T57
   - Done 2026-12-30. Existing videos change only when rendered again.
 
+- [x] **T87: Keep the sidebar on the Commands page** (from the user, 2026-12-30)
+  - Description: the page was one file for the course, outside every module, so opening it from a module lost the sidebar. Each built module now has its own copy.
+  - Acceptance: a test that the module, glossary and Commands pages share one sidebar; looked at on desktop and phone width.
+  - Size: S · Depends on: T84
+  - Done 2026-12-30. Courses built before need `module.ts index <course.json> all` once.
+
 - [x] **T63: The course skill labels code blocks**
   - Description: when to use each look, and a note in `module.ts check` for each unlabelled block.
   - Acceptance: the note's test; one real course labelled and looked at.
