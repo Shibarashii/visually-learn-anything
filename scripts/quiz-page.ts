@@ -2,7 +2,7 @@
 // The quiz page's behaviour (claude/specs/quiz.md, "The page"). scripts/quiz.ts inlines this file and quiz-mark.ts,
 // types stripped and imports dropped, into one self-contained quiz.html. Every bit of quiz text goes in as text,
 // never as markup.
-import { MASTERY, mark, passed, summary, type Answer } from "./quiz-mark.ts";
+import { MASTERY, codePieces, mark, passed, summary, type Answer } from "./quiz-mark.ts";
 import type { Question, Quiz } from "../renderer/src/quiz.ts";
 
 const quiz: Quiz = JSON.parse(document.getElementById("quiz-data")!.textContent!);
@@ -15,6 +15,9 @@ const el = (tag: string, props: Record<string, string> = {}, ...children: Child[
   node.append(...children);
   return node;
 };
+
+// Quiz text, with its `code` in code style.
+const rich = (s: string) => codePieces(s).map((piece, i) => (i % 2 ? el("code", {}, piece) : piece));
 
 const shuffled = <T,>(items: T[]) => {
   const out = [...items];
@@ -49,12 +52,12 @@ const render = (shuffle: boolean) => {
     options: "options" in q ? (shuffle ? shuffled(q.options.map((_, i) => i)) : q.options.map((_, i) => i)) : [],
   }));
   form.replaceChildren(...order.map(({ q, options }, n) => {
-    const set = el("fieldset", { class: "question", id: `q-${q.id}` }, el("legend", {}, `${n + 1}. ${q.prompt}`));
+    const set = el("fieldset", { class: "question", id: `q-${q.id}` }, el("legend", {}, `${n + 1}. `, ...rich(q.prompt)));
     if (q.type === "single" || q.type === "multiple") {
       if (q.type === "multiple") set.append(el("p", { class: "hint" }, "Choose all that apply."));
       for (const i of options) {
         const input = el("input", { type: q.type === "single" ? "radio" : "checkbox", name: q.id, value: String(i) });
-        set.append(el("div", { class: "option" }, el("label", {}, input, " ", q.options[i].text)));
+        set.append(el("div", { class: "option" }, el("label", {}, input, el("span", {}, ...rich(q.options[i].text)))));
       }
     } else {
       const input = el("input", { type: "text", name: q.id, autocomplete: "off", spellcheck: "false", ...(q.type === "number" ? { inputmode: "decimal" } : {}) });
@@ -91,11 +94,11 @@ const showFeedback = (q: Question, correct: boolean, answered: boolean) => {
       const o = q.options[Number(input.value)];
       row.classList.add(o.correct ? "key" : "distractor");
       const label = `${input.checked ? "Your choice: " : ""}${o.correct ? "right answer. " : "not this one. "}`;
-      row.append(el("div", { class: "why" }, el("strong", {}, label[0].toUpperCase() + label.slice(1)), o.why, ...sourceLinks(o.sources)));
+      row.append(el("div", { class: "why" }, el("strong", {}, label[0].toUpperCase() + label.slice(1)), ...rich(o.why), ...sourceLinks(o.sources)));
     });
   } else {
     const answer = q.type === "number" ? `${q.answer}${q.unit ? ` ${q.unit}` : ""}` : q.accept[0];
-    set.append(el("div", { class: "why" }, el("strong", {}, `Answer: ${answer}. `), q.why, ...sourceLinks(q.sources)));
+    set.append(el("div", { class: "why" }, el("strong", {}, "Answer: ", ...rich(answer), ". "), ...rich(q.why), ...sourceLinks(q.sources)));
   }
 };
 
@@ -132,7 +135,7 @@ form.addEventListener("submit", (event) => {
     el("h2", { tabindex: "-1", id: "result-heading" }, `Your score: ${marked.score} out of ${marked.total}`),
     el("ul", {}, ...marked.objectives.map((s, i) => {
       const o = quiz.objectives[i];
-      const item = el("li", { class: s.mastered ? "right" : "wrong" }, `${o.text}: ${s.right} of ${s.total}`);
+      const item = el("li", { class: s.mastered ? "right" : "wrong" }, ...rich(o.text), `: ${s.right} of ${s.total}`);
       if (!s.mastered) {
         item.append(` (below ${MASTERY * 100}%)`);
         if (o.revisit?.length) {

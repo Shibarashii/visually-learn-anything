@@ -117,7 +117,7 @@ This replaces the curriculum spec's `quiz.json` sketch: a quiz is now **self-con
 
 - `correct` defaults to false. `review: true` marks a question from an earlier module (curriculum rule 9) and defaults to false.
 - `revisit` is optional. A module run fills it in, and a hand-written quiz may leave it out.
-- All text is plain text, with no HTML or Markdown. The page inserts it as text, never as markup.
+- All text is plain text, with no HTML or Markdown, except `` `code` `` for commands and code, shown in code style as in a reading (T90). The page inserts everything as text, never as markup.
 
 **Validator** (`scripts/validate-quiz.ts`, zod refinements) fails on:
 - ids that aren't kebab-case or aren't unique;

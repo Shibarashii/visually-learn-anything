@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Quiz } from "../renderer/src/quiz.ts";
 import { colours } from "../scripts/page.ts";
 import { quizHtml } from "../scripts/quiz.ts";
-import { mark, markQuestion, normalise, parseNumber, passed, summary } from "../scripts/quiz-mark.ts";
+import { codePieces, mark, markQuestion, normalise, parseNumber, passed, summary } from "../scripts/quiz-mark.ts";
 import { check } from "../scripts/validate-quiz.ts";
 
 // A small valid quiz with one question of each type. Each validator test breaks exactly one rule.
@@ -175,4 +175,12 @@ test("a quiz is passed at 80% or more of its questions right (progress, T48)", (
   assert.equal(at(3, 4), false);
   assert.equal(at(5, 5), true);
   assert.equal(at(0, 0), false, "an empty quiz is never passed");
+});
+
+test("quiz text: `code` is told apart, and a lone backtick stays (T90)", () => {
+  assert.deepEqual(codePieces("Type `docker ps -a`, then `ls`."), ["Type ", "docker ps -a", ", then ", "ls", "."]);
+  assert.deepEqual(codePieces("`ls`"), ["", "ls", ""]);
+  assert.deepEqual(codePieces("No code"), ["No code"]);
+  assert.deepEqual(codePieces("A lone ` stays"), ["A lone ` stays"]);
+  assert.deepEqual(codePieces("2 ** 3 and <b>"), ["2 ** 3 and <b>"], "nothing else is markup");
 });
